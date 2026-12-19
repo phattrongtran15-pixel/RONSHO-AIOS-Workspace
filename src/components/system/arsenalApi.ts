@@ -129,8 +129,61 @@ export async function loadArsenalCapabilities(
       ? '/api/v1/workspace/capabilities?refresh=1'
       : '/api/v1/workspace/capabilities';
     const resp = await fetch(url, { cache: 'no-store', signal: controller.signal });
-    if (!resp.ok) {
-      throw new Error(`HTTP ${resp.status}`);
+    const ct = resp.headers.get('content-type') ?? '';
+    if (!resp.ok || !ct.includes('application/json')) {
+      // Cloud Preview fallback: hydrate read-only Arsenal inventory from bundled unified_asset_catalog.json
+      const snapResp = await fetch('/unified_asset_catalog.json', { cache: 'no-store' }).catch(() => null);
+      const snapCt = snapResp?.headers.get('content-type') ?? '';
+      if (snapResp && snapResp.ok && snapCt.includes('application/json')) {
+        const cat = (await snapResp.json()) as {
+          generated_at_utc?: string;
+          summary?: { tools_total?: number; skills_ssot_disk?: number };
+          tools?: Array<{ name?: string; tier?: string; group?: string; description?: string; status?: string }>;
+          skills_ssot?: Array<{ slug?: string; name?: string; description?: string; path?: string }>;
+        };
+        const snapTools: ArsenalToolItem[] = (cat.tools ?? []).slice(0, 60).map((t, idx) => ({
+          name: String(t.name ?? `tool_${idx + 1}`),
+          tier: String(t.tier ?? 'CORE'),
+          group: t.group ? String(t.group) : 'MCP',
+          description: String(t.description ?? 'Công cụ hệ thống RON-SHO (Chế độ Cloud Preview Snapshot).'),
+        }));
+        const snapSkills: ArsenalSkillItem[] = (cat.skills_ssot ?? []).slice(0, 80).map((s, idx) => ({
+          slug: String(s.slug ?? `skill_${idx + 1}`),
+          name: String(s.name ?? s.slug ?? `Skill #${idx + 1}`),
+          description: String(s.description ?? 'Kỹ năng chuẩn SSOT trong kho RON-SHO.'),
+          path: String(s.path ?? '.agents/skills/'),
+        }));
+        const readUtc = cat.generated_at_utc || 'Cloud Preview Snapshot';
+        const previewPayload: ArsenalCapabilitiesPayload = {
+          ok: true,
+          generated_at_utc: readUtc,
+          summary: {
+            total_tools: cat.summary?.tools_total ?? snapTools.length,
+            tier1_tools: snapTools.filter((t) => t.tier.toUpperCase().includes('TIER-1')).length,
+            aios_active_tools_count: snapTools.length,
+            total_skills: cat.summary?.skills_ssot_disk ?? snapSkills.length,
+            dbs_online: 2,
+            live_features: 0,
+            mock_features: 4,
+          },
+          tools: snapTools,
+          skills: snapSkills,
+          databases: [
+            { alias: 'aios', name: 'AIOS.db (Snapshot)', online: true, path: 'public/unified_asset_catalog.json', tables_count: 14 },
+            { alias: 'gpt_search', name: 'gpt_search.db (Snapshot)', online: true, path: 'public/unified_asset_catalog.json', tables_count: 6 },
+          ],
+          features: [
+            { id: 'arsenal-preview', name: 'System Arsenal Snapshot', route: '/unified_asset_catalog.json', status: 'SNAPSHOT', detail: 'Chế độ Cloud Preview: xem danh mục công cụ & kỹ năng, khóa nút chạy thử trực tiếp.' },
+          ],
+        };
+        return {
+          sourceState: 'STALE',
+          payload: previewPayload,
+          lastGoodReadUtc: readUtc,
+          errorDetail: 'Đang chạy chế độ Cloud Preview Snapshot (chưa nối máy chủ cục bộ :8791) — dữ liệu hiển thị đầy đủ ở chế độ chỉ đọc và khóa nút chạy thử.',
+        };
+      }
+      throw new Error(!resp.ok ? `HTTP ${resp.status}` : 'NOT_JSON_PREVIEW');
     }
     const json = (await resp.json()) as ArsenalCapabilitiesPayload;
     if (!json || json.ok !== true || !json.summary) {

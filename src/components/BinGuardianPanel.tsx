@@ -43,6 +43,11 @@ export const BinGuardianPanel: React.FC<BinGuardianPanelProps> = ({ onNavigateMo
     setError(null);
     try {
       const res = await fetch('/api/bin/status', { cache: 'no-store' });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setError('Chế độ Cloud Preview: Cần kết nối máy chủ AIOS cục bộ (:8791) để đọc cảm biến BIN Guardian và chạy tác vụ vệ sinh trực tiếp.');
+        return;
+      }
       const json = (await res.json()) as BinStatusPayload;
       if (!res.ok || json.ok === false) { setError(json.error || ('HTTP ' + String(res.status))); return; }
       setData(json);
@@ -54,6 +59,11 @@ export const BinGuardianPanel: React.FC<BinGuardianPanelProps> = ({ onNavigateMo
     setBusy(label); setError(null);
     try {
       const res = await fetch(routePath, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setError('Chế độ Cloud Preview: Tác vụ BIN Guardian chỉ khả dụng khi kết nối máy chủ AIOS cục bộ (:8791).');
+        return;
+      }
       const json = (await res.json()) as Record<string, unknown>;
       if (!res.ok || json.ok === false) setError(String(json.error || ('HTTP ' + String(res.status))));
       else await loadStatus();
@@ -64,6 +74,11 @@ export const BinGuardianPanel: React.FC<BinGuardianPanelProps> = ({ onNavigateMo
     setBusy('guide'); setError(null);
     try {
       const res = await fetch('/api/bin/guide', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: guideQuery }) });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setError('Chế độ Cloud Preview: Dẫn đường trực tiếp cần kết nối máy chủ AIOS cục bộ (:8791).');
+        return;
+      }
       setGuideRes((await res.json()) as BinGuidePayload);
       await loadStatus();
     } catch (err) { setError(err instanceof Error ? err.message : String(err)); } finally { setBusy(null); }

@@ -4,7 +4,9 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  ComposedChart,
   LabelList,
+  Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -35,10 +37,7 @@ import {
   normalizeWorkState,
 } from '../components/system/executiveReportModel';
 import { formatNullableRatio, type AutomationSnapshotPayload } from '../components/automation/automationTypes';
-import {
-  REAL_SNAPSHOT_CHART_SERIES,
-  REAL_SNAPSHOT_MODELS_43,
-} from '../fixtures/realSnapshot';
+import { REAL_SNAPSHOT_MODELS_43 } from '../fixtures/realSnapshot';
 import {
   SIGNAL_SPECS,
   WAVE_4_5_MILESTONES,
@@ -46,6 +45,16 @@ import {
   type ExecutiveDomainFilter,
   type SignalSeverity,
 } from '../utils/unifiedShellLogic';
+import {
+  RECHARTS_AXIS_TICK,
+  RECHARTS_GRID_STROKE,
+  RECHARTS_LABEL_STYLE,
+  RECHARTS_TOOLTIP_CONTENT_STYLE,
+  RECHARTS_TOOLTIP_ITEM_STYLE,
+  RECHARTS_TOOLTIP_LABEL_STYLE,
+  RECHARTS_Y_TICK,
+  buildFolderChartSeries,
+} from '../utils/rechartsTheme';
 import type { ModuleId } from '../types/controlCenter';
 import type { UnifiedAssetCatalogPayload } from '../components/assets/unifiedAssetTypes';
 
@@ -70,17 +79,11 @@ const CLOSED_DECISION_STATES = new Set([
 ]);
 
 const DOMAIN_FILTER_OPTIONS: { id: ExecutiveDomainFilter; label: string; short: string }[] = [
-  { id: 'ALL', label: 'Tất cả 3 Miền', short: 'Tất cả' },
-  { id: 'SYSTEM_CONTROL', label: 'Điều hành Hệ thống', short: 'Hệ thống' },
-  { id: 'AI_SPACE', label: 'Workspace AI', short: 'AI Space' },
-  { id: 'MORE', label: 'Dự án & Mở rộng', short: 'Mở rộng' },
+  { id: 'ALL', label: 'Tất cả 3 Thư mục', short: 'Tất cả' },
+  { id: 'SYSTEM_CONTROL', label: 'System Control', short: 'System' },
+  { id: 'AI_SPACE', label: 'Workspace AI', short: 'AI' },
+  { id: 'MORE', label: 'More', short: 'More' },
 ];
-
-function mapChartDomainToFilter(domainName: string): Exclude<ExecutiveDomainFilter, 'ALL'> {
-  if (domainName.toLowerCase().includes('system')) return 'SYSTEM_CONTROL';
-  if (domainName.toLowerCase().includes('ai')) return 'AI_SPACE';
-  return 'MORE';
-}
 
 export const M01ExecutiveOverview: React.FC = () => {
   const { snapshot, navigate, selectEntity, refreshSnapshot, isRefreshing } = useControlCenter();
@@ -289,27 +292,7 @@ export const M01ExecutiveOverview: React.FC = () => {
   );
 
   const domainChartData = useMemo(
-    () =>
-      REAL_SNAPSHOT_CHART_SERIES.map((row) => {
-        const filterKey = mapChartDomainToFilter(row.domain);
-        const labelVi =
-          filterKey === 'SYSTEM_CONTROL'
-            ? 'Điều hành Hệ thống'
-            : filterKey === 'AI_SPACE'
-              ? 'Workspace AI'
-              : 'Dự án & Mở rộng';
-        const severity: SignalSeverity =
-          row.ready >= 98 ? 'nominal' : row.ready >= 94 ? 'warning' : 'critical';
-        return {
-          ...row,
-          filterKey,
-          labelVi,
-          fill:
-            domainFilter === 'ALL' || domainFilter === filterKey
-              ? SIGNAL_SPECS[severity].hex
-              : 'rgba(148, 163, 184, 0.35)',
-        };
-      }),
+    () => buildFolderChartSeries(domainFilter),
     [domainFilter]
   );
 
@@ -411,16 +394,16 @@ export const M01ExecutiveOverview: React.FC = () => {
       },
       {
         id: 'kpi-wave',
-        domain: 'MORE' as const,
-        label: 'Tiến độ Wave 4 & Wave 5',
+        domain: 'SYSTEM_CONTROL' as const,
+        label: 'Tài sản & Tiến độ Wave 4/5',
         value: `${waveAvgPct}%`,
-        severity: (waveAvgPct >= 98 ? 'nominal' : 'warning') as SignalSeverity,
+        severity: (waveAvgPct >= 98 && misplacedAssets === 0 ? 'nominal' : 'warning') as SignalSeverity,
         hint: assetSummary
           ? `${assetSummary.db_assets_total.toLocaleString('vi-VN')} tài sản AIOS.db · ${misplacedAssets} cần dời`
           : `4/4 hạng mục chính đang chạy · Mode Studio & GP-07`,
         onOpen: () => navigate('M09_ASSETS'),
-        aiContextTitle: 'KPI: Tiến độ Wave 4 & Wave 5',
-        aiPrompt: `Đánh giá tiến độ Wave 4 & Wave 5 (${waveAvgPct}% tổng thể) và các hạng mục còn lại để đạt 100% nghiệm thu.`,
+        aiContextTitle: 'KPI: Tài sản & Tiến độ Wave 4/5',
+        aiPrompt: `Đánh giá tiến độ Wave 4 & Wave 5 (${waveAvgPct}% tổng thể) cùng danh mục tài sản AIOS.db (${misplacedAssets} cần dời) để đạt 100% nghiệm thu.`,
       },
     ],
     [
@@ -442,11 +425,12 @@ export const M01ExecutiveOverview: React.FC = () => {
 
   const pulseCards: PulseCardItem[] = useMemo(
     () => [
+      // ── SYSTEM CONTROL (7 báo cáo anh em của SYS-01: SYS-02 → SYS-08) ──
       {
         id: 'M03_WORK',
         code: 'SYS-02',
         domain: 'SYSTEM_CONTROL',
-        title: 'Tổng quan Công việc',
+        title: 'Công việc & Phê duyệt',
         metric: `${workSplit.activeValid.toLocaleString('vi-VN')} hiệu lực · ${workSplit.openVerifierQueue} GP-07`,
         detail: `Loại trừ ${workSplit.archivedExcluded} hủy/thay thế · ${workSplit.needsRonCount} chờ T4`,
         status:
@@ -460,27 +444,61 @@ export const M01ExecutiveOverview: React.FC = () => {
         id: 'CMD_WORK',
         code: 'SYS-03',
         domain: 'SYSTEM_CONTROL',
-        title: 'Điều độ Công việc',
+        title: 'Điều độ & Biểu đồ Đa chiều',
         metric: `${activeWorksSet.size} đang chạy · ${workSplit.blockedCount} bị chặn`,
         detail: `${workSplit.holdCount} tạm giữ · ${workSplit.overdue24hCount} quá hạn 24h`,
         status: workSplit.blockedCount > 0 ? `${workSplit.blockedCount} việc bị chặn` : 'Ổn định',
         severity: workSplit.blockedCount > 0 ? 'critical' : 'nominal',
       },
       {
+        id: 'M09_ASSETS',
+        code: 'SYS-04',
+        domain: 'SYSTEM_CONTROL',
+        title: 'Quản trị Tài sản',
+        metric: assetSummary
+          ? `${assetSummary.db_assets_total.toLocaleString('vi-VN')} tài sản · ${assetSummary.tools_total} công cụ`
+          : `${snapshot.assets.length} tài sản · Sổ B09`,
+        detail: assetSummary
+          ? `${assetSummary.skills_ssot_disk} kỹ năng SSOT · ${assetSummary.flows_active}/${assetSummary.flows_total} quy trình`
+          : 'Đồng bộ từ Snapshot AIOS.db',
+        status: misplacedAssets > 0 ? `${misplacedAssets} tài sản cần dời` : 'Ổn định',
+        severity: misplacedAssets > 0 ? 'warning' : 'nominal',
+      },
+      {
         id: 'M16_SELF_HEALTH',
         code: 'SYS-05',
         domain: 'SYSTEM_CONTROL',
-        title: 'Giám sát Hệ thống',
+        title: 'Giám sát Hệ thống (5-Trụ)',
         metric: `${onlineServices}/${snapshot.services.length} cổng chạy · ${onlineSessionsCount} AI`,
         detail: `${a2a.dlq.length} lỗi A2A · ${diagnosticReport.healthy_count} trụ khỏe`,
         status: infraIssues > 0 ? `${infraIssues} lỗi hạ tầng` : 'Ổn định',
         severity: infraIssues > 0 ? 'critical' : 'nominal',
       },
       {
+        id: 'M14_AGENT_LIVE_TRACE',
+        code: 'SYS-06',
+        domain: 'SYSTEM_CONTROL',
+        title: 'Nhật ký Thực thi',
+        metric: `${runningActors.size} AI khớp việc · ${snapshot.sessions.length} phiên`,
+        detail: 'Theo dõi luồng xử lý SSE trực tiếp & xuất CSV kiểm toán',
+        status: 'Ổn định',
+        severity: 'nominal',
+      },
+      {
+        id: 'M08_ARCHITECTURE',
+        code: 'SYS-07',
+        domain: 'SYSTEM_CONTROL',
+        title: 'Kiến trúc Hệ thống',
+        metric: `${matchedBlocks}/${snapshot.blocks.length} khối lõi · 13 Hợp đồng`,
+        detail: 'Bản đồ 4 Tầng + 2 Ray · Đồ thị AST/SOP & Xuất C4',
+        status: driftedBlocks > 0 ? `${driftedBlocks} khối lệch chuẩn` : 'Ổn định',
+        severity: driftedBlocks > 0 ? 'warning' : 'nominal',
+      },
+      {
         id: 'M20_AUTOMATION_CONTROL',
         code: 'SYS-08',
         domain: 'SYSTEM_CONTROL',
-        title: 'Automation & Worker Center',
+        title: 'Automation & Worker',
         metric: autoSummary
           ? `Worker ${wkRatio} · ${autoSummary.hooks_verified}/${autoSummary.hooks_total} Hook`
           : '6 lớp tự động hóa',
@@ -500,11 +518,23 @@ export const M01ExecutiveOverview: React.FC = () => {
               ? 'warning'
               : 'nominal',
       },
+
+      // ── WORKSPACE AI (5 báo cáo: AI-01 → AI-05) ──
+      {
+        id: 'M17_AI_STEWARD',
+        code: 'AI-01',
+        domain: 'AI_SPACE',
+        title: 'AI Chat & Steward',
+        metric: 'Đa Provider · Cloud Preview Free',
+        detail: 'Khung trò chuyện trợ lý điều hành tích hợp ngữ cảnh hệ thống',
+        status: 'Sẵn sàng',
+        severity: 'nominal',
+      },
       {
         id: 'WS_ROUTING_43',
         code: 'AI-02',
         domain: 'AI_SPACE',
-        title: 'Visual Routing Studio 43',
+        title: 'Routing Studio 43',
         metric: '43 model · 4 Cloud Pool Free',
         detail: 'Sơ đồ định tuyến 5 chặng · Lọc theo năng lực & trạng thái',
         status: 'Ổn định',
@@ -514,7 +544,7 @@ export const M01ExecutiveOverview: React.FC = () => {
         id: 'WS_BLOCKNOTE',
         code: 'AI-03',
         domain: 'AI_SPACE',
-        title: 'Soạn thảo BlockNote Studio',
+        title: 'BlockNote Studio',
         metric: 'Mantine 9 · Tách lớp Tailwind 4',
         detail: 'Ghi chú ngữ cảnh sống, bảng cấu trúc & AI hỗ trợ tức thì',
         status: 'Ổn định',
@@ -524,64 +554,64 @@ export const M01ExecutiveOverview: React.FC = () => {
         id: 'WS_TOPOLOGY_3D',
         code: 'AI-04',
         domain: 'AI_SPACE',
-        title: 'Đồ họa 3D Topology',
-        metric: 'Three.js Lazy-load · 3 Miền OS',
-        detail: 'Mô phỏng liên kết Core & các Miền trực quan thời gian thực',
+        title: '3D Topology',
+        metric: 'Three.js Lazy-load · 3 Thư mục OS',
+        detail: 'Mô phỏng liên kết Core & các phân khu trực quan thời gian thực',
         status: 'Ổn định',
         severity: 'nominal',
       },
       {
-        id: 'M09_ASSETS',
-        code: 'SYS-04',
-        domain: 'MORE',
-        title: 'Quản trị Tài sản & Sổ B09',
+        id: 'M21_SYSTEM_ARSENAL',
+        code: 'AI-05',
+        domain: 'AI_SPACE',
+        title: 'System Arsenal',
         metric: assetSummary
-          ? `${assetSummary.db_assets_total.toLocaleString('vi-VN')} tài sản · ${assetSummary.tools_total} công cụ`
-          : `${snapshot.assets.length} tài sản · Sổ B09`,
-        detail: assetSummary
-          ? `${assetSummary.skills_ssot_disk} kỹ năng SSOT · ${assetSummary.flows_active}/${assetSummary.flows_total} quy trình`
-          : 'Đồng bộ từ Snapshot AIOS.db',
-        status: misplacedAssets > 0 ? `${misplacedAssets} tài sản cần dời` : 'Ổn định',
-        severity: misplacedAssets > 0 ? 'warning' : 'nominal',
+          ? `${assetSummary.tools_total} công cụ · ${assetSummary.skills_ssot_disk} kỹ năng`
+          : 'Kho vũ khí công cụ AI',
+        detail: 'Tier-1/Core/Lazy MCP, Vault SQLite & kiểm chứng nguồn trung thực',
+        status: 'Ổn định',
+        severity: 'nominal',
       },
-      {
-        id: 'M08_ARCHITECTURE',
-        code: 'SYS-07',
-        domain: 'MORE',
-        title: 'Kiến trúc Hệ thống',
-        metric: `${matchedBlocks}/${snapshot.blocks.length} khối lõi · 13 Hợp đồng`,
-        detail: 'Bản đồ 4 Tầng + 2 Ray · Xuất sơ đồ C4',
-        status: driftedBlocks > 0 ? `${driftedBlocks} khối lệch chuẩn` : 'Ổn định',
-        severity: driftedBlocks > 0 ? 'warning' : 'nominal',
-      },
+
+      // ── MORE (4 báo cáo chính + 11 báo cáo con tách độc lập trong cây thư mục) ──
       {
         id: 'M15_PROJECT_HUB',
         code: 'MORE-01',
         domain: 'MORE',
-        title: 'Trung tâm Dự án',
+        title: 'Dự án Sống',
         metric: `${snapshot.workflows.length} quy trình · ${snapshot.knowledgeDocs.length} tài liệu`,
-        detail: 'Theo dõi tiến độ liên miền, hộp thư chưa phân loại',
+        detail: 'Theo dõi tiến độ liên phân khu, nạp JSON & hộp thư dự án',
         status: 'Ổn định',
         severity: 'nominal',
       },
       {
-        id: 'M14_AGENT_LIVE_TRACE',
-        code: 'SYS-06',
-        domain: 'SYSTEM_CONTROL',
-        title: 'Nhật ký Thực thi',
-        metric: `${runningActors.size} AI khớp việc · ${snapshot.sessions.length} phiên`,
-        detail: 'Theo dõi luồng xử lý trực tiếp & xuất CSV kiểm toán',
+        id: 'M10_KNOWLEDGE',
+        code: 'MORE-02',
+        domain: 'MORE',
+        title: 'Quy trình & SOP',
+        metric: `${snapshot.knowledgeDocs.length} tài liệu chuẩn · 24 OW`,
+        detail: 'Kho quy trình vận hành thực tế, hiến chương & hồ sơ bàn giao',
         status: 'Ổn định',
         severity: 'nominal',
       },
       {
         id: 'M11_REPORTS',
-        code: 'BÁO CÁO',
+        code: 'MORE-03',
         domain: 'MORE',
         title: 'Xuất bản Báo cáo',
         metric: '7 chế độ báo cáo · 5 định dạng',
         detail: 'HTML · Markdown · CSV · JSON · PDF A4',
         status: 'Sẵn sàng',
+        severity: 'nominal',
+      },
+      {
+        id: 'M19_CHAT_TRUTH',
+        code: 'MORE-04',
+        domain: 'MORE',
+        title: 'Chat-to-Truth & Domino',
+        metric: '11 báo cáo con tách riêng ở More',
+        detail: 'Khai khoáng tri thức ngữ nghĩa, bàn cờ Domino & sổ mâu thuẫn',
+        status: 'Ổn định',
         severity: 'nominal',
       },
     ],
@@ -638,9 +668,9 @@ export const M01ExecutiveOverview: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono-tech uppercase tracking-[0.08em] text-[var(--text-muted)]">
               <span className="font-bold text-[var(--accent-kicker)]">SYS-01</span>
               <span>·</span>
-              <span>Executive Command Center</span>
+              <span>System Control</span>
               <span>·</span>
-              <span>Hợp nhất 3 Miền & Workspace AI</span>
+              <span>3 Thư mục (28 Báo cáo)</span>
             </div>
             <h1 className="mt-1 text-[20px] sm:text-[22px] font-semibold tracking-tight text-[var(--text-primary)] leading-tight">
               Tổng quan Điều hành Toàn hệ thống
@@ -654,7 +684,7 @@ export const M01ExecutiveOverview: React.FC = () => {
                 split.openWithContext({
                   tab: 'chat',
                   title: 'Tóm tắt Executive 3 Giây',
-                  prompt: `Tóm tắt tình trạng toàn hệ thống 3 Miền hiện tại: điểm sức khỏe ${signalEval.score}/100, ${signalEval.bottleneckCount} điểm nghẽn, Wave 4 & 5 đạt ${waveAvgPct}%. Nên ưu tiên xử lý việc gì trước?`,
+                  prompt: `Tóm tắt tình trạng toàn hệ thống 3 Thư mục hiện tại: điểm sức khỏe ${signalEval.score}/100, ${signalEval.bottleneckCount} điểm nghẽn, Wave 4 & 5 đạt ${waveAvgPct}%. Nên ưu tiên xử lý việc gì trước?`,
                 })
               }
               data-testid="exec-ask-ai-summary"
@@ -752,10 +782,10 @@ export const M01ExecutiveOverview: React.FC = () => {
             </div>
           </div>
 
-          {/* Interactive 3-Domain Filter Bar */}
+          {/* Interactive 3-Folder Filter Bar */}
           <div
             role="tablist"
-            aria-label="Lọc theo Miền"
+            aria-label="Lọc theo Thư mục"
             data-testid="exec-domain-filter"
             className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] self-start xl:self-auto"
           >
@@ -862,7 +892,7 @@ export const M01ExecutiveOverview: React.FC = () => {
           isSplitDocked ? '2xl:grid-cols-12' : 'lg:grid-cols-12'
         } gap-3.5`}
       >
-        {/* Left: 3-Domain Readiness & Modules Chart (Interactive Domain Toggle) */}
+        {/* Left: 3-Folder Readiness & Report Count Multi-Dimensional ComposedChart */}
         <div
           className={`${
             isSplitDocked ? '2xl:col-span-7' : 'lg:col-span-7'
@@ -871,13 +901,13 @@ export const M01ExecutiveOverview: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
-                Độ sẵn sàng 3 Miền & Phân bổ Mô-đun (Wave 4 & 5)
+                Độ sẵn sàng &amp; Quy mô Báo cáo theo 3 Thư mục
               </h2>
               <p className="text-[11.5px] text-[var(--text-muted)]">
-                Bấm vào cột Miền để lọc nhanh toàn trang · Di chuột xem số Tab & Mô-đun
+                Bấm vào cột Thư mục để lọc toàn trang · Cột: % Sẵn sàng · Đường cam: Số báo cáo chuẩn (8 / 5 / 15)
               </p>
             </div>
-            <div className="flex items-center gap-3 text-[11px] text-[var(--text-muted)]">
+            <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--text-muted)]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
                 Ổn định (≥98%)
@@ -886,14 +916,18 @@ export const M01ExecutiveOverview: React.FC = () => {
                 <span className="w-2 h-2 rounded-full bg-amber-500" />
                 Theo dõi (&lt;98%)
               </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-0.5 bg-[#FF790F]" />
+                Số báo cáo
+              </span>
             </div>
           </div>
 
           <div className="h-[220px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart
+              <ComposedChart
                 data={domainChartData}
-                margin={{ top: 18, right: 16, left: -12, bottom: 4 }}
+                margin={{ top: 20, right: 12, left: -12, bottom: 4 }}
                 onClick={(state) => {
                   const idx = Number(state?.activeTooltipIndex);
                   const row = Number.isInteger(idx) ? domainChartData[idx] : undefined;
@@ -907,53 +941,72 @@ export const M01ExecutiveOverview: React.FC = () => {
                 <CartesianGrid
                   strokeDasharray="3 3"
                   vertical={false}
-                  stroke="var(--border-hairline)"
+                  stroke={RECHARTS_GRID_STROKE}
                 />
                 <XAxis
                   dataKey="labelVi"
                   interval={0}
-                  tick={{ fontSize: 11, fill: 'var(--text-secondary)' }}
-                  axisLine={{ stroke: 'var(--border-hairline)' }}
+                  tick={RECHARTS_AXIS_TICK}
+                  axisLine={{ stroke: RECHARTS_GRID_STROKE }}
                   tickLine={false}
                 />
                 <YAxis
-                  domain={[0, 105]}
+                  yAxisId="pct"
+                  domain={[0, 112]}
                   tickFormatter={(v) => `${v}%`}
-                  tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
+                  tick={RECHARTS_Y_TICK}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  yAxisId="cnt"
+                  orientation="right"
+                  allowDecimals={false}
+                  domain={[0, 18]}
+                  tick={RECHARTS_Y_TICK}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
                   cursor={{ fill: 'var(--bg-hover)' }}
-                  contentStyle={{
-                    backgroundColor: 'var(--bg-surface)',
-                    border: '1px solid var(--border-strong)',
-                    borderRadius: 10,
-                    padding: '8px 12px',
-                    fontSize: 12,
-                    color: 'var(--text-primary)',
+                  contentStyle={RECHARTS_TOOLTIP_CONTENT_STYLE}
+                  labelStyle={RECHARTS_TOOLTIP_LABEL_STYLE}
+                  itemStyle={RECHARTS_TOOLTIP_ITEM_STYLE}
+                  formatter={(value: unknown, name: unknown) => {
+                    const label = String(name ?? '');
+                    if (label.includes('sẵn sàng')) return [`${String(value)}%`, 'Độ sẵn sàng'];
+                    return [`${String(value)} báo cáo`, 'Quy mô thư mục'];
                   }}
-                  formatter={(value: unknown, _name: unknown, item: { payload?: { modules?: number; tabs?: number } }) => [
-                    `${String(value)}% sẵn sàng · ${item?.payload?.modules ?? 0} mô-đun (${item?.payload?.tabs ?? 0} tab)`,
-                    'Trạng thái',
-                  ]}
                 />
-                <Bar dataKey="ready" name="Độ sẵn sàng" radius={[6, 6, 0, 0]} maxBarSize={58} className="cursor-pointer">
+                <Bar
+                  yAxisId="pct"
+                  dataKey="readyPct"
+                  name="Độ sẵn sàng (%)"
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={54}
+                  className="cursor-pointer"
+                >
                   <LabelList
-                    dataKey="ready"
+                    dataKey="readyPct"
                     position="top"
                     formatter={(v: unknown) => `${String(v)}%`}
-                    style={{
-                      fill: 'var(--text-primary)',
-                      fontSize: 11.5,
-                      fontWeight: 600,
-                    }}
+                    style={RECHARTS_LABEL_STYLE}
                   />
                   {domainChartData.map((entry) => (
-                    <Cell key={entry.domain} fill={entry.fill} />
+                    <Cell key={entry.folderId} fill={entry.fill} />
                   ))}
                 </Bar>
-              </BarChart>
+                <Line
+                  yAxisId="cnt"
+                  type="monotone"
+                  dataKey="reports"
+                  name="Số báo cáo"
+                  stroke="#FF790F"
+                  strokeWidth={2.5}
+                  dot={{ r: 4, fill: '#FF790F', stroke: 'var(--bg-surface)', strokeWidth: 1.5 }}
+                  activeDot={{ r: 6, fill: '#FF790F' }}
+                />
+              </ComposedChart>
             </ResponsiveContainer>
           </div>
         </div>
@@ -979,7 +1032,7 @@ export const M01ExecutiveOverview: React.FC = () => {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={signalChart}
-                margin={{ top: 18, right: 8, left: -18, bottom: 4 }}
+                margin={{ top: 20, right: 8, left: -18, bottom: 4 }}
                 onClick={(state) => {
                   const idx = Number(state?.activeTooltipIndex);
                   const row = Number.isInteger(idx) ? signalChart[idx] : undefined;
@@ -995,41 +1048,32 @@ export const M01ExecutiveOverview: React.FC = () => {
                 <CartesianGrid
                   strokeDasharray="3 3"
                   vertical={false}
-                  stroke="var(--border-hairline)"
+                  stroke={RECHARTS_GRID_STROKE}
                 />
                 <XAxis
                   dataKey="name"
                   interval={0}
-                  tick={{ fontSize: 10.5, fill: 'var(--text-secondary)' }}
-                  axisLine={{ stroke: 'var(--border-hairline)' }}
+                  tick={RECHARTS_AXIS_TICK}
+                  axisLine={{ stroke: RECHARTS_GRID_STROKE }}
                   tickLine={false}
                 />
                 <YAxis
                   allowDecimals={false}
-                  tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
+                  tick={RECHARTS_Y_TICK}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
                   cursor={{ fill: 'var(--bg-hover)' }}
-                  contentStyle={{
-                    backgroundColor: 'var(--bg-surface)',
-                    border: '1px solid var(--border-strong)',
-                    borderRadius: 10,
-                    padding: '8px 12px',
-                    fontSize: 12,
-                    color: 'var(--text-primary)',
-                  }}
+                  contentStyle={RECHARTS_TOOLTIP_CONTENT_STYLE}
+                  labelStyle={RECHARTS_TOOLTIP_LABEL_STYLE}
+                  itemStyle={RECHARTS_TOOLTIP_ITEM_STYLE}
                 />
                 <Bar dataKey="count" name="Số lượng" radius={[6, 6, 0, 0]} maxBarSize={40} className="cursor-pointer">
                   <LabelList
                     dataKey="count"
                     position="top"
-                    style={{
-                      fill: 'var(--text-primary)',
-                      fontSize: 11,
-                      fontWeight: 600,
-                    }}
+                    style={RECHARTS_LABEL_STYLE}
                   />
                   {signalChart.map((entry) => (
                     <Cell key={entry.key} fill={entry.color} />
@@ -1194,7 +1238,7 @@ export const M01ExecutiveOverview: React.FC = () => {
           {highlights.length === 0 ? (
             <div className="py-4 px-4 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] flex items-center gap-2.5 text-[12.5px] text-[var(--text-secondary)]">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span>Không có điểm nóng P0 hoặc lỗ hổng khẩn cấp — Toàn hệ thống 3 Miền ổn định.</span>
+              <span>Không có điểm nóng P0 hoặc lỗ hổng khẩn cấp — Toàn hệ thống 3 Thư mục ổn định.</span>
             </div>
           ) : (
             <div className="space-y-2">
@@ -1261,15 +1305,15 @@ export const M01ExecutiveOverview: React.FC = () => {
         </div>
       </section>
 
-      {/* 7. UNIFIED 3-DOMAIN MODULE PULSE GRID */}
+      {/* 7. UNIFIED 3-FOLDER MODULE PULSE GRID */}
       <section className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
-              Nhịp đập Hệ sinh thái 3 Miền & Workspace AI ({visiblePulseCards.length} phân khu)
+              Nhịp đập Hệ sinh thái 3 Thư mục ({visiblePulseCards.length} báo cáo trọng yếu)
             </h2>
             <p className="text-[11.5px] text-[var(--text-muted)]">
-              Chuyển tức thì tới bất kỳ phân khu Control Center, Visual Routing 43, BlockNote hoặc 3D Topology
+              Chuyển tức thì tới System Control (SYS-02 → SYS-08), Workspace AI (AI-01 → AI-05) hoặc More
             </p>
           </div>
           {domainFilter !== 'ALL' && (
@@ -1278,7 +1322,7 @@ export const M01ExecutiveOverview: React.FC = () => {
               onClick={() => setDomainFilter('ALL')}
               className="text-[11.5px] font-semibold text-[var(--accent-kicker)] hover:underline cursor-pointer"
             >
-              Hiện tất cả 3 Miền
+              Hiện tất cả 3 Thư mục
             </button>
           )}
         </div>
@@ -1323,10 +1367,10 @@ export const M01ExecutiveOverview: React.FC = () => {
                   <span>{card.status}</span>
                   <span className="text-[10px] font-mono-tech text-[var(--text-muted)]">
                     {card.domain === 'AI_SPACE'
-                      ? 'AI Space'
+                      ? 'Workspace AI'
                       : card.domain === 'MORE'
-                        ? 'Mở rộng'
-                        : 'Hệ thống'}
+                        ? 'More'
+                        : 'System Control'}
                   </span>
                 </div>
               </button>

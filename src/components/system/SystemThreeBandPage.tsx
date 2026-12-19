@@ -179,17 +179,17 @@ export const SystemThreeBandPage: React.FC<SystemThreeBandPageProps> = ({
         </div>
       </section>
 
-      {/* BAND 4 (6U = 288px on lg+; auto-height on mobile/md so stacked charts never clip) */}
+      {/* BAND 4 (min 6U = 288px on lg+; expands cleanly so Recharts axes & telemetry cards never clip) */}
       {radarChart && (
         <section
           aria-label="3-Second Issue Radar"
           data-testid="system-band-4"
           data-grid-band="4"
           data-grid-units="6"
-          className="w-full lg:h-[288px] lg:min-h-[288px] lg:max-h-[288px] border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] flex flex-col"
+          className="w-full lg:min-h-[288px] border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] flex flex-col"
         >
           <div className="w-full max-w-[1440px] mx-auto px-0 md:px-6 lg:px-8 py-2.5 flex-1 min-h-0 flex flex-col">
-            <div className="border-glow-surface relative flex-1 min-h-0 overflow-visible lg:overflow-y-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2.5 sm:p-3">
+            <div className="border-glow-surface relative flex-1 min-h-0 overflow-visible rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2.5 sm:p-3">
               {radarChart}
             </div>
           </div>

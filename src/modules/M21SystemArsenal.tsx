@@ -30,7 +30,8 @@ export const M21SystemArsenal: React.FC = () => {
     setLoading(true);
     try {
       const ksResp = await fetch('/health/kill-switch', { cache: 'no-store' }).catch(() => null);
-      if (ksResp && ksResp.ok) {
+      const ksCt = ksResp?.headers.get('content-type') ?? '';
+      if (ksResp && ksResp.ok && ksCt.includes('application/json')) {
         const ksJson = (await ksResp.json()) as { enabled?: boolean };
         setKillSwitchLocked(Boolean(ksJson?.enabled));
       }

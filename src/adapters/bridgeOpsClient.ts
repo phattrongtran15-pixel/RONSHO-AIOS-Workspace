@@ -114,19 +114,25 @@ export interface WireLogResponse {
 
 export async function fetchShiftBoard(): Promise<ShiftBoardResponse> {
   const res = await fetch('/health/shift-board', { cache: 'no-store' });
+  const ct = res.headers.get('content-type') || '';
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!ct.includes('application/json')) throw new Error('BRIDGE_OFFLINE_HTML');
   return (await res.json()) as ShiftBoardResponse;
 }
 
 export async function fetchBridgePulse(): Promise<BridgePulseResponse> {
   const res = await fetch('/health/pulse', { cache: 'no-store' });
+  const ct = res.headers.get('content-type') || '';
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!ct.includes('application/json')) throw new Error('BRIDGE_OFFLINE_HTML');
   return (await res.json()) as BridgePulseResponse;
 }
 
 export async function fetchWireLog(limit = 20): Promise<WireLogResponse> {
   const res = await fetch(`/health/wire-log?limit=${limit}`, { cache: 'no-store' });
+  const ct = res.headers.get('content-type') || '';
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!ct.includes('application/json')) throw new Error('BRIDGE_OFFLINE_HTML');
   return (await res.json()) as WireLogResponse;
 }
 
@@ -235,7 +241,9 @@ export async function postReleaseFileLock(
 
 export async function fetchBootstrapPacket(): Promise<Record<string, unknown>> {
   const res = await fetch('/control-tower/bootstrap-packet', { cache: 'no-store' });
+  const ct = res.headers.get('content-type') || '';
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!ct.includes('application/json')) throw new Error('BRIDGE_OFFLINE_HTML');
   return (await res.json()) as Record<string, unknown>;
 }
 

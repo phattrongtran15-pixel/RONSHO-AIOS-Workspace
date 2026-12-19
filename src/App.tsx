@@ -80,6 +80,12 @@ const WsBlockNotePage = lazy(() =>
 const WsTopology3DPage = lazy(() =>
   import('./modules/WsTopology3DPage').then((m) => ({ default: m.WsTopology3DPage }))
 );
+const M18AiNotes = lazy(() =>
+  import('./modules/M18AiNotes').then((m) => ({ default: m.M18AiNotes }))
+);
+const MoreSubReportHost = lazy(() =>
+  import('./modules/MoreSubReportHost').then((m) => ({ default: m.MoreSubReportHost }))
+);
 
 const ControlCenterShell: React.FC = () => {
   const { t } = useI18n();
@@ -149,15 +155,19 @@ const ControlCenterShell: React.FC = () => {
         return <M01ExecutiveOverview />;
       case 'M02_DECISIONS':
       case 'M03_WORK':
-      case 'M07_VERIFICATION':
         return <M03WorkControl />;
+      case 'M07_VERIFICATION':
+        return <MoreSubReportHost reportId="M07_VERIFICATION" />;
       case 'M09_ASSETS':
         return <M09AssetControl />;
       case 'M04_AI_FLEET':
       case 'M05_SAFETY_LOCKS':
+        return <MoreSubReportHost reportId="M05_SAFETY_LOCKS" />;
       case 'M06_RUNTIME_OPS':
+        return <MoreSubReportHost reportId="M06_RUNTIME_OPS" />;
       case 'M12_A2A_INSPECTOR':
       case 'M13_A2A_FLEET_COMMAND':
+        return <MoreSubReportHost reportId="M12_A2A_INSPECTOR" />;
       case 'M16_SELF_HEALTH':
         return <M16SelfHealthContract />;
       case 'M14_AGENT_LIVE_TRACE':
@@ -184,14 +194,22 @@ const ControlCenterShell: React.FC = () => {
       case 'M19_CHAT_TRUTH':
         return <M19ChatTruthDomino />;
       case 'M17_AI_STEWARD':
-      case 'M18_AI_NOTES':
         return <M17AiSteward />;
+      case 'M18_AI_NOTES':
+        return <M18AiNotes />;
       case 'WS_ROUTING_43':
         return <VisualRoutingStudio43 />;
       case 'WS_BLOCKNOTE':
         return <WsBlockNotePage />;
       case 'WS_TOPOLOGY_3D':
         return <WsTopology3DPage />;
+      case 'SUB_CIRCUIT_PROBE':
+      case 'SUB_CODE_TOPOLOGY':
+      case 'SUB_MCP_BRIDGE':
+      case 'SUB_BIN_GUARDIAN':
+      case 'SUB_AI_NOTE_SOUL':
+      case 'SUB_AI_MORE_TOOLS':
+        return <MoreSubReportHost reportId={activeModule} />;
       default:
         return <M01ExecutiveOverview />;
     }
@@ -244,7 +262,13 @@ const ControlCenterShell: React.FC = () => {
                     : isSystemGridModule ||
                         activeModule === 'WS_ROUTING_43' ||
                         activeModule === 'WS_BLOCKNOTE' ||
-                        activeModule === 'WS_TOPOLOGY_3D'
+                        activeModule === 'WS_TOPOLOGY_3D' ||
+                        activeModule === 'SUB_CIRCUIT_PROBE' ||
+                        activeModule === 'SUB_CODE_TOPOLOGY' ||
+                        activeModule === 'SUB_MCP_BRIDGE' ||
+                        activeModule === 'SUB_BIN_GUARDIAN' ||
+                        activeModule === 'SUB_AI_NOTE_SOUL' ||
+                        activeModule === 'SUB_AI_MORE_TOOLS'
                       ? 'max-w-none pb-20 md:pb-6'
                       : 'max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 pb-24 md:pb-10'
                 }`}

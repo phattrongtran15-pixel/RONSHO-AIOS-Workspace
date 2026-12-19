@@ -40,7 +40,7 @@ export const M03WorkDispatch: React.FC = () => {
   const [dragState, setDragState] = useState<{ wid: string; from: StationKey } | null>(null);
   const [dropTarget, setDropTarget] = useState<StationKey | null>(null);
   const notify = useCallback((msg: string) => { setToastMsg(msg); window.setTimeout(() => setToastMsg((cur) => (cur === msg ? null : cur)), 3200); }, []);
-  const loadBoard = useCallback(async (silent = false) => { if (!silent) setLoading(true); try { const res = await fetchShiftBoard(); setBoard(res); setError(null); } catch (err) { setError(err instanceof Error ? err.message : 'Không kết nối được Bridge :8001'); } finally { if (!silent) setLoading(false); } }, []);
+  const loadBoard = useCallback(async (silent = false) => { if (!silent) setLoading(true); try { const res = await fetchShiftBoard(); setBoard(res); setError(null); } catch (err) { const msg = err instanceof Error ? err.message : 'Không kết nối được Bridge :8001'; if (msg === 'BRIDGE_OFFLINE_HTML') { setBoard(null); setError(null); } else { setError(msg); } } finally { if (!silent) setLoading(false); } }, []);
   useEffect(() => { void loadBoard(false); }, [loadBoard]);
   useEffect(() => { if (!liveSync) return; const t = window.setInterval(() => void loadBoard(true), 15000); return () => window.clearInterval(t); }, [liveSync, loadBoard]);
   const workBriefMap = useMemo(() => { const m = new Map<string, WorkItem>(); (snapshot.works ?? []).forEach((w) => m.set(w.id, w)); return m; }, [snapshot.works]);

@@ -27,7 +27,13 @@ export type ModuleId =
   | 'CMD_AI_GUIDE'
   | 'WS_ROUTING_43'
   | 'WS_BLOCKNOTE'
-  | 'WS_TOPOLOGY_3D';
+  | 'WS_TOPOLOGY_3D'
+  | 'SUB_CIRCUIT_PROBE'
+  | 'SUB_CODE_TOPOLOGY'
+  | 'SUB_MCP_BRIDGE'
+  | 'SUB_BIN_GUARDIAN'
+  | 'SUB_AI_NOTE_SOUL'
+  | 'SUB_AI_MORE_TOOLS';
 
 export type ThemeMode = 'dark' | 'light';
 export type DensityMode = 'compact' | 'comfortable' | 'presentation';

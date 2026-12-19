@@ -690,5 +690,17 @@ export function renderAppleModuleIcon(moduleId: ModuleId, size = 16, className =
       return <SfNoteCanvas size={size} className={className} />;
     case 'WS_TOPOLOGY_3D':
       return <SfStack3D size={size} className={className} />;
+    case 'SUB_CIRCUIT_PROBE':
+      return <SfWaveformPulse size={size} className={className} />;
+    case 'SUB_CODE_TOPOLOGY':
+      return <SfPoint3Network size={size} className={className} />;
+    case 'SUB_MCP_BRIDGE':
+      return <SfScope size={size} className={className} />;
+    case 'SUB_BIN_GUARDIAN':
+      return <SfShieldCheck size={size} className={className} />;
+    case 'SUB_AI_NOTE_SOUL':
+      return <SfNoteCanvas size={size} className={className} />;
+    case 'SUB_AI_MORE_TOOLS':
+      return <SfSquareGrid size={size} className={className} />;
   }
 }

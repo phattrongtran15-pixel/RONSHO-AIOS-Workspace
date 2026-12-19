@@ -110,7 +110,7 @@ export const CommandBar: React.FC = () => {
           <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[12.5px] min-w-0 truncate">
             <button
               type="button"
-              onClick={() => navigate('M01_EXECUTIVE')}
+              onClick={() => navigate(domainMeta.defaultModuleId)}
               className="text-[var(--text-muted)] hover:text-[var(--text-primary)] whitespace-nowrap cursor-pointer"
             >
               {bi(domainMeta.labelVi, domainMeta.labelEn)}
@@ -140,7 +140,7 @@ export const CommandBar: React.FC = () => {
         >
           <span className="flex items-center gap-2 truncate">
             <Search className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Tìm Miền, Wave, 43 Models, Tài liệu...</span>
+            <span className="truncate">Tìm Thư mục, Báo cáo, Wave, 43 Models...</span>
           </span>
           <kbd className="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-canvas)] border border-[var(--border-hairline)] shrink-0">
             Ctrl+K

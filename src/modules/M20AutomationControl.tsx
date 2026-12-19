@@ -1,9 +1,31 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Bar,
+  CartesianGrid,
+  Cell,
+  ComposedChart,
+  LabelList,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { AlertTriangle, Clock, RefreshCw } from 'lucide-react';
 import { SystemThreeBandPage, type KpiCardItem } from '../components/system/SystemThreeBandPage';
 import { formatNullableRatio, stateBadgeClass, stateLabelVi, type AutomationSnapshotPayload, type SheetTab } from '../components/automation/automationTypes';
 import { WorkerCenterPanel } from '../components/automation/WorkerCenterPanel';
 import { AutomationDetailSheets } from '../components/automation/AutomationDetailSheets';
+import {
+  RECHARTS_AXIS_TICK,
+  RECHARTS_GRID_STROKE,
+  RECHARTS_LABEL_STYLE,
+  RECHARTS_TOOLTIP_CONTENT_STYLE,
+  RECHARTS_TOOLTIP_ITEM_STYLE,
+  RECHARTS_TOOLTIP_LABEL_STYLE,
+  RECHARTS_Y_TICK,
+  buildAutomationLayerChartData,
+} from '../utils/rechartsTheme';
 export const M20AutomationControl: React.FC = () => {
   const [data, setData] = useState<AutomationSnapshotPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -58,6 +80,10 @@ export const M20AutomationControl: React.FC = () => {
     { label: 'Lịch Windows (CR)', value: formatNullableRatio(s?.windows_tasks_ready, s?.windows_tasks_total, s?.windows_tasks_status), hint: s?.windows_tasks_status === 'QUERY_ERROR' ? 'Lỗi truy vấn ScheduledTask' : s ? `${s.windows_tasks_disabled ?? 0} Disabled · ${s.windows_tasks_error ?? 0} lỗi` : 'Đang tải...', tone: s?.windows_tasks_status === 'QUERY_ERROR' ? 'critical' : s && ((s.windows_tasks_disabled ?? 0) > 0 || (s.windows_tasks_error ?? 0) > 0) ? 'warning' : 'nominal', onClick: () => setActiveTab('WINDOWS'), active: activeTab === 'WINDOWS' },
     { label: 'Dịch vụ & Tuyến SSOT', value: s ? `${s.daemons_online}/${s.daemons_total} LIVE` : '—', hint: s ? `${s.active_routes}/${s.total_routes} tuyến · ${s.verification_total ?? 0} biên lai GP-07` : 'Đang tải...', tone: s && s.daemons_online === s.daemons_total ? 'nominal' : 'warning', onClick: () => setActiveTab('ROUTES'), active: activeTab === 'ROUTES' },
   ];
+  const layerChartData = useMemo(
+    () => buildAutomationLayerChartData(data?.layers ?? []),
+    [data?.layers]
+  );
   const showWorkers = activeTab === 'ALL' || activeTab === 'WORKERS';
   const showHooks = activeTab === 'ALL' || activeTab === 'HOOKS';
   const showWindows = activeTab === 'ALL' || activeTab === 'WINDOWS';
@@ -67,12 +93,134 @@ export const M20AutomationControl: React.FC = () => {
     <SystemThreeBandPage
       testId='module-m20-automation-control'
       code='SYS-08'
-      topModel='Control System'
-      title='Điều khiển Automation & Worker Center'
+      topModel='System Control'
+      title='Automation & Worker'
       subtitle='Giám sát sống 6 lớp: Trung tâm Worker (B06/B10/Supervision), Hook 5 trạm, Lịch Windows, Dịch vụ, Chốt Tier-3 và Tuyến tự động.'
       headerActions={<div className='flex items-center gap-2'>{s?.overall_health && <span className={`px-2 py-0.5 rounded border font-mono-tech text-[10.5px] font-bold ${stateBadgeClass(s.overall_health)}`}>{s.overall_health}</span>}{data?.generated_at_utc && <span className='hidden sm:inline font-mono-tech text-[11px] text-[var(--rs-text-muted)]'>UTC {data.generated_at_utc.replace('T', ' ').replace('+00:00', '')}</span>}<button type='button' onClick={() => void loadSnapshot(true)} disabled={refreshing || loading} className='h-8 px-3 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-mono-tech text-[11px] font-bold uppercase tracking-[0.06em] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60'><RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /><span>Làm mới</span></button></div>}
       kpis={kpis}
-      radarChart={<div className='space-y-3'>{isStaticFallback && <div className='rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-[12.5px] text-amber-600 dark:text-amber-300 flex items-center gap-2'><Clock className='w-4 h-4 shrink-0' /><span>Đang hiển thị bản chụp mới nhất — bấm Làm mới hoặc kiểm tra API cổng :3000.</span></div>}{error && <div className='rounded-lg border border-red-500/50 bg-red-500/10 px-4 py-3 text-[13px] text-red-600 dark:text-red-400 flex items-center gap-2'><AlertTriangle className='w-4 h-4 shrink-0' /><span>Không lấy được dữ liệu Automation sống: {error}</span></div>}<div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5'>{(data?.layers ?? []).map((layer) => (<div key={layer.code} className='rounded-lg border border-[var(--rs-border)] bg-[var(--rs-surface)] p-3 flex flex-col justify-between gap-2'><div className='flex items-center justify-between gap-1.5'><span className='font-mono-tech text-[10.5px] font-bold text-[var(--accent-kicker)]'>LỚP {layer.code}</span><span className={`px-1.5 py-0.5 rounded border font-mono-tech text-[9.5px] font-bold ${stateBadgeClass(layer.status)}`}>{layer.status}</span></div><div className='text-[12.5px] font-semibold text-[var(--rs-text)] leading-snug'>{layer.name_vi}</div><div className='font-mono-tech text-[17px] font-bold text-[var(--rs-text)] font-tabular'>{formatNullableRatio(layer.active_count, layer.total_count, layer.status)}</div><p className='text-[11px] text-[var(--rs-text-muted)] leading-snug'>{layer.summary_vi}</p></div>))}{loading && !data && <div className='col-span-full py-8 text-center text-[13px] text-[var(--rs-text-muted)]'>Đang quét Worker Center, Hooks, Windows Tasks và AIOS.db...</div>}</div></div>}
+      radarChart={
+        <div className='space-y-3'>
+          {isStaticFallback && (
+            <div className='rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-[12.5px] text-amber-600 dark:text-amber-300 flex items-center gap-2'>
+              <Clock className='w-4 h-4 shrink-0' />
+              <span>Đang hiển thị bản chụp mới nhất — bấm Làm mới hoặc kiểm tra API cổng :3000.</span>
+            </div>
+          )}
+          {error && (
+            <div className='rounded-lg border border-red-500/50 bg-red-500/10 px-4 py-3 text-[13px] text-red-600 dark:text-red-400 flex items-center gap-2'>
+              <AlertTriangle className='w-4 h-4 shrink-0' />
+              <span>Không lấy được dữ liệu Automation sống: {error}</span>
+            </div>
+          )}
+          {layerChartData.length > 0 && (
+            <div
+              data-testid='m20-automation-layer-chart'
+              className='rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 space-y-2'
+            >
+              <div className='flex flex-wrap items-center justify-between gap-2 text-[11.5px]'>
+                <strong className='text-[var(--text-primary)]'>
+                  Biểu đồ 6 Lớp Kích hoạt Sống (Hoạt động vs Còn lại)
+                </strong>
+                <div className='flex items-center gap-3 text-[10.5px] text-[var(--text-muted)]'>
+                  <span className='inline-flex items-center gap-1'>
+                    <span className='w-2 h-2 rounded-sm bg-emerald-500' />
+                    Đang chạy / Đạt
+                  </span>
+                  <span className='inline-flex items-center gap-1'>
+                    <span className='w-2 h-2 rounded-sm bg-slate-500/45' />
+                    Tắt / Chưa kích hoạt
+                  </span>
+                </div>
+              </div>
+              <div className='h-[155px] w-full'>
+                <ResponsiveContainer width='100%' height='100%'>
+                  <ComposedChart data={layerChartData} margin={{ top: 20, right: 12, left: -18, bottom: 2 }}>
+                    <CartesianGrid strokeDasharray='3 3' vertical={false} stroke={RECHARTS_GRID_STROKE} />
+                    <XAxis
+                      dataKey='label'
+                      tick={RECHARTS_AXIS_TICK}
+                      axisLine={{ stroke: RECHARTS_GRID_STROKE }}
+                      tickLine={false}
+                      interval={0}
+                    />
+                    <YAxis tick={RECHARTS_Y_TICK} axisLine={false} tickLine={false} allowDecimals={false} />
+                    <Tooltip
+                      cursor={{ fill: 'var(--bg-hover)' }}
+                      contentStyle={RECHARTS_TOOLTIP_CONTENT_STYLE}
+                      labelStyle={RECHARTS_TOOLTIP_LABEL_STYLE}
+                      itemStyle={RECHARTS_TOOLTIP_ITEM_STYLE}
+                    />
+                    <Bar dataKey='active' stackId='layer' name='Hoạt động' maxBarSize={48}>
+                      {layerChartData.map((entry) => (
+                        <Cell key={entry.code} fill={entry.fill} />
+                      ))}
+                    </Bar>
+                    <Bar
+                      dataKey='inactive'
+                      stackId='layer'
+                      name='Chưa kích hoạt'
+                      fill='rgba(148, 163, 184, 0.35)'
+                      radius={[4, 4, 0, 0]}
+                      maxBarSize={48}
+                    />
+                    <Line
+                      type='monotone'
+                      dataKey='total'
+                      stroke='none'
+                      dot={false}
+                      activeDot={false}
+                      isAnimationActive={false}
+                      legendType='none'
+                      tooltipType='none'
+                    >
+                      <LabelList
+                        dataKey='total'
+                        position='top'
+                        offset={6}
+                        formatter={(v: unknown) => (Number(v) > 0 ? String(v) : '')}
+                        style={RECHARTS_LABEL_STYLE}
+                      />
+                    </Line>
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
+          <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5'>
+            {(data?.layers ?? []).map((layer) => (
+              <div
+                key={layer.code}
+                className='rounded-lg border border-[var(--rs-border)] bg-[var(--rs-surface)] p-3 flex flex-col justify-between gap-2'
+              >
+                <div className='flex items-center justify-between gap-1.5'>
+                  <span className='font-mono-tech text-[10.5px] font-bold text-[var(--accent-kicker)]'>
+                    LỚP {layer.code}
+                  </span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded border font-mono-tech text-[9.5px] font-bold ${stateBadgeClass(layer.status)}`}
+                  >
+                    {layer.status}
+                  </span>
+                </div>
+                <div className='text-[12.5px] font-semibold text-[var(--rs-text)] leading-snug'>
+                  {layer.name_vi}
+                </div>
+                <div className='font-mono-tech text-[17px] font-bold text-[var(--rs-text)] tabular-nums'>
+                  {formatNullableRatio(layer.active_count, layer.total_count, layer.status)}
+                </div>
+                <p className='text-[11px] text-[var(--rs-text-muted)] leading-snug'>
+                  {layer.summary_vi}
+                </p>
+              </div>
+            ))}
+            {loading && !data && (
+              <div className='col-span-full py-8 text-center text-[13px] text-[var(--rs-text-muted)]'>
+                Đang quét Worker Center, Hooks, Windows Tasks và AIOS.db...
+              </div>
+            )}
+          </div>
+        </div>
+      }
       reviewTitle='Điểm nóng Automation & Worker Center'
       reviewCount={hotspots.length}
       reviewEmptyText='Tất cả lớp Automation và Worker Center đều hoạt động ổn định.'

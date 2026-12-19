@@ -24,6 +24,12 @@ export const CodeTopologyMap: React.FC = () => {
     try {
       const qs = force ? '?board=code_topology&filter=rebuild' : '?board=code_topology';
       const r = await fetch(`/api/chat-truth/chessboard${qs}`);
+      const contentType = r.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setData(null);
+        setError('Chế độ Cloud Preview: Cần kết nối máy chủ AIOS cục bộ (:8791) để quét AST mã nguồn và mạch phụ thuộc trực tiếp.');
+        return;
+      }
       const d = (await r.json()) as CodeTopologyPayload & { error?: string };
       if (!r.ok || d.ok === false) throw new Error(d.error || 'Không tải được bản đồ Source Code');
       setData(d);

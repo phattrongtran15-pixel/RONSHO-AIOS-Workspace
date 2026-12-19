@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { RefreshCw, ShieldAlert } from 'lucide-react';
 import { useAiosAdapter } from '../state/AiosAdapterContext';
 import { useControlCenter } from '../state/ControlCenterContext';
@@ -13,6 +13,15 @@ import {
   SelfHealthProbesTable,
 } from '../components/system/SelfHealthProbesTable';
 import { CircuitProbePanel } from './CircuitProbePanel';
+import {
+  RECHARTS_AXIS_TICK,
+  RECHARTS_GRID_STROKE,
+  RECHARTS_LABEL_STYLE,
+  RECHARTS_TOOLTIP_CONTENT_STYLE,
+  RECHARTS_TOOLTIP_ITEM_STYLE,
+  RECHARTS_TOOLTIP_LABEL_STYLE,
+  RECHARTS_Y_TICK,
+} from '../utils/rechartsTheme';
 
 type RadarTab = 'PROBES' | 'CIRCUIT_PROBE' | 'FLEET_LOCKS' | 'A2A_INCIDENTS' | 'BRIDGE_TELEMETRY';
 
@@ -76,8 +85,8 @@ export const M16SelfHealthContract: React.FC = () => {
     <SystemThreeBandPage
       testId="module-m16-self-health"
       code="SYS-05"
-      topModel="Control System"
-      title="Giám sát Hệ thống"
+      topModel="System Control"
+      title="Giám sát Hệ thống (5-Trụ)"
       subtitle="Giám sát 5 trụ sức khỏe (tách biệt mẫu thật vs MOCK_SIMULATED, Kết nối / Quyền / Kết quả), cổng dịch vụ, khóa FCFS và A2A DLQ."
       headerActions={
         <>
@@ -136,20 +145,29 @@ export const M16SelfHealthContract: React.FC = () => {
         },
       ]}
       radarChart={
-        <div className="h-[195px] w-full">
+        <div className="h-[205px] w-full">
           <div className="text-[12px] font-semibold text-[var(--text-secondary)] mb-2">
             Radar Tín hiệu 3 giây — Tách riêng Mẫu thật vs Mô phỏng
           </div>
-          <ResponsiveContainer width="100%" height={160}>
-            <BarChart data={chartData} margin={{ top: 4, right: 12, left: -16, bottom: 0 }}>
-              <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
-              <YAxis tick={{ fontSize: 11, fill: 'var(--text-muted)' }} allowDecimals={false} />
+          <ResponsiveContainer width="100%" height={170}>
+            <BarChart data={chartData} margin={{ top: 18, right: 12, left: -16, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={RECHARTS_GRID_STROKE} />
+              <XAxis
+                dataKey="name"
+                tick={RECHARTS_AXIS_TICK}
+                axisLine={{ stroke: RECHARTS_GRID_STROKE }}
+                tickLine={false}
+              />
+              <YAxis tick={RECHARTS_Y_TICK} axisLine={false} tickLine={false} allowDecimals={false} />
               <Tooltip
                 cursor={{ fill: 'var(--bg-hover)', radius: 6 }}
-                contentStyle={{ backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-strong)', borderRadius: 8, fontSize: 11.5, color: 'var(--text-primary)' }}
+                contentStyle={RECHARTS_TOOLTIP_CONTENT_STYLE}
+                labelStyle={RECHARTS_TOOLTIP_LABEL_STYLE}
+                itemStyle={RECHARTS_TOOLTIP_ITEM_STYLE}
               />
               <Bar
                 dataKey="count"
+                name="Số lượng"
                 radius={[6, 6, 0, 0]}
                 className="cursor-pointer"
                 onClick={(entry) => {
@@ -160,6 +178,7 @@ export const M16SelfHealthContract: React.FC = () => {
                   else if (name.includes('DLQ')) setActiveTab('A2A_INCIDENTS');
                 }}
               >
+                <LabelList dataKey="count" position="top" style={RECHARTS_LABEL_STYLE} />
                 {chartData.map((entry) => (
                   <Cell key={entry.name} fill={entry.color} />
                 ))}

@@ -4,8 +4,11 @@ import {
   AreaChart,
   Bar,
   BarChart,
+  CartesianGrid,
   Cell,
+  ComposedChart,
   LabelList,
+  Line,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -40,6 +43,15 @@ import {
   type DemandOriginKind,
 } from '../components/shell/InspectorPanel';
 import { callWorkBridge } from '../components/shell/WorkSovereignActionCard';
+import {
+  RECHARTS_AXIS_TICK,
+  RECHARTS_GRID_STROKE,
+  RECHARTS_LABEL_STYLE,
+  RECHARTS_TOOLTIP_CONTENT_STYLE,
+  RECHARTS_TOOLTIP_ITEM_STYLE,
+  RECHARTS_TOOLTIP_LABEL_STYLE,
+  RECHARTS_Y_TICK,
+} from '../utils/rechartsTheme';
 import type { WorkItem } from '../types/controlCenter';
 
 function shortWorkId(id: string): string {
@@ -752,9 +764,9 @@ export const M03WorkControl: React.FC = () => {
     <SystemThreeBandPage
       testId="module-m03-work-control"
       code="SYS-02"
-      topModel="Control System"
-      title="Tổng quan Công việc"
-      subtitle="Biểu đồ phân tích vòng đời công việc, hàng đợi phê duyệt ưu tiên và sổ kiểm định độc lập GP-07."
+      topModel="System Control"
+      title="Công việc & Phê duyệt"
+      subtitle="Biểu đồ đa chiều phân tích vòng đời công việc, ưu tiên P0–P2, tải nhân sự AI, xu hướng SLA và hàng đợi phê duyệt GP-07."
       headerActions={
         <div className="grid grid-cols-2 sm:flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
           <button type="button" data-compact-touch="true" onClick={handleExportCombinedReport} className="h-7 sm:h-8 px-2.5 sm:px-3 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] hover:bg-[var(--accent-primary)]/20 text-[11.5px] sm:text-[12px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"><Download className="w-3.5 h-3.5" /><span>Xuất báo cáo</span></button>
@@ -772,12 +784,58 @@ export const M03WorkControl: React.FC = () => {
       radarChart={
         <div className="space-y-2.5">
           {(() => { const activeFilterCnt = (stageFilter !== 'ALL' ? 1 : 0) + (priorityFilter !== 'ALL' ? 1 : 0) + (ownerFilter !== 'ALL' ? 1 : 0); return (
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2">
-            <div className="grid grid-cols-2 sm:flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
-              <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] w-full sm:w-auto"><span className="hidden sm:inline">Biểu đồ:</span><select data-compact-touch="true" aria-label="Chọn chế độ biểu đồ" value={vizMode} onChange={(e) => setVizMode(e.target.value as 'LIFECYCLE' | 'PRIORITY' | 'OWNER' | 'TREND_AGING')} className="w-full sm:w-auto h-7 px-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11px] sm:text-[12px] font-medium text-[var(--text-primary)] cursor-pointer"><option value="LIFECYCLE">Theo tiến độ</option><option value="PRIORITY">Theo ưu tiên</option><option value="OWNER">Theo nhân sự AI</option><option value="TREND_AGING">Xu hướng &amp; thời hạn</option></select></label>
-              <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] w-full sm:w-auto"><span className="hidden sm:inline">Ưu tiên:</span><select data-compact-touch="true" aria-label="Lọc theo mức ưu tiên" value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value as 'ALL' | 'P0' | 'P1' | 'P2')} className={`w-full sm:w-auto h-7 px-2 rounded-md border text-[11px] sm:text-[12px] font-medium cursor-pointer ${priorityFilter !== 'ALL' ? 'border-[var(--accent-primary)]/60 bg-[var(--accent-primary)]/10 text-[var(--accent-kicker)]' : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)]'}`}><option value="ALL">Ưu tiên: Tất cả</option><option value="P0">Ưu tiên: P0</option><option value="P1">Ưu tiên: P1</option><option value="P2">Ưu tiên: P2</option></select></label>
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+            <div
+              role="tablist"
+              aria-label="Chế độ biểu đồ đa chiều công việc"
+              data-testid="m03-viz-mode-tabs"
+              className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
+            >
+              {([
+                ['LIFECYCLE', 'Vòng đời'],
+                ['PRIORITY', 'Ưu tiên P0–P2'],
+                ['OWNER', 'Tải AI'],
+                ['TREND_AGING', 'Xu hướng & SLA'],
+              ] as Array<['LIFECYCLE' | 'PRIORITY' | 'OWNER' | 'TREND_AGING', string]>).map(([mode, label]) => {
+                const active = vizMode === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    data-compact-touch="true"
+                    onClick={() => setVizMode(mode)}
+                    className={`h-7 px-2.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-semibold'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
-            <div className="grid grid-cols-2 sm:flex items-center gap-1.5 w-full sm:w-auto">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+                <select
+                  data-compact-touch="true"
+                  aria-label="Lọc theo mức ưu tiên"
+                  value={priorityFilter}
+                  onChange={(e) => setPriorityFilter(e.target.value as 'ALL' | 'P0' | 'P1' | 'P2')}
+                  className={`h-7 px-2 rounded-md border text-[11px] font-medium cursor-pointer ${
+                    priorityFilter !== 'ALL'
+                      ? 'border-[var(--accent-primary)]/60 bg-[var(--accent-primary)]/10 text-[var(--accent-kicker)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)]'
+                  }`}
+                >
+                  <option value="ALL">Ưu tiên: Tất cả</option>
+                  <option value="P0">Ưu tiên: P0</option>
+                  <option value="P1">Ưu tiên: P1</option>
+                  <option value="P2">Ưu tiên: P2</option>
+                </select>
+              </label>
               <button type="button" data-compact-touch="true" onClick={() => { setHideCancelled((prev) => { const next = !prev; if (next && stageFilter === 'OTHER') setStageFilter('ALL'); return next; }); }} className={`h-7 px-2 rounded-md border text-[11px] font-medium whitespace-nowrap cursor-pointer text-center ${hideCancelled ? 'border-[var(--accent-primary)]/50 bg-[var(--accent-primary)]/10 text-[var(--accent-kicker)]' : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'}`}>{hideCancelled ? 'Đã hủy: Đang ẩn' : 'Đã hủy: Đang hiện'}</button>
               <button type="button" data-compact-touch="true" onClick={() => resetAllFilters()} disabled={activeFilterCnt === 0} className={`h-7 px-2 rounded-md border text-[11px] font-medium whitespace-nowrap text-center transition-colors ${activeFilterCnt > 0 ? 'border-[var(--accent-primary)]/60 bg-[var(--accent-primary)]/15 text-[var(--accent-kicker)] cursor-pointer' : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-muted)] opacity-55 cursor-default'}`}>{activeFilterCnt > 0 ? `Xóa bộ lọc (${activeFilterCnt})` : 'Xóa bộ lọc'}</button>
             </div>
@@ -794,28 +852,22 @@ export const M03WorkControl: React.FC = () => {
                     Phạm vi biểu đồ: {totalObservedWorks}/{dbTotal} sổ AIOS.db ({hideCancelled ? 'đang ẩn Cancelled' : 'gồm Cancelled'})
                   </span>
                 </div>
-                <div className="flex-1 min-h-[160px] overflow-x-auto">
-                  <div className="min-w-[420px] sm:min-w-0 h-[160px]">
-                    <ResponsiveContainer width="100%" height={160}>
-                      <BarChart data={barChartData} margin={{ top: 18, right: 8, left: -18, bottom: 0 }}>
-                        <XAxis dataKey="name" tick={{ fontSize: 10.5, fill: 'var(--text-muted)' }} interval={0} />
-                        <YAxis tick={{ fontSize: 10.5, fill: 'var(--text-muted)' }} allowDecimals={false} />
+                <div className="flex-1 min-h-[176px] overflow-x-auto">
+                  <div className="min-w-[420px] sm:min-w-0 h-[176px]">
+                    <ResponsiveContainer width="100%" height={176}>
+                      <BarChart data={barChartData} margin={{ top: 20, right: 8, left: -18, bottom: 8 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={RECHARTS_GRID_STROKE} />
+                        <XAxis dataKey="name" tick={RECHARTS_AXIS_TICK} axisLine={{ stroke: RECHARTS_GRID_STROKE }} tickLine={false} interval={0} />
+                        <YAxis tick={RECHARTS_Y_TICK} axisLine={false} tickLine={false} allowDecimals={false} />
                         <Tooltip
-                          cursor={{ fill: 'rgba(255, 255, 255, 0.025)', radius: 6 }}
+                          cursor={{ fill: 'var(--bg-hover)', radius: 6 }}
                           formatter={(val: unknown, _name: unknown, props: { payload?: { fullLabel?: string } }) => [
                             `${val} Work`,
                             props?.payload?.fullLabel ?? 'Trạng thái',
                           ]}
-                          contentStyle={{
-                            backgroundColor: 'rgba(12, 14, 18, 0.68)', backdropFilter: 'blur(6px)', padding: '5px 9px',
-                            border: '1px solid rgba(255, 255, 255, 0.10)',
-                            borderRadius: 6,
-                            fontSize: 11.5,
-                            color: '#f8fafc',
-                            boxShadow: 'none',
-                          }}
-                          labelStyle={{ color: '#e2e8f0', fontWeight: 600, marginBottom: 4 }}
-                          itemStyle={{ color: '#f8fafc', fontWeight: 500 }}
+                          contentStyle={RECHARTS_TOOLTIP_CONTENT_STYLE}
+                          labelStyle={RECHARTS_TOOLTIP_LABEL_STYLE}
+                          itemStyle={RECHARTS_TOOLTIP_ITEM_STYLE}
                         />
                         <Bar
                           dataKey="count"
@@ -830,7 +882,7 @@ export const M03WorkControl: React.FC = () => {
                             <LabelList
                               dataKey="count"
                               position="top"
-                              style={{ fill: '#cbd5e1', fontSize: 10.5, fontWeight: 600 }}
+                              style={RECHARTS_LABEL_STYLE}
                             />
                           )}
                           {barChartData.map((entry) => (
@@ -881,16 +933,9 @@ export const M03WorkControl: React.FC = () => {
                             `${val} Work (${props?.payload?.pct ?? 0}%)`,
                             props?.payload?.fullLabel ?? '',
                           ]}
-                          contentStyle={{
-                            backgroundColor: 'rgba(12, 14, 18, 0.68)', backdropFilter: 'blur(6px)', padding: '5px 9px',
-                            border: '1px solid rgba(255, 255, 255, 0.10)',
-                            borderRadius: 6,
-                            fontSize: 11.5,
-                            color: '#f8fafc',
-                            boxShadow: 'none',
-                          }}
-                          labelStyle={{ color: '#e2e8f0', fontWeight: 600, marginBottom: 4 }}
-                          itemStyle={{ color: '#f8fafc', fontWeight: 500 }}
+                          contentStyle={RECHARTS_TOOLTIP_CONTENT_STYLE}
+                          labelStyle={RECHARTS_TOOLTIP_LABEL_STYLE}
+                          itemStyle={RECHARTS_TOOLTIP_ITEM_STYLE}
                         />
                       </PieChart>
                     </ResponsiveContainer>
@@ -954,23 +999,17 @@ export const M03WorkControl: React.FC = () => {
                 <div className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wide mb-1.5">
                   Phân tầng Ưu tiên P0 / P1 / P2 theo chặng ({activeVizWorks.length} Work)
                 </div>
-                <div className="flex-1 min-h-[200px]">
-                  <ResponsiveContainer width="100%" height={200}>
-                    <BarChart data={priorityStackedData} margin={{ top: 16, right: 8, left: -18, bottom: 0 }}>
-                      <XAxis dataKey="name" tick={{ fontSize: 10.5, fill: 'var(--text-muted)' }} interval={0} />
-                      <YAxis tick={{ fontSize: 10.5, fill: 'var(--text-muted)' }} allowDecimals={false} />
+                <div className="flex-1 min-h-[216px]">
+                  <ResponsiveContainer width="100%" height={216}>
+                    <ComposedChart data={priorityStackedData} margin={{ top: 22, right: 8, left: -18, bottom: 10 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={RECHARTS_GRID_STROKE} />
+                      <XAxis dataKey="name" tick={RECHARTS_AXIS_TICK} axisLine={{ stroke: RECHARTS_GRID_STROKE }} tickLine={false} interval={0} />
+                      <YAxis tick={RECHARTS_Y_TICK} axisLine={false} tickLine={false} allowDecimals={false} />
                       <Tooltip
-                        cursor={{ fill: 'rgba(255, 255, 255, 0.025)', radius: 6 }}
-                        contentStyle={{
-                          backgroundColor: 'rgba(12, 14, 18, 0.68)', backdropFilter: 'blur(6px)', padding: '5px 9px',
-                          border: '1px solid rgba(255, 255, 255, 0.10)',
-                          borderRadius: 6,
-                          fontSize: 11.5,
-                          color: '#f8fafc',
-                          boxShadow: 'none',
-                        }}
-                        labelStyle={{ color: '#e2e8f0', fontWeight: 600, marginBottom: 4 }}
-                        itemStyle={{ color: '#f8fafc', fontWeight: 500 }}
+                        cursor={{ fill: 'var(--bg-hover)', radius: 6 }}
+                        contentStyle={RECHARTS_TOOLTIP_CONTENT_STYLE}
+                        labelStyle={RECHARTS_TOOLTIP_LABEL_STYLE}
+                        itemStyle={RECHARTS_TOOLTIP_ITEM_STYLE}
                       />
                       <Bar
                         dataKey="P0"
@@ -1005,19 +1044,28 @@ export const M03WorkControl: React.FC = () => {
                           if (k) setStageFilter((prev) => (prev === k ? 'ALL' : k));
                         }}
                         className="cursor-pointer"
-                      >
-                        <LabelList
+                      />
+                      {settings.showChartDataLabels && (
+                        <Line
+                          type="monotone"
                           dataKey="total"
-                          position="top"
-                          style={{
-                            fill: '#cbd5e1',
-                            fontSize: 10.5,
-                            fontWeight: 600,
-                            display: settings.showChartDataLabels ? undefined : 'none',
-                          }}
-                        />
-                      </Bar>
-                    </BarChart>
+                          stroke="none"
+                          dot={false}
+                          activeDot={false}
+                          isAnimationActive={false}
+                          legendType="none"
+                          tooltipType="none"
+                        >
+                          <LabelList
+                            dataKey="total"
+                            position="top"
+                            offset={6}
+                            formatter={(v: unknown) => (Number(v) > 0 ? String(v) : '')}
+                            style={RECHARTS_LABEL_STYLE}
+                          />
+                        </Line>
+                      )}
+                    </ComposedChart>
                   </ResponsiveContainer>
                 </div>
               </div>
@@ -1058,15 +1106,9 @@ export const M03WorkControl: React.FC = () => {
                             `${val} Work (${props?.payload?.pct ?? 0}%)`,
                             String(name ?? ''),
                           ]}
-                          contentStyle={{
-                            backgroundColor: 'rgba(12, 14, 18, 0.68)', backdropFilter: 'blur(6px)', padding: '5px 9px',
-                            border: '1px solid rgba(255, 255, 255, 0.10)',
-                            borderRadius: 6,
-                            fontSize: 11.5,
-                            color: '#f8fafc',
-                          }}
-                          labelStyle={{ color: '#e2e8f0', fontWeight: 600 }}
-                          itemStyle={{ color: '#f8fafc' }}
+                          contentStyle={RECHARTS_TOOLTIP_CONTENT_STYLE}
+                          labelStyle={RECHARTS_TOOLTIP_LABEL_STYLE}
+                          itemStyle={RECHARTS_TOOLTIP_ITEM_STYLE}
                         />
                       </PieChart>
                     </ResponsiveContainer>
@@ -1126,26 +1168,23 @@ export const M03WorkControl: React.FC = () => {
                     <BarChart
                       data={ownerChartData}
                       layout="vertical"
-                      margin={{ top: 4, right: 26, left: 10, bottom: 0 }}
+                      margin={{ top: 4, right: 28, left: 10, bottom: 0 }}
                     >
-                      <XAxis type="number" tick={{ fontSize: 10.5, fill: 'var(--text-muted)' }} allowDecimals={false} />
+                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={RECHARTS_GRID_STROKE} />
+                      <XAxis type="number" tick={RECHARTS_Y_TICK} axisLine={false} tickLine={false} allowDecimals={false} />
                       <YAxis
                         type="category"
                         dataKey="shortOwner"
                         width={112}
-                        tick={{ fontSize: 10.5, fill: 'var(--text-secondary)' }}
+                        tick={RECHARTS_AXIS_TICK}
+                        axisLine={{ stroke: RECHARTS_GRID_STROKE }}
+                        tickLine={false}
                       />
                       <Tooltip
-                        cursor={{ fill: 'rgba(255, 255, 255, 0.025)', radius: 6 }}
-                        contentStyle={{
-                          backgroundColor: 'rgba(12, 14, 18, 0.68)', backdropFilter: 'blur(6px)', padding: '5px 9px',
-                          border: '1px solid rgba(255, 255, 255, 0.10)',
-                          borderRadius: 6,
-                          fontSize: 11.5,
-                          color: '#f8fafc',
-                        }}
-                        labelStyle={{ color: '#e2e8f0', fontWeight: 600, marginBottom: 4 }}
-                        itemStyle={{ color: '#f8fafc' }}
+                        cursor={{ fill: 'var(--bg-hover)', radius: 6 }}
+                        contentStyle={RECHARTS_TOOLTIP_CONTENT_STYLE}
+                        labelStyle={RECHARTS_TOOLTIP_LABEL_STYLE}
+                        itemStyle={RECHARTS_TOOLTIP_ITEM_STYLE}
                       />
                       <Bar
                         dataKey="accepted"
@@ -1188,9 +1227,7 @@ export const M03WorkControl: React.FC = () => {
                           dataKey="total"
                           position="right"
                           style={{
-                            fill: '#cbd5e1',
-                            fontSize: 10.5,
-                            fontWeight: 600,
+                            ...RECHARTS_LABEL_STYLE,
                             display: settings.showChartDataLabels ? undefined : 'none',
                           }}
                         />
@@ -1248,18 +1285,13 @@ export const M03WorkControl: React.FC = () => {
                 <div className="flex-1 min-h-[200px]">
                   <ResponsiveContainer width="100%" height={200}>
                     <AreaChart data={trendChartData} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}>
-                      <XAxis dataKey="day" tick={{ fontSize: 10.5, fill: 'var(--text-muted)' }} />
-                      <YAxis tick={{ fontSize: 10.5, fill: 'var(--text-muted)' }} allowDecimals={false} />
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={RECHARTS_GRID_STROKE} />
+                      <XAxis dataKey="day" tick={RECHARTS_AXIS_TICK} axisLine={{ stroke: RECHARTS_GRID_STROKE }} tickLine={false} />
+                      <YAxis tick={RECHARTS_Y_TICK} axisLine={false} tickLine={false} allowDecimals={false} />
                       <Tooltip
-                        contentStyle={{
-                          backgroundColor: 'rgba(12, 14, 18, 0.68)', backdropFilter: 'blur(6px)', padding: '5px 9px',
-                          border: '1px solid rgba(255, 255, 255, 0.10)',
-                          borderRadius: 6,
-                          fontSize: 11.5,
-                          color: '#f8fafc',
-                        }}
-                        labelStyle={{ color: '#e2e8f0', fontWeight: 600, marginBottom: 4 }}
-                        itemStyle={{ color: '#f8fafc' }}
+                        contentStyle={RECHARTS_TOOLTIP_CONTENT_STYLE}
+                        labelStyle={RECHARTS_TOOLTIP_LABEL_STYLE}
+                        itemStyle={RECHARTS_TOOLTIP_ITEM_STYLE}
                       />
                       <Area
                         type="monotone"
@@ -1300,27 +1332,22 @@ export const M03WorkControl: React.FC = () => {
                 <div className="flex-1 min-h-[200px]">
                   <ResponsiveContainer width="100%" height={200}>
                     <BarChart data={agingChartData} margin={{ top: 18, right: 8, left: -18, bottom: 0 }}>
-                      <XAxis dataKey="name" tick={{ fontSize: 10.5, fill: 'var(--text-muted)' }} interval={0} />
-                      <YAxis tick={{ fontSize: 10.5, fill: 'var(--text-muted)' }} allowDecimals={false} />
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={RECHARTS_GRID_STROKE} />
+                      <XAxis dataKey="name" tick={RECHARTS_AXIS_TICK} axisLine={{ stroke: RECHARTS_GRID_STROKE }} tickLine={false} interval={0} />
+                      <YAxis tick={RECHARTS_Y_TICK} axisLine={false} tickLine={false} allowDecimals={false} />
                       <Tooltip
-                        cursor={{ fill: 'rgba(255, 255, 255, 0.025)', radius: 6 }}
+                        cursor={{ fill: 'var(--bg-hover)', radius: 6 }}
                         formatter={(val: unknown) => [`${val} Work đang mở`, 'Số lượng']}
-                        contentStyle={{
-                          backgroundColor: 'rgba(12, 14, 18, 0.68)', backdropFilter: 'blur(6px)', padding: '5px 9px',
-                          border: '1px solid rgba(255, 255, 255, 0.10)',
-                          borderRadius: 6,
-                          fontSize: 11.5,
-                          color: '#f8fafc',
-                        }}
-                        labelStyle={{ color: '#e2e8f0', fontWeight: 600, marginBottom: 4 }}
-                        itemStyle={{ color: '#f8fafc' }}
+                        contentStyle={RECHARTS_TOOLTIP_CONTENT_STYLE}
+                        labelStyle={RECHARTS_TOOLTIP_LABEL_STYLE}
+                        itemStyle={RECHARTS_TOOLTIP_ITEM_STYLE}
                       />
                       <Bar dataKey="count" radius={[5, 5, 0, 0]}>
                         {settings.showChartDataLabels && (
                           <LabelList
                             dataKey="count"
                             position="top"
-                            style={{ fill: '#cbd5e1', fontSize: 10.5, fontWeight: 600 }}
+                            style={RECHARTS_LABEL_STYLE}
                           />
                         )}
                         {agingChartData.map((entry) => (

@@ -1,9 +1,12 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Columns2,
   Database,
+  Folder,
+  FolderOpen,
   Moon,
   Search,
   Settings,
@@ -17,17 +20,18 @@ import { useUnifiedSplit } from '../../state/UnifiedSplitContext';
 import { renderAppleModuleIcon } from '../icons/AppleSymbols';
 import type { ModuleId } from '../../types/controlCenter';
 
-interface NavGroupItem {
+interface NavFolderItem {
   id: ModuleId;
   label: string;
   shortTag?: string;
   severity?: 'nominal' | 'warning' | 'critical';
+  subReportOrigin?: string;
 }
 
-interface NavGroup {
-  id: string;
+interface NavFolder {
+  id: 'system-control' | 'workspace-ai' | 'more';
   title: string;
-  items: NavGroupItem[];
+  items: NavFolderItem[];
 }
 
 export const SidebarNav: React.FC = () => {
@@ -44,6 +48,16 @@ export const SidebarNav: React.FC = () => {
     setImportModalOpen,
   } = useControlCenter();
 
+  const [openFolders, setOpenFolders] = useState<Record<NavFolder['id'], boolean>>({
+    'system-control': true,
+    'workspace-ai': true,
+    more: true,
+  });
+
+  const toggleFolder = (folderId: NavFolder['id']) => {
+    setOpenFolders((prev) => ({ ...prev, [folderId]: !prev[folderId] }));
+  };
+
   const p0Decisions = useMemo(
     () => snapshot.decisions.filter((d) => d.priority === 'P0').length,
     [snapshot.decisions]
@@ -56,11 +70,11 @@ export const SidebarNav: React.FC = () => {
     [snapshot.services]
   );
 
-  const navGroups: NavGroup[] = useMemo(
+  const navFolders: NavFolder[] = useMemo(
     () => [
       {
         id: 'system-control',
-        title: 'Điều hành 3 Miền',
+        title: 'System Control',
         items: [
           { id: 'M01_EXECUTIVE', label: 'Tổng quan Điều hành' },
           {
@@ -69,11 +83,11 @@ export const SidebarNav: React.FC = () => {
             shortTag: p0Decisions > 0 ? `${p0Decisions} P0` : `${snapshot.works.length}`,
             severity: p0Decisions > 0 ? 'warning' : 'nominal',
           },
-          { id: 'CMD_WORK', label: 'Điều độ Đa chiều' },
+          { id: 'CMD_WORK', label: 'Điều độ & Biểu đồ Đa chiều' },
           { id: 'M09_ASSETS', label: 'Quản trị Tài sản' },
           {
             id: 'M16_SELF_HEALTH',
-            label: 'Giám sát 5-Trụ',
+            label: 'Giám sát Hệ thống (5-Trụ)',
             shortTag:
               degradedServices + diagnosticReport.sick_count > 0
                 ? `${degradedServices + diagnosticReport.sick_count} lỗi`
@@ -84,7 +98,6 @@ export const SidebarNav: React.FC = () => {
           { id: 'M14_AGENT_LIVE_TRACE', label: 'Nhật ký Thực thi' },
           { id: 'M08_ARCHITECTURE', label: 'Kiến trúc Hệ thống' },
           { id: 'M20_AUTOMATION_CONTROL', label: 'Automation & Worker' },
-          { id: 'M21_SYSTEM_ARSENAL', label: 'System Arsenal' },
         ],
       },
       {
@@ -100,20 +113,37 @@ export const SidebarNav: React.FC = () => {
           },
           { id: 'WS_BLOCKNOTE', label: 'BlockNote Studio' },
           { id: 'WS_TOPOLOGY_3D', label: '3D Topology' },
+          { id: 'M21_SYSTEM_ARSENAL', label: 'System Arsenal' },
         ],
       },
       {
-        id: 'projects-more',
-        title: 'Dự án & Tri thức',
+        id: 'more',
+        title: 'More',
         items: [
           { id: 'M15_PROJECT_HUB', label: 'Dự án Sống' },
           { id: 'M10_KNOWLEDGE', label: 'Quy trình & SOP' },
           { id: 'M11_REPORTS', label: 'Xuất bản Báo cáo' },
-          { id: 'M19_CHAT_TRUTH', label: 'Chat-to-Truth' },
+          { id: 'M19_CHAT_TRUTH', label: 'Chat-to-Truth & Domino' },
+          { id: 'M18_AI_NOTES', label: 'Note AI & Bảng vẽ Canvas', shortTag: 'Ẩn cũ', subReportOrigin: 'M17' },
+          { id: 'M07_VERIFICATION', label: 'Kiểm định Độc lập GP-07', shortTag: 'Con M03', subReportOrigin: 'M03' },
+          { id: 'M05_SAFETY_LOCKS', label: 'Phiên AI & Khóa File FCFS', shortTag: 'Con M16', subReportOrigin: 'M16' },
+          { id: 'M06_RUNTIME_OPS', label: 'Hạ tầng 4-Hop · Gatus · OEE', shortTag: 'Con M16', subReportOrigin: 'M16' },
+          { id: 'M12_A2A_INSPECTOR', label: 'A2A Protocol & Sự cố', shortTag: 'Con M16', subReportOrigin: 'M16' },
+          { id: 'SUB_CIRCUIT_PROBE', label: 'Bơm xung Mạch sống', shortTag: 'Con M16', subReportOrigin: 'M16' },
+          { id: 'SUB_CODE_TOPOLOGY', label: 'Mạch Source Code (AST)', shortTag: 'Con M08', subReportOrigin: 'M08' },
+          { id: 'SUB_MCP_BRIDGE', label: 'Cầu nối MCP & Công cụ AI', shortTag: 'Con M08', subReportOrigin: 'M08' },
+          { id: 'SUB_BIN_GUARDIAN', label: 'Thủ vệ BIN', shortTag: 'Con M08', subReportOrigin: 'M08' },
+          { id: 'SUB_AI_NOTE_SOUL', label: 'Note & Soul 5-Tầng (AI)', shortTag: 'Con M17', subReportOrigin: 'M17' },
+          { id: 'SUB_AI_MORE_TOOLS', label: 'Kho 9 Công cụ AI Mở rộng', shortTag: 'Con M17', subReportOrigin: 'M17' },
         ],
       },
     ],
     [p0Decisions, snapshot.works.length, degradedServices, diagnosticReport.sick_count]
+  );
+
+  const totalReportCount = useMemo(
+    () => navFolders.reduce((sum, f) => sum + f.items.length, 0),
+    [navFolders]
   );
 
   const collapsed = sidebarCollapsed;
@@ -121,9 +151,9 @@ export const SidebarNav: React.FC = () => {
   return (
     <aside
       data-testid="ronsho-unified-sidebar"
-      aria-label="Điều hướng hợp nhất RON-SHO OS"
+      aria-label="Điều hướng thư mục báo cáo RON-SHO OS"
       className={`no-print hidden md:flex flex-col shrink-0 sticky top-0 h-screen bg-[var(--bg-surface)] border-r border-[var(--border-hairline)] transition-[width] duration-150 ${
-        collapsed ? 'w-[60px]' : 'w-[248px]'
+        collapsed ? 'w-[60px]' : 'w-[252px]'
       }`}
     >
       {/* Brand + Collapse Header (flush h-12 with Top CommandBar) */}
@@ -179,83 +209,135 @@ export const SidebarNav: React.FC = () => {
             </button>
           </div>
         ) : (
-          <button
-            type="button"
-            data-testid="sidebar-global-search"
-            onClick={() => setCommandPaletteOpen(true)}
-            aria-label="Mở Command Palette (Ctrl+K)"
-            className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] flex items-center justify-between gap-2 text-[12px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            <span className="flex items-center gap-2 truncate">
-              <Search className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
-              <span className="truncate">Tìm nhanh hệ thống...</span>
-            </span>
-            <kbd className="font-mono-tech text-[10px] text-[var(--text-muted)] shrink-0">
-              Ctrl+K
-            </kbd>
-          </button>
+          <>
+            <button
+              type="button"
+              data-testid="sidebar-global-search"
+              onClick={() => setCommandPaletteOpen(true)}
+              aria-label="Mở Command Palette (Ctrl+K)"
+              className="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] flex items-center justify-between gap-2 text-[12px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2 truncate">
+                <Search className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                <span className="truncate">Tìm nhanh báo cáo...</span>
+              </span>
+              <kbd className="font-mono-tech text-[10px] text-[var(--text-muted)] shrink-0">
+                Ctrl+K
+              </kbd>
+            </button>
+
+            <div className="px-1.5 pt-0.5 flex items-center justify-between text-[10.5px] font-mono-tech text-[var(--text-muted)]">
+              <span>3 THƯ MỤC BÁO CÁO</span>
+              <span className="tabular-nums text-[var(--text-secondary)]">{totalReportCount} báo cáo</span>
+            </div>
+          </>
         )}
       </div>
 
-      {/* Unified Scrollable Navigation Groups */}
+      {/* 3-Folder Tree Navigation */}
       <nav
-        aria-label="Phân khu hệ sinh thái RON-SHO"
-        className="flex-1 min-h-0 overflow-y-auto px-2.5 py-2 space-y-4"
+        aria-label="Cây thư mục báo cáo RON-SHO"
+        className="flex-1 min-h-0 overflow-y-auto px-2 py-1.5 space-y-2"
       >
-        {navGroups.map((group) => (
-          <div key={group.id} className="space-y-0.5">
-            {!collapsed && (
-              <div className="px-2 pb-1 text-[11px] font-medium text-[var(--text-muted)]">
-                {group.title}
-              </div>
-            )}
-            {group.items.map((item) => {
-              const active = activeModule === item.id;
-              const tagColor =
-                item.severity === 'critical'
-                  ? 'text-red-500 dark:text-red-400 font-semibold'
-                  : item.severity === 'warning'
-                    ? 'text-amber-600 dark:text-amber-400 font-semibold'
-                    : 'text-[var(--text-muted)]';
+        {navFolders.map((folder) => {
+          const isOpen = openFolders[folder.id];
+          const folderHasActive = folder.items.some((item) => item.id === activeModule);
 
-              return (
+          return (
+            <div key={folder.id} data-testid={`sidebar-folder-${folder.id}`} className="space-y-0.5">
+              {!collapsed && (
                 <button
-                  key={item.id}
                   type="button"
-                  data-testid={`sidebar-nav-${item.id}`}
-                  onClick={() => navigate(item.id)}
-                  aria-current={active ? 'page' : undefined}
-                  title={item.label}
-                  className={`w-full flex items-center ${
-                    collapsed ? 'justify-center h-9 px-0' : 'justify-between gap-2 px-2 py-1.5'
-                  } rounded-lg text-[12.5px] transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-semibold border border-[var(--border-strong)]'
-                      : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+                  data-testid={`sidebar-folder-toggle-${folder.id}`}
+                  onClick={() => toggleFolder(folder.id)}
+                  aria-expanded={isOpen}
+                  className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-[12px] font-semibold transition-colors cursor-pointer ${
+                    folderHasActive
+                      ? 'text-[var(--text-primary)] bg-[var(--bg-canvas)]/70'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]/60'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className={`w-6 h-6 rounded-md inline-flex items-center justify-center shrink-0 ${
-                        active
-                          ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
-                          : 'text-[var(--text-secondary)]'
-                      }`}
-                    >
-                      {renderAppleModuleIcon(item.id, 14)}
-                    </span>
-                    {!collapsed && <span className="truncate">{item.label}</span>}
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    {isOpen ? (
+                      <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                    ) : (
+                      <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                    )}
+                    {isOpen ? (
+                      <FolderOpen className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+                    ) : (
+                      <Folder className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+                    )}
+                    <span className="truncate">{folder.title}</span>
                   </span>
-                  {!collapsed && item.shortTag && (
-                    <span className={`font-mono-tech text-[10.5px] tabular-nums shrink-0 ${tagColor}`}>
-                      {item.shortTag}
-                    </span>
-                  )}
+                  <span className="font-mono-tech text-[10.5px] tabular-nums text-[var(--text-muted)] shrink-0">
+                    {folder.items.length}
+                  </span>
                 </button>
-              );
-            })}
-          </div>
-        ))}
+              )}
+
+              {(collapsed || isOpen) && (
+                <div
+                  className={
+                    collapsed
+                      ? 'space-y-0.5'
+                      : 'ml-3 pl-2 border-l border-[var(--border-hairline)] space-y-0.5 pt-0.5'
+                  }
+                >
+                  {folder.items.map((item) => {
+                    const active = activeModule === item.id;
+                    const tagColor =
+                      item.severity === 'critical'
+                        ? 'text-red-500 dark:text-red-400 font-semibold'
+                        : item.severity === 'warning'
+                          ? 'text-amber-600 dark:text-amber-400 font-semibold'
+                          : 'text-[var(--text-muted)]';
+
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        data-testid={`sidebar-nav-${item.id}`}
+                        onClick={() => navigate(item.id)}
+                        aria-current={active ? 'page' : undefined}
+                        title={
+                          item.subReportOrigin
+                            ? `${item.label} (tách từ ${item.subReportOrigin})`
+                            : item.label
+                        }
+                        className={`w-full flex items-center ${
+                          collapsed ? 'justify-center h-9 px-0' : 'justify-between gap-1.5 px-2 py-1.5'
+                        } rounded-lg text-[12px] transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-semibold border border-[var(--border-strong)]'
+                            : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`w-5 h-5 rounded inline-flex items-center justify-center shrink-0 ${
+                              active
+                                ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
+                                : 'text-[var(--text-secondary)]'
+                            }`}
+                          >
+                            {renderAppleModuleIcon(item.id, 13)}
+                          </span>
+                          {!collapsed && <span className="truncate">{item.label}</span>}
+                        </span>
+                        {!collapsed && item.shortTag && (
+                          <span className={`font-mono-tech text-[10px] tabular-nums shrink-0 ${tagColor}`}>
+                            {item.shortTag}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </nav>
 
       {/* Compact Footer Dock */}
