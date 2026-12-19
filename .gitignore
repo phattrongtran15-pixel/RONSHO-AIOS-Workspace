@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.local
+firebase-applet-config.json
+*.db
+*.sqlite*
+test-results/
+*.log
+.DS_Store

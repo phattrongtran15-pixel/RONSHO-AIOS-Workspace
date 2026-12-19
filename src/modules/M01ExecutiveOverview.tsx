@@ -1,0 +1,1339 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  LabelList,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  FileText,
+  Layers,
+  MessageSquareText,
+  PanelRightOpen,
+  RefreshCw,
+  Sparkles,
+} from 'lucide-react';
+import { useControlCenter } from '../state/ControlCenterContext';
+import { useAiosAdapter } from '../state/AiosAdapterContext';
+import { useA2AProtocol } from '../state/A2AProtocolContext';
+import { useUnifiedSplit } from '../state/UnifiedSplitContext';
+import { useRuntimeMode } from '../lib/runtimeAdapter';
+import { ExecutiveThreeQuestionsPanel } from '../components/system/ExecutiveThreeQuestionsPanel';
+import {
+  buildExecutiveThreeQuestions,
+  computeExecutiveWorkSplit,
+  normalizeWorkState,
+} from '../components/system/executiveReportModel';
+import { formatNullableRatio, type AutomationSnapshotPayload } from '../components/automation/automationTypes';
+import {
+  REAL_SNAPSHOT_CHART_SERIES,
+  REAL_SNAPSHOT_MODELS_43,
+} from '../fixtures/realSnapshot';
+import {
+  SIGNAL_SPECS,
+  WAVE_4_5_MILESTONES,
+  evaluateSystemSignal,
+  type ExecutiveDomainFilter,
+  type SignalSeverity,
+} from '../utils/unifiedShellLogic';
+import type { ModuleId } from '../types/controlCenter';
+import type { UnifiedAssetCatalogPayload } from '../components/assets/unifiedAssetTypes';
+
+interface PulseCardItem {
+  id: ModuleId;
+  code: string;
+  domain: Exclude<ExecutiveDomainFilter, 'ALL'>;
+  title: string;
+  metric: string;
+  detail: string;
+  status: string;
+  severity: SignalSeverity;
+}
+
+const CLOSED_DECISION_STATES = new Set([
+  'DECIDED',
+  'APPROVED',
+  'REJECTED',
+  'ACCEPTED',
+  'CLOSED',
+  'DONE',
+]);
+
+const DOMAIN_FILTER_OPTIONS: { id: ExecutiveDomainFilter; label: string; short: string }[] = [
+  { id: 'ALL', label: 'Tất cả 3 Miền', short: 'Tất cả' },
+  { id: 'SYSTEM_CONTROL', label: 'Điều hành Hệ thống', short: 'Hệ thống' },
+  { id: 'AI_SPACE', label: 'Workspace AI', short: 'AI Space' },
+  { id: 'MORE', label: 'Dự án & Mở rộng', short: 'Mở rộng' },
+];
+
+function mapChartDomainToFilter(domainName: string): Exclude<ExecutiveDomainFilter, 'ALL'> {
+  if (domainName.toLowerCase().includes('system')) return 'SYSTEM_CONTROL';
+  if (domainName.toLowerCase().includes('ai')) return 'AI_SPACE';
+  return 'MORE';
+}
+
+export const M01ExecutiveOverview: React.FC = () => {
+  const { snapshot, navigate, selectEntity, refreshSnapshot, isRefreshing } = useControlCenter();
+  const { diagnosticReport } = useAiosAdapter();
+  const { dataset: a2a } = useA2AProtocol();
+  const split = useUnifiedSplit();
+  const isSplitDocked = split.open && split.presentationMode === 'split';
+  const runtime = useRuntimeMode();
+
+  const [domainFilter, setDomainFilter] = useState<ExecutiveDomainFilter>('ALL');
+  const [assetCatalog, setAssetCatalog] = useState<UnifiedAssetCatalogPayload | null>(null);
+  const [autoData, setAutoData] = useState<AutomationSnapshotPayload | null>(null);
+  const [syncingExtra, setSyncingExtra] = useState(false);
+
+  const loadUnifiedSignals = useCallback(async () => {
+    setSyncingExtra(true);
+    try {
+      const fetchAuto = async (): Promise<AutomationSnapshotPayload | null> => {
+        if (runtime.mode === 'LOCAL_LIVE') {
+          try {
+            const r = await fetch('/api/system/automation-control');
+            const ct = r.headers.get('content-type') || '';
+            if (r.ok && ct.includes('application/json')) {
+              const j = (await r.json()) as AutomationSnapshotPayload & { ok?: boolean };
+              if (j && j.ok !== false && j.summary) return j;
+            }
+          } catch {
+            // Fall through to local static snapshot below
+          }
+        }
+        const fb = await fetch(`/automation_control_latest.json?t=${Date.now()}`, {
+          cache: 'no-store',
+        });
+        return fb.ok ? ((await fb.json()) as AutomationSnapshotPayload) : null;
+      };
+
+      const [assetRes, autoRes] = await Promise.allSettled([
+        fetch(`/unified_asset_catalog.json?t=${Date.now()}`, { cache: 'no-store' }).then((r) =>
+          r.ok ? (r.json() as Promise<UnifiedAssetCatalogPayload>) : null
+        ),
+        fetchAuto(),
+      ]);
+      if (assetRes.status === 'fulfilled' && assetRes.value?.ok) setAssetCatalog(assetRes.value);
+      if (autoRes.status === 'fulfilled' && autoRes.value?.summary) setAutoData(autoRes.value);
+    } finally {
+      setSyncingExtra(false);
+    }
+  }, [runtime.mode]);
+
+  useEffect(() => {
+    void loadUnifiedSignals();
+  }, [loadUnifiedSignals]);
+
+  const handleFullSync = async () => {
+    await Promise.allSettled([refreshSnapshot(), loadUnifiedSignals()]);
+  };
+
+  const p0Gaps = useMemo(
+    () => snapshot.gaps.filter((g) => g.severity === 'P0'),
+    [snapshot.gaps]
+  );
+  const openP0Decisions = useMemo(
+    () =>
+      snapshot.decisions.filter(
+        (d) =>
+          d.priority === 'P0' &&
+          !CLOSED_DECISION_STATES.has(
+            String((d as unknown as { status?: string }).status || '').toUpperCase()
+          )
+      ),
+    [snapshot.decisions]
+  );
+
+  const onlineServices = useMemo(
+    () => snapshot.services.filter((s) => s.semanticStatus === 'ONLINE').length,
+    [snapshot.services]
+  );
+  const degradedServices = useMemo(
+    () =>
+      snapshot.services.filter(
+        (s) => s.semanticStatus === 'DEGRADED' || s.semanticStatus === 'ERROR_404'
+      ).length,
+    [snapshot.services]
+  );
+  const driftedBlocks = useMemo(
+    () => snapshot.blocks.filter((b) => b.comparison === 'DRIFT' || !b.boxContractPresent).length,
+    [snapshot.blocks]
+  );
+  const matchedBlocks = snapshot.blocks.length - driftedBlocks;
+
+  const assetSummary = assetCatalog?.summary ?? null;
+  const autoSummary = autoData?.summary ?? null;
+  const misplacedAssets = assetSummary?.placement_counts?.MISPLACED_RECOMMEND_MOVE ?? 0;
+
+  const workSplit = useMemo(
+    () => computeExecutiveWorkSplit(snapshot, autoData),
+    [snapshot, autoData]
+  );
+  const activeWorksSet = useMemo(
+    () =>
+      new Set(
+        snapshot.works
+          .filter((w) =>
+            ['IN_PROCESS', 'IN_PROGRESS', 'RUNNING'].includes(
+              normalizeWorkState(w.rawState ?? w.state)
+            )
+          )
+          .map((w) => w.id)
+      ),
+    [snapshot.works]
+  );
+  const runningActors = useMemo(
+    () =>
+      new Set(
+        snapshot.sessions
+          .filter(
+            (s) =>
+              s.status === 'ONLINE' &&
+              s.workId &&
+              activeWorksSet.has(s.workId) &&
+              s.actorId &&
+              s.actorId !== 'UNKNOWN'
+          )
+          .map((s) => s.actorId)
+      ),
+    [snapshot.sessions, activeWorksSet]
+  );
+  const onlineSessionsCount = useMemo(
+    () => snapshot.sessions.filter((s) => s.status === 'ONLINE').length,
+    [snapshot.sessions]
+  );
+
+  const infraIssues = degradedServices + diagnosticReport.sick_count + a2a.dlq.length;
+  const signalEval = useMemo(
+    () =>
+      evaluateSystemSignal({
+        degradedServices,
+        sickDiagnostics: diagnosticReport.sick_count,
+        a2aDlqCount: a2a.dlq.length,
+        blockedWorks: workSplit.blockedCount,
+        openP0Decisions: openP0Decisions.length,
+        misplacedAssets,
+      }),
+    [
+      degradedServices,
+      diagnosticReport.sick_count,
+      a2a.dlq.length,
+      workSplit.blockedCount,
+      openP0Decisions.length,
+      misplacedAssets,
+    ]
+  );
+  const activeSignalSpec = SIGNAL_SPECS[signalEval.severity];
+
+  const waveAvgPct = useMemo(() => {
+    const sum = WAVE_4_5_MILESTONES.reduce((acc, w) => acc + w.progressPct, 0);
+    return Math.round(sum / WAVE_4_5_MILESTONES.length);
+  }, []);
+
+  const signalChart = useMemo(
+    () => [
+      {
+        key: 'online',
+        name: 'Cổng chạy',
+        count: onlineServices,
+        color: SIGNAL_SPECS.nominal.hex,
+        prompt: `Kiểm tra trạng thái ${onlineServices}/${snapshot.services.length} cổng đang hoạt động và xác nhận không có dịch vụ suy giảm.`,
+      },
+      {
+        key: 'degraded',
+        name: 'Cổng lỗi',
+        count: degradedServices,
+        color: SIGNAL_SPECS.critical.hex,
+        prompt: `Phân tích ${degradedServices} cổng lỗi/suy giảm và đề xuất phương án khắc phục ưu tiên.`,
+      },
+      {
+        key: 'p0dec',
+        name: 'Chờ duyệt T4',
+        count: openP0Decisions.length,
+        color: SIGNAL_SPECS.warning.hex,
+        prompt: `Tóm tắt ${openP0Decisions.length} quyết định P0 đang chờ phê duyệt T4 và khuyến nghị thứ tự xử lý.`,
+      },
+      {
+        key: 'p0gap',
+        name: 'Lỗ hổng P0',
+        count: p0Gaps.length,
+        color: SIGNAL_SPECS.critical.hex,
+        prompt: `Liệt kê ${p0Gaps.length} lỗ hổng P0 cần vá gấp và liên hệ ảnh hưởng tới 3 Miền.`,
+      },
+      {
+        key: 'a2a',
+        name: 'Lỗi A2A',
+        count: a2a.dlq.length,
+        color: a2a.dlq.length > 0 ? SIGNAL_SPECS.warning.hex : SIGNAL_SPECS.nominal.hex,
+        prompt: `Kiểm tra ${a2a.dlq.length} thông điệp lỗi A2A DLQ trong hàng đợi giao tiếp tác nhân.`,
+      },
+    ],
+    [
+      onlineServices,
+      snapshot.services.length,
+      degradedServices,
+      openP0Decisions.length,
+      p0Gaps.length,
+      a2a.dlq.length,
+    ]
+  );
+
+  const domainChartData = useMemo(
+    () =>
+      REAL_SNAPSHOT_CHART_SERIES.map((row) => {
+        const filterKey = mapChartDomainToFilter(row.domain);
+        const labelVi =
+          filterKey === 'SYSTEM_CONTROL'
+            ? 'Điều hành Hệ thống'
+            : filterKey === 'AI_SPACE'
+              ? 'Workspace AI'
+              : 'Dự án & Mở rộng';
+        const severity: SignalSeverity =
+          row.ready >= 98 ? 'nominal' : row.ready >= 94 ? 'warning' : 'critical';
+        return {
+          ...row,
+          filterKey,
+          labelVi,
+          fill:
+            domainFilter === 'ALL' || domainFilter === filterKey
+              ? SIGNAL_SPECS[severity].hex
+              : 'rgba(148, 163, 184, 0.35)',
+        };
+      }),
+    [domainFilter]
+  );
+
+  const threeQuestions = useMemo(
+    () =>
+      buildExecutiveThreeQuestions({
+        snapshot,
+        autoData,
+        workSplit,
+        degradedServices,
+        sickDiagnostics: diagnosticReport.sick_count,
+        a2aDlqCount: a2a.dlq.length,
+        misplacedAssets,
+        runningActorsCount: runningActors.size,
+      }),
+    [
+      snapshot,
+      autoData,
+      workSplit,
+      degradedServices,
+      diagnosticReport.sick_count,
+      a2a.dlq.length,
+      misplacedAssets,
+      runningActors.size,
+    ]
+  );
+
+  const highlights = useMemo(
+    () =>
+      [
+        ...openP0Decisions.map((d) => ({
+          id: `dec-${d.id}`,
+          severity: 'warning' as SignalSeverity,
+          badge: 'CHỜ DUYỆT T4 · P0',
+          title: d.mission,
+          summary: d.problem,
+          aiPrompt: `Phân tích quyết định P0 "${d.mission}" (${d.problem}). Nêu rõ rủi ro, phương án khuyến nghị và bước phê duyệt tiếp theo cho anh Ron.`,
+          onInspect: () => selectEntity({ type: 'DECISION', id: d.id }, true),
+          onJump: () => navigate('M03_WORK'),
+        })),
+        ...p0Gaps.map((g) => ({
+          id: `gap-${g.id}`,
+          severity: 'critical' as SignalSeverity,
+          badge: 'LỖ HỔNG HỆ THỐNG · P0',
+          title: g.title,
+          summary: g.summary,
+          aiPrompt: `Chẩn đoán lỗ hổng P0 "${g.title}" (${g.summary}). Đề xuất kế hoạch khắc phục nhanh và kiểm tra ảnh hưởng liên miền.`,
+          onInspect: () => selectEntity({ type: 'GAP', id: g.id }, true),
+          onJump: () => navigate('M16_SELF_HEALTH'),
+        })),
+      ].slice(0, 6),
+    [openP0Decisions, p0Gaps, selectEntity, navigate]
+  );
+
+  const wkRatio = formatNullableRatio(
+    autoSummary?.workers_active,
+    autoSummary?.workers_total,
+    autoSummary?.workers_status
+  );
+
+  const kpiCards = useMemo(
+    () => [
+      {
+        id: 'kpi-work',
+        domain: 'SYSTEM_CONTROL' as const,
+        label: 'Công việc Hiệu lực (T4)',
+        value: workSplit.activeValid.toLocaleString('vi-VN'),
+        severity: (workSplit.blockedCount > 0
+          ? 'critical'
+          : workSplit.needsRonCount > 0
+            ? 'warning'
+            : 'nominal') as SignalSeverity,
+        hint: `${workSplit.blockedCount} bị chặn · ${workSplit.needsRonCount} chờ T4 · ${workSplit.openVerifierQueue} GP-07`,
+        onOpen: () => navigate('M03_WORK'),
+        aiContextTitle: 'KPI: Công việc Hiệu lực (T4)',
+        aiPrompt: `Phân tích nhanh ${workSplit.activeValid} công việc hiệu lực (${workSplit.blockedCount} bị chặn, ${workSplit.needsRonCount} chờ duyệt T4, ${workSplit.openVerifierQueue} chờ GP-07) và đề xuất 3 hành động tháo gỡ điểm nghẽn.`,
+      },
+      {
+        id: 'kpi-health',
+        domain: 'SYSTEM_CONTROL' as const,
+        label: 'Sức khỏe & Giám sát 5-Trụ',
+        value: `${onlineServices}/${snapshot.services.length} cổng`,
+        severity: (infraIssues > 0 ? 'critical' : 'nominal') as SignalSeverity,
+        hint: `${onlineSessionsCount} AI trực tuyến · ${a2a.dlq.length} lỗi A2A · ${matchedBlocks}/${snapshot.blocks.length} khối lõi`,
+        onOpen: () => navigate('M16_SELF_HEALTH'),
+        aiContextTitle: 'KPI: Sức khỏe Hệ thống 5-Trụ',
+        aiPrompt: `Báo cáo nhanh sức khỏe 5-Trụ: ${onlineServices}/${snapshot.services.length} cổng chạy, ${degradedServices} cổng lỗi, ${a2a.dlq.length} lỗi A2A. Có điểm bất thường nào cần chú ý không?`,
+      },
+      {
+        id: 'kpi-routing',
+        domain: 'AI_SPACE' as const,
+        label: 'Visual Routing Studio',
+        value: `${REAL_SNAPSHOT_MODELS_43.length} model`,
+        severity: 'nominal' as SignalSeverity,
+        hint: `4 Pool Cloud Free · Định tuyến 5 chặng · Sẵn sàng Split-View`,
+        onOpen: () => navigate('WS_ROUTING_43'),
+        aiContextTitle: 'KPI: Visual Routing Studio (43 Model)',
+        aiPrompt: `Giải thích cấu trúc định tuyến 43 model trên 4 Pool Cloud Free và gợi ý model tối ưu nhất hiện tại cho tác vụ Reasoning & Coding.`,
+      },
+      {
+        id: 'kpi-wave',
+        domain: 'MORE' as const,
+        label: 'Tiến độ Wave 4 & Wave 5',
+        value: `${waveAvgPct}%`,
+        severity: (waveAvgPct >= 98 ? 'nominal' : 'warning') as SignalSeverity,
+        hint: assetSummary
+          ? `${assetSummary.db_assets_total.toLocaleString('vi-VN')} tài sản AIOS.db · ${misplacedAssets} cần dời`
+          : `4/4 hạng mục chính đang chạy · Mode Studio & GP-07`,
+        onOpen: () => navigate('M09_ASSETS'),
+        aiContextTitle: 'KPI: Tiến độ Wave 4 & Wave 5',
+        aiPrompt: `Đánh giá tiến độ Wave 4 & Wave 5 (${waveAvgPct}% tổng thể) và các hạng mục còn lại để đạt 100% nghiệm thu.`,
+      },
+    ],
+    [
+      workSplit,
+      onlineServices,
+      snapshot.services.length,
+      infraIssues,
+      onlineSessionsCount,
+      a2a.dlq.length,
+      matchedBlocks,
+      snapshot.blocks.length,
+      degradedServices,
+      waveAvgPct,
+      assetSummary,
+      misplacedAssets,
+      navigate,
+    ]
+  );
+
+  const pulseCards: PulseCardItem[] = useMemo(
+    () => [
+      {
+        id: 'M03_WORK',
+        code: 'SYS-02',
+        domain: 'SYSTEM_CONTROL',
+        title: 'Tổng quan Công việc',
+        metric: `${workSplit.activeValid.toLocaleString('vi-VN')} hiệu lực · ${workSplit.openVerifierQueue} GP-07`,
+        detail: `Loại trừ ${workSplit.archivedExcluded} hủy/thay thế · ${workSplit.needsRonCount} chờ T4`,
+        status:
+          workSplit.needsRonCount > 0 || openP0Decisions.length > 0
+            ? 'Cần phê duyệt T4'
+            : 'Ổn định',
+        severity:
+          workSplit.needsRonCount > 0 || openP0Decisions.length > 0 ? 'warning' : 'nominal',
+      },
+      {
+        id: 'CMD_WORK',
+        code: 'SYS-03',
+        domain: 'SYSTEM_CONTROL',
+        title: 'Điều độ Công việc',
+        metric: `${activeWorksSet.size} đang chạy · ${workSplit.blockedCount} bị chặn`,
+        detail: `${workSplit.holdCount} tạm giữ · ${workSplit.overdue24hCount} quá hạn 24h`,
+        status: workSplit.blockedCount > 0 ? `${workSplit.blockedCount} việc bị chặn` : 'Ổn định',
+        severity: workSplit.blockedCount > 0 ? 'critical' : 'nominal',
+      },
+      {
+        id: 'M16_SELF_HEALTH',
+        code: 'SYS-05',
+        domain: 'SYSTEM_CONTROL',
+        title: 'Giám sát Hệ thống',
+        metric: `${onlineServices}/${snapshot.services.length} cổng chạy · ${onlineSessionsCount} AI`,
+        detail: `${a2a.dlq.length} lỗi A2A · ${diagnosticReport.healthy_count} trụ khỏe`,
+        status: infraIssues > 0 ? `${infraIssues} lỗi hạ tầng` : 'Ổn định',
+        severity: infraIssues > 0 ? 'critical' : 'nominal',
+      },
+      {
+        id: 'M20_AUTOMATION_CONTROL',
+        code: 'SYS-08',
+        domain: 'SYSTEM_CONTROL',
+        title: 'Automation & Worker Center',
+        metric: autoSummary
+          ? `Worker ${wkRatio} · ${autoSummary.hooks_verified}/${autoSummary.hooks_total} Hook`
+          : '6 lớp tự động hóa',
+        detail: autoSummary
+          ? `${autoSummary.active_routes}/${autoSummary.total_routes} tuyến · ${autoSummary.heartbeats_total ?? '—'} nhịp tim`
+          : 'Sẵn sàng giám sát Worker Center',
+        status:
+          autoSummary?.overall_health === 'QUERY_ERROR'
+            ? 'Lỗi truy vấn'
+            : autoSummary?.workers_status === 'DEGRADED'
+              ? 'Cần kiểm tra'
+              : 'Ổn định',
+        severity:
+          autoSummary?.overall_health === 'QUERY_ERROR'
+            ? 'critical'
+            : autoSummary?.workers_status === 'DEGRADED'
+              ? 'warning'
+              : 'nominal',
+      },
+      {
+        id: 'WS_ROUTING_43',
+        code: 'AI-02',
+        domain: 'AI_SPACE',
+        title: 'Visual Routing Studio 43',
+        metric: '43 model · 4 Cloud Pool Free',
+        detail: 'Sơ đồ định tuyến 5 chặng · Lọc theo năng lực & trạng thái',
+        status: 'Ổn định',
+        severity: 'nominal',
+      },
+      {
+        id: 'WS_BLOCKNOTE',
+        code: 'AI-03',
+        domain: 'AI_SPACE',
+        title: 'Soạn thảo BlockNote Studio',
+        metric: 'Mantine 9 · Tách lớp Tailwind 4',
+        detail: 'Ghi chú ngữ cảnh sống, bảng cấu trúc & AI hỗ trợ tức thì',
+        status: 'Ổn định',
+        severity: 'nominal',
+      },
+      {
+        id: 'WS_TOPOLOGY_3D',
+        code: 'AI-04',
+        domain: 'AI_SPACE',
+        title: 'Đồ họa 3D Topology',
+        metric: 'Three.js Lazy-load · 3 Miền OS',
+        detail: 'Mô phỏng liên kết Core & các Miền trực quan thời gian thực',
+        status: 'Ổn định',
+        severity: 'nominal',
+      },
+      {
+        id: 'M09_ASSETS',
+        code: 'SYS-04',
+        domain: 'MORE',
+        title: 'Quản trị Tài sản & Sổ B09',
+        metric: assetSummary
+          ? `${assetSummary.db_assets_total.toLocaleString('vi-VN')} tài sản · ${assetSummary.tools_total} công cụ`
+          : `${snapshot.assets.length} tài sản · Sổ B09`,
+        detail: assetSummary
+          ? `${assetSummary.skills_ssot_disk} kỹ năng SSOT · ${assetSummary.flows_active}/${assetSummary.flows_total} quy trình`
+          : 'Đồng bộ từ Snapshot AIOS.db',
+        status: misplacedAssets > 0 ? `${misplacedAssets} tài sản cần dời` : 'Ổn định',
+        severity: misplacedAssets > 0 ? 'warning' : 'nominal',
+      },
+      {
+        id: 'M08_ARCHITECTURE',
+        code: 'SYS-07',
+        domain: 'MORE',
+        title: 'Kiến trúc Hệ thống',
+        metric: `${matchedBlocks}/${snapshot.blocks.length} khối lõi · 13 Hợp đồng`,
+        detail: 'Bản đồ 4 Tầng + 2 Ray · Xuất sơ đồ C4',
+        status: driftedBlocks > 0 ? `${driftedBlocks} khối lệch chuẩn` : 'Ổn định',
+        severity: driftedBlocks > 0 ? 'warning' : 'nominal',
+      },
+      {
+        id: 'M15_PROJECT_HUB',
+        code: 'MORE-01',
+        domain: 'MORE',
+        title: 'Trung tâm Dự án',
+        metric: `${snapshot.workflows.length} quy trình · ${snapshot.knowledgeDocs.length} tài liệu`,
+        detail: 'Theo dõi tiến độ liên miền, hộp thư chưa phân loại',
+        status: 'Ổn định',
+        severity: 'nominal',
+      },
+      {
+        id: 'M14_AGENT_LIVE_TRACE',
+        code: 'SYS-06',
+        domain: 'SYSTEM_CONTROL',
+        title: 'Nhật ký Thực thi',
+        metric: `${runningActors.size} AI khớp việc · ${snapshot.sessions.length} phiên`,
+        detail: 'Theo dõi luồng xử lý trực tiếp & xuất CSV kiểm toán',
+        status: 'Ổn định',
+        severity: 'nominal',
+      },
+      {
+        id: 'M11_REPORTS',
+        code: 'BÁO CÁO',
+        domain: 'MORE',
+        title: 'Xuất bản Báo cáo',
+        metric: '7 chế độ báo cáo · 5 định dạng',
+        detail: 'HTML · Markdown · CSV · JSON · PDF A4',
+        status: 'Sẵn sàng',
+        severity: 'nominal',
+      },
+    ],
+    [
+      workSplit,
+      openP0Decisions.length,
+      activeWorksSet.size,
+      onlineServices,
+      snapshot.services.length,
+      onlineSessionsCount,
+      a2a.dlq.length,
+      diagnosticReport.healthy_count,
+      infraIssues,
+      autoSummary,
+      wkRatio,
+      assetSummary,
+      snapshot.assets.length,
+      misplacedAssets,
+      matchedBlocks,
+      snapshot.blocks.length,
+      driftedBlocks,
+      snapshot.workflows.length,
+      snapshot.knowledgeDocs.length,
+      runningActors.size,
+      snapshot.sessions.length,
+    ]
+  );
+
+  const visiblePulseCards = useMemo(
+    () =>
+      domainFilter === 'ALL'
+        ? pulseCards
+        : pulseCards.filter((c) => c.domain === domainFilter),
+    [pulseCards, domainFilter]
+  );
+
+  const visibleWaves = useMemo(
+    () =>
+      domainFilter === 'ALL'
+        ? WAVE_4_5_MILESTONES
+        : WAVE_4_5_MILESTONES.filter((w) => w.domain === domainFilter),
+    [domainFilter]
+  );
+
+  return (
+    <div
+      data-testid="module-m01-executive"
+      className="w-full max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-7 py-4 pb-24 md:pb-10 space-y-4"
+    >
+      {/* 1. EXECUTIVE HEADER + 3-SECOND SITUATIONAL COMMAND STRIP */}
+      <section className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
+        <div className="px-4 py-3.5 border-b border-[var(--border-hairline)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono-tech uppercase tracking-[0.08em] text-[var(--text-muted)]">
+              <span className="font-bold text-[var(--accent-kicker)]">SYS-01</span>
+              <span>·</span>
+              <span>Executive Command Center</span>
+              <span>·</span>
+              <span>Hợp nhất 3 Miền & Workspace AI</span>
+            </div>
+            <h1 className="mt-1 text-[20px] sm:text-[22px] font-semibold tracking-tight text-[var(--text-primary)] leading-tight">
+              Tổng quan Điều hành Toàn hệ thống
+            </h1>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                split.openWithContext({
+                  tab: 'chat',
+                  title: 'Tóm tắt Executive 3 Giây',
+                  prompt: `Tóm tắt tình trạng toàn hệ thống 3 Miền hiện tại: điểm sức khỏe ${signalEval.score}/100, ${signalEval.bottleneckCount} điểm nghẽn, Wave 4 & 5 đạt ${waveAvgPct}%. Nên ưu tiên xử lý việc gì trước?`,
+                })
+              }
+              data-testid="exec-ask-ai-summary"
+              className="h-8 px-3 rounded-lg border border-[var(--accent-primary)]/45 bg-[var(--accent-primary)]/10 hover:bg-[var(--accent-primary)]/20 text-[12px] font-semibold text-[var(--accent-kicker)] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <PanelRightOpen className="w-3.5 h-3.5" />
+              <span>Hỏi AI trong Split-View</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('M11_REPORTS')}
+              className="h-8 px-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] text-[12px] font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <FileText className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+              <span>Xuất báo cáo</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleFullSync()}
+              disabled={isRefreshing || syncingExtra}
+              className="h-8 px-3 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] hover:opacity-90 text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-opacity"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isRefreshing || syncingExtra ? 'animate-spin' : ''}`}
+              />
+              <span>Đồng bộ</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 3-Second Situational Bar + Interactive 3-Domain Filter */}
+        <div className="px-4 py-3 bg-[var(--bg-canvas)]/70 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            {/* Standardized Semantic Status Indicator (Color + Icon + Text) */}
+            <div className="flex items-center gap-2.5">
+              <div
+                className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${activeSignalSpec.bgClass} ${activeSignalSpec.borderClass} ${activeSignalSpec.textClass}`}
+              >
+                {signalEval.severity === 'nominal' ? (
+                  <CheckCircle2 className="w-4 h-4" />
+                ) : signalEval.severity === 'warning' ? (
+                  <AlertTriangle className="w-4 h-4" />
+                ) : (
+                  <AlertCircle className="w-4 h-4" />
+                )}
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span
+                    data-testid="exec-health-score"
+                    className={`text-[15px] font-bold font-mono-tech tabular-nums ${activeSignalSpec.textClass}`}
+                  >
+                    {signalEval.score}/100
+                  </span>
+                  <span
+                    className={`text-[11px] font-semibold uppercase tracking-wide ${activeSignalSpec.textClass}`}
+                  >
+                    {activeSignalSpec.labelVi}
+                  </span>
+                </div>
+                <div className="text-[12px] text-[var(--text-secondary)] leading-snug">
+                  {signalEval.headlineVi}
+                </div>
+              </div>
+            </div>
+
+            <div className="hidden sm:block h-7 w-px bg-[var(--border-hairline)]" />
+
+            {/* Compact 3-Second Metrics */}
+            <div className="flex flex-wrap items-center gap-4 text-[12px] text-[var(--text-secondary)]">
+              <span>
+                Điểm nghẽn:{' '}
+                <strong
+                  className={`font-mono-tech tabular-nums ${
+                    signalEval.bottleneckCount > 0
+                      ? 'text-amber-500 dark:text-amber-400'
+                      : 'text-emerald-500 dark:text-emerald-400'
+                  }`}
+                >
+                  {signalEval.bottleneckCount}
+                </strong>
+              </span>
+              <span>
+                Wave 4 & 5:{' '}
+                <strong className="font-mono-tech tabular-nums text-[var(--text-primary)]">
+                  {waveAvgPct}%
+                </strong>
+              </span>
+              <span>
+                Routing Pool:{' '}
+                <strong className="font-mono-tech tabular-nums text-[var(--text-primary)]">
+                  43 model · 4 Cloud
+                </strong>
+              </span>
+            </div>
+          </div>
+
+          {/* Interactive 3-Domain Filter Bar */}
+          <div
+            role="tablist"
+            aria-label="Lọc theo Miền"
+            data-testid="exec-domain-filter"
+            className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] self-start xl:self-auto"
+          >
+            {DOMAIN_FILTER_OPTIONS.map((opt) => {
+              const active = domainFilter === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setDomainFilter(opt.id)}
+                  className={`h-7 px-2.5 rounded-md text-[11.5px] font-medium transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-semibold'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+                  }`}
+                >
+                  <span className="hidden sm:inline">{opt.label}</span>
+                  <span className="sm:hidden">{opt.short}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 2. INTERACTIVE KPI STRIP (WITH CLICK-TO-AI-TRIAGE IN SPLIT-VIEW) */}
+      <section
+        aria-label="Chỉ số KPI điều hành"
+        className={`grid grid-cols-1 sm:grid-cols-2 ${
+          isSplitDocked ? '2xl:grid-cols-4' : 'lg:grid-cols-4'
+        } gap-3`}
+      >
+        {kpiCards.map((kpi) => {
+          const spec = SIGNAL_SPECS[kpi.severity];
+          const isDimmed = domainFilter !== 'ALL' && domainFilter !== kpi.domain;
+          return (
+            <div
+              key={kpi.id}
+              data-testid={kpi.id}
+              className={`rounded-xl border bg-[var(--bg-surface)] p-3.5 transition-all flex flex-col justify-between gap-2.5 ${
+                isDimmed
+                  ? 'border-[var(--border-hairline)] opacity-55'
+                  : `${spec.borderClass} hover:border-[var(--accent-primary)]/60`
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={kpi.onOpen}
+                  className="text-left min-w-0 flex-1 cursor-pointer group"
+                >
+                  <div className="text-[11.5px] text-[var(--text-muted)] font-medium truncate">
+                    {kpi.label}
+                  </div>
+                  <div
+                    className={`mt-1 text-[24px] font-bold font-mono-tech tabular-nums leading-none tracking-tight ${spec.textClass}`}
+                  >
+                    {kpi.value}
+                  </div>
+                </button>
+                <span className={`text-[10.5px] font-semibold shrink-0 ${spec.textClass}`}>
+                  {spec.shortVi}
+                </span>
+              </div>
+
+              <div className="text-[11.5px] text-[var(--text-secondary)] leading-snug line-clamp-1">
+                {kpi.hint}
+              </div>
+
+              <div className="pt-2 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={kpi.onOpen}
+                  className="text-[11.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <span>Chi tiết</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    split.openWithContext({
+                      tab: 'chat',
+                      title: kpi.aiContextTitle,
+                      prompt: kpi.aiPrompt,
+                    })
+                  }
+                  className="text-[11.5px] font-semibold text-[var(--accent-kicker)] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Sparkles className="w-3 h-3" />
+                  <span>Hỏi AI</span>
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* 3. VISUAL INTELLIGENCE CHARTS (3-DOMAIN READINESS + 3-SECOND SIGNAL RADAR) */}
+      <section
+        className={`grid grid-cols-1 ${
+          isSplitDocked ? '2xl:grid-cols-12' : 'lg:grid-cols-12'
+        } gap-3.5`}
+      >
+        {/* Left: 3-Domain Readiness & Modules Chart (Interactive Domain Toggle) */}
+        <div
+          className={`${
+            isSplitDocked ? '2xl:col-span-7' : 'lg:col-span-7'
+          } rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 flex flex-col`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+                Độ sẵn sàng 3 Miền & Phân bổ Mô-đun (Wave 4 & 5)
+              </h2>
+              <p className="text-[11.5px] text-[var(--text-muted)]">
+                Bấm vào cột Miền để lọc nhanh toàn trang · Di chuột xem số Tab & Mô-đun
+              </p>
+            </div>
+            <div className="flex items-center gap-3 text-[11px] text-[var(--text-muted)]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                Ổn định (≥98%)
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-amber-500" />
+                Theo dõi (&lt;98%)
+              </span>
+            </div>
+          </div>
+
+          <div className="h-[220px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={domainChartData}
+                margin={{ top: 18, right: 16, left: -12, bottom: 4 }}
+                onClick={(state) => {
+                  const idx = Number(state?.activeTooltipIndex);
+                  const row = Number.isInteger(idx) ? domainChartData[idx] : undefined;
+                  if (row?.filterKey) {
+                    setDomainFilter((prev) =>
+                      prev === row.filterKey ? 'ALL' : row.filterKey
+                    );
+                  }
+                }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  vertical={false}
+                  stroke="var(--border-hairline)"
+                />
+                <XAxis
+                  dataKey="labelVi"
+                  interval={0}
+                  tick={{ fontSize: 11, fill: 'var(--text-secondary)' }}
+                  axisLine={{ stroke: 'var(--border-hairline)' }}
+                  tickLine={false}
+                />
+                <YAxis
+                  domain={[0, 105]}
+                  tickFormatter={(v) => `${v}%`}
+                  tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  cursor={{ fill: 'var(--bg-hover)' }}
+                  contentStyle={{
+                    backgroundColor: 'var(--bg-surface)',
+                    border: '1px solid var(--border-strong)',
+                    borderRadius: 10,
+                    padding: '8px 12px',
+                    fontSize: 12,
+                    color: 'var(--text-primary)',
+                  }}
+                  formatter={(value: unknown, _name: unknown, item: { payload?: { modules?: number; tabs?: number } }) => [
+                    `${String(value)}% sẵn sàng · ${item?.payload?.modules ?? 0} mô-đun (${item?.payload?.tabs ?? 0} tab)`,
+                    'Trạng thái',
+                  ]}
+                />
+                <Bar dataKey="ready" name="Độ sẵn sàng" radius={[6, 6, 0, 0]} maxBarSize={58} className="cursor-pointer">
+                  <LabelList
+                    dataKey="ready"
+                    position="top"
+                    formatter={(v: unknown) => `${String(v)}%`}
+                    style={{
+                      fill: 'var(--text-primary)',
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                    }}
+                  />
+                  {domainChartData.map((entry) => (
+                    <Cell key={entry.domain} fill={entry.fill} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Right: 3-Second Signal Radar (Click bar to triage in AI Split-View) */}
+        <div
+          className={`${
+            isSplitDocked ? '2xl:col-span-5' : 'lg:col-span-5'
+          } rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 flex flex-col`}
+        >
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+                Radar Tín hiệu Hệ thống (3 Giây)
+              </h2>
+              <p className="text-[11.5px] text-[var(--text-muted)]">
+                Xanh: Ổn định · Vàng: Chờ duyệt · Đỏ: Lỗi / Nghẽn (bấm cột để hỏi AI)
+              </p>
+            </div>
+          </div>
+
+          <div className="h-[220px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={signalChart}
+                margin={{ top: 18, right: 8, left: -18, bottom: 4 }}
+                onClick={(state) => {
+                  const idx = Number(state?.activeTooltipIndex);
+                  const row = Number.isInteger(idx) ? signalChart[idx] : undefined;
+                  if (row?.prompt) {
+                    split.openWithContext({
+                      tab: 'chat',
+                      title: `Radar Tín hiệu: ${row.name}`,
+                      prompt: row.prompt,
+                    });
+                  }
+                }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  vertical={false}
+                  stroke="var(--border-hairline)"
+                />
+                <XAxis
+                  dataKey="name"
+                  interval={0}
+                  tick={{ fontSize: 10.5, fill: 'var(--text-secondary)' }}
+                  axisLine={{ stroke: 'var(--border-hairline)' }}
+                  tickLine={false}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  cursor={{ fill: 'var(--bg-hover)' }}
+                  contentStyle={{
+                    backgroundColor: 'var(--bg-surface)',
+                    border: '1px solid var(--border-strong)',
+                    borderRadius: 10,
+                    padding: '8px 12px',
+                    fontSize: 12,
+                    color: 'var(--text-primary)',
+                  }}
+                />
+                <Bar dataKey="count" name="Số lượng" radius={[6, 6, 0, 0]} maxBarSize={40} className="cursor-pointer">
+                  <LabelList
+                    dataKey="count"
+                    position="top"
+                    style={{
+                      fill: 'var(--text-primary)',
+                      fontSize: 11,
+                      fontWeight: 600,
+                    }}
+                  />
+                  {signalChart.map((entry) => (
+                    <Cell key={entry.key} fill={entry.color} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. WAVE 4 & WAVE 5 PROGRESS + 7-STAGE WORK LIFECYCLE */}
+      <section
+        className={`grid grid-cols-1 ${
+          isSplitDocked ? '2xl:grid-cols-12' : 'lg:grid-cols-12'
+        } gap-3.5`}
+      >
+        {/* Wave 4 & 5 Milestones */}
+        <div
+          className={`${
+            isSplitDocked ? '2xl:col-span-7' : 'lg:col-span-7'
+          } rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4`}
+        >
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2">
+              <Layers className="w-4 h-4 text-[var(--accent-kicker)]" />
+              <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+                Tiến độ Triển khai Wave 4 & Wave 5
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => split.openWithContext({ tab: 'waves', title: 'Wave 4 & Wave 5' })}
+              className="text-[11.5px] font-semibold text-[var(--accent-kicker)] hover:underline cursor-pointer"
+            >
+              Mở bảng Wave ↗
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {visibleWaves.map((w) => {
+              const spec = SIGNAL_SPECS[w.status];
+              return (
+                <button
+                  key={w.id}
+                  type="button"
+                  onClick={() => navigate(w.targetModule)}
+                  className="text-left rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--accent-primary)]/50 p-3 transition-colors cursor-pointer group"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono-tech text-[10.5px] font-bold uppercase text-[var(--text-muted)]">
+                      {w.wave}
+                    </span>
+                    <span className={`font-mono-tech text-[11.5px] font-bold tabular-nums ${spec.textClass}`}>
+                      {w.progressPct}% · {spec.shortVi}
+                    </span>
+                  </div>
+                  <div className="mt-1 text-[13px] font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-kicker)] transition-colors">
+                    {w.title}
+                  </div>
+                  <div className="mt-1 text-[11.5px] text-[var(--text-secondary)] line-clamp-1">
+                    {w.summary}
+                  </div>
+                  <div className="mt-2.5 h-1.5 w-full rounded-full bg-[var(--border-hairline)] overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{ width: `${w.progressPct}%`, backgroundColor: spec.hex }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 7-Stage Work Lifecycle */}
+        <div
+          className={`${
+            isSplitDocked ? '2xl:col-span-5' : 'lg:col-span-5'
+          } rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 flex flex-col justify-between`}
+        >
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+                Vòng đời Công việc Hiệu lực (7 chặng)
+              </h2>
+              <p className="text-[11.5px] text-[var(--text-muted)]">
+                Đã loại trừ {workSplit.archivedExcluded.toLocaleString('vi-VN')} việc hủy/thay thế
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('CMD_WORK')}
+              className="text-[11.5px] font-semibold text-[var(--accent-kicker)] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              <span>Điều độ</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-4 xl:grid-cols-7 gap-1.5 my-auto">
+            {workSplit.byStage.map((stage) => (
+              <button
+                key={stage.key}
+                type="button"
+                onClick={() => navigate('CMD_WORK')}
+                className="text-left rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] px-2 py-2.5 transition-colors cursor-pointer"
+              >
+                <div className="text-[10px] text-[var(--text-muted)] truncate">{stage.name}</div>
+                <div
+                  className="text-[18px] font-bold font-mono-tech tabular-nums mt-0.5 leading-none"
+                  style={{ color: stage.color }}
+                >
+                  {stage.count}
+                </div>
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-3 pt-2.5 border-t border-[var(--border-hairline)] text-[11.5px] text-[var(--text-muted)] flex flex-wrap items-center justify-between gap-2">
+            <span>
+              Hiệu lực: <strong className="text-[var(--text-primary)] tabular-nums">{workSplit.activeValid.toLocaleString('vi-VN')}</strong>
+            </span>
+            <span>
+              Quá hạn 24h: <strong className="text-amber-500 tabular-nums">{workSplit.overdue24hCount}</strong> · GP-07: <strong className="text-[var(--text-primary)] tabular-nums">{workSplit.openVerifierQueue}</strong>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. THREE EXECUTIVE QUESTIONS (DC-02) */}
+      <section aria-label="Báo cáo 3 câu hỏi điều hành">
+        <ExecutiveThreeQuestionsPanel
+          cards={threeQuestions}
+          workSplit={workSplit}
+          onNavigate={navigate}
+        />
+      </section>
+
+      {/* 6. P0 HOTSPOTS & BOTTLENECK QUEUE (WITH DIRECT AI SPLIT-VIEW TRIAGE) */}
+      <section className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+              Điểm nóng & Quyết định Ưu tiên (P0)
+            </h2>
+            <p className="text-[11.5px] text-[var(--text-muted)]">
+              Bấm &ldquo;Xử lý AI&rdquo; để mở ngay khung Split-View cùng ngữ cảnh chi tiết mà không rời màn hình
+            </p>
+          </div>
+          <span
+            className={`font-mono-tech text-[11.5px] font-semibold ${
+              highlights.length > 0
+                ? 'text-red-500 dark:text-red-400'
+                : 'text-emerald-500 dark:text-emerald-400'
+            }`}
+          >
+            {highlights.length > 0 ? `${highlights.length} điểm cần xử lý` : 'Ổn định · 0 điểm nóng'}
+          </span>
+        </div>
+
+        <div className="p-3.5">
+          {highlights.length === 0 ? (
+            <div className="py-4 px-4 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] flex items-center gap-2.5 text-[12.5px] text-[var(--text-secondary)]">
+              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+              <span>Không có điểm nóng P0 hoặc lỗ hổng khẩn cấp — Toàn hệ thống 3 Miền ổn định.</span>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {highlights.map((item) => {
+                const spec = SIGNAL_SPECS[item.severity];
+                return (
+                  <div
+                    key={item.id}
+                    className={`rounded-lg border ${spec.borderClass} bg-[var(--bg-canvas)] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3`}
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className={`flex items-center gap-1.5 text-[10.5px] font-mono-tech font-bold ${spec.textClass}`}>
+                        {item.severity === 'critical' ? (
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        ) : (
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        <span>{item.badge}</span>
+                      </div>
+                      <div className="text-[13px] font-semibold text-[var(--text-primary)] truncate">
+                        {item.title}
+                      </div>
+                      <div className="text-[12px] text-[var(--text-secondary)] line-clamp-1">
+                        {item.summary}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          split.openWithContext({
+                            tab: 'chat',
+                            title: item.title,
+                            prompt: item.aiPrompt,
+                          })
+                        }
+                        className="h-7 px-2.5 rounded-md border border-[var(--accent-primary)]/45 bg-[var(--accent-primary)]/10 hover:bg-[var(--accent-primary)]/20 text-[11.5px] font-semibold text-[var(--accent-kicker)] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <MessageSquareText className="w-3.5 h-3.5" />
+                        <span>Xử lý AI</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={item.onInspect}
+                        className="h-7 px-2.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[11.5px] text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Xem thẻ</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={item.onJump}
+                        className="h-7 px-2.5 rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[11.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <span>Mở trang</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 7. UNIFIED 3-DOMAIN MODULE PULSE GRID */}
+      <section className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+              Nhịp đập Hệ sinh thái 3 Miền & Workspace AI ({visiblePulseCards.length} phân khu)
+            </h2>
+            <p className="text-[11.5px] text-[var(--text-muted)]">
+              Chuyển tức thì tới bất kỳ phân khu Control Center, Visual Routing 43, BlockNote hoặc 3D Topology
+            </p>
+          </div>
+          {domainFilter !== 'ALL' && (
+            <button
+              type="button"
+              onClick={() => setDomainFilter('ALL')}
+              className="text-[11.5px] font-semibold text-[var(--accent-kicker)] hover:underline cursor-pointer"
+            >
+              Hiện tất cả 3 Miền
+            </button>
+          )}
+        </div>
+
+        <div
+          data-testid="sys01-8-module-grid"
+          className={`p-3.5 grid grid-cols-1 sm:grid-cols-2 ${
+            split.open && split.presentationMode === 'split'
+              ? 'lg:grid-cols-2 xl:grid-cols-3'
+              : 'lg:grid-cols-3 xl:grid-cols-4'
+          } gap-3`}
+        >
+          {visiblePulseCards.map((card) => {
+            const spec = SIGNAL_SPECS[card.severity];
+            return (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => navigate(card.id)}
+                className="text-left rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--accent-primary)]/60 hover:bg-[var(--bg-hover)]/60 p-3.5 transition-colors cursor-pointer group flex flex-col justify-between gap-2.5"
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono-tech text-[10.5px] font-bold text-[var(--accent-kicker)]">
+                      {card.code}
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-[var(--accent-kicker)] transition-colors shrink-0" />
+                  </div>
+                  <div className="text-[13.5px] font-semibold text-[var(--text-primary)] leading-snug">
+                    {card.title}
+                  </div>
+                  <div className="font-mono-tech text-[11.5px] text-[var(--text-primary)]/90 tabular-nums">
+                    {card.metric}
+                  </div>
+                  <div className="text-[11.5px] text-[var(--text-muted)] leading-snug">
+                    {card.detail}
+                  </div>
+                </div>
+                <div
+                  className={`pt-2 border-t border-[var(--border-hairline)] flex items-center justify-between text-[11px] font-semibold ${spec.textClass}`}
+                >
+                  <span>{card.status}</span>
+                  <span className="text-[10px] font-mono-tech text-[var(--text-muted)]">
+                    {card.domain === 'AI_SPACE'
+                      ? 'AI Space'
+                      : card.domain === 'MORE'
+                        ? 'Mở rộng'
+                        : 'Hệ thống'}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+};

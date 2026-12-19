@@ -1,0 +1,1054 @@
+@layer mantine, blocknote, theme, base, components, utilities;
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================================
+   RON-SHO SYSTEM CONTROL CENTER · SWISS HIGH-CONTRAST EDITORIAL TECH SYSTEM
+   Strict 0px Architectural Geometry · 5 Curated Palettes · Dark & Light Paper
+   ============================================================================ */
+
+:root {
+  /* Light Theme: Swiss Editorial Paper (High Contrast, Never Washed Out) */
+  --bg-canvas: #F6F6F2;
+  --bg-surface: #FFFFFF;
+  --bg-hover: #FAFAFA;
+  --bg-elevated: #ECECE6;
+  --bg-subtle: #EAEAE4;
+  --bg-charcoal: #19191F;
+
+  --text-primary: #111114;
+  --text-secondary: #3F3F46;
+  --text-muted: #63636D;
+
+  --border-hairline: #D4D4CE;
+  --border-strong: #A6A69E;
+  --hover-border: rgba(17, 17, 20, 0.24);
+  --hover-spotlight: rgba(17, 17, 20, 0.04);
+  --hover-rim: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --hover-shadow: 0 10px 26px -10px rgba(17, 17, 20, 0.16);
+  --hud-bracket: rgba(17, 17, 20, 0.55);
+  --watermark-color: rgba(17, 17, 20, 0.045);
+
+  /* Accent & Bento Palette Defaults (Obsidian Signal — Light WCAG AA >= 4.5:1) */
+  --accent-primary: #C2410C;
+  --accent-primary-ink: #FFFFFF;
+  --accent-kicker: #9A3412;
+  --accent-orange: #C2410C;
+  --accent-orange-bright: #EA580C;
+  --bento-ivory-bg: #111114;
+  --bento-ivory-ink: #FAFAF8;
+  --bento-charcoal-bg: #FFFFFF;
+  --bento-charcoal-ink: #111114;
+  --bento-charcoal-border: #A6A69E;
+  --filter-active-bg: #111114;
+  --filter-active-ink: #FAFAF8;
+
+  /* Semantic Data Colors (Strictly Charts & 7px Status Dots) */
+  --data-emerald: #10B981;
+  --data-cyan: #0284C7;
+  --data-volt: #CA8A04;
+  --data-coral: #DC2626;
+
+  --status-ok: #059669;
+  --status-ok-bg: rgba(5, 150, 105, 0.1);
+  --status-warn: #D97706;
+  --status-warn-bg: rgba(217, 119, 6, 0.11);
+  --status-danger: #DC2626;
+  --status-danger-bg: rgba(220, 38, 38, 0.1);
+  --status-unknown: #52525B;
+  --status-unknown-bg: rgba(82, 82, 91, 0.1);
+
+  /* Typography (Strictly 2 Web Fonts: Plus Jakarta Sans + JetBrains Mono) */
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --ui-font-size: 14.5px;
+
+  /* Density Spacing */
+  --space-panel: 24px;
+  --space-card: 18px;
+  --space-gap: 16px;
+  --row-height: 44px;
+
+  /* Unified --rs-* aliases mapped 100% to canonical semantic tokens */
+  --rs-canvas: var(--bg-canvas);
+  --rs-surface: var(--bg-surface);
+  --rs-elevated: var(--bg-elevated);
+  --rs-hover: var(--bg-hover);
+  --rs-text: var(--text-primary);
+  --rs-text-secondary: var(--text-secondary);
+  --rs-text-muted: var(--text-muted);
+  --rs-border: var(--border-hairline);
+  --rs-border-strong: var(--border-strong);
+  --rs-accent: var(--accent-primary);
+
+  /* Unified System Vertical Grid Concept (1 : 2 : 2 : 6 : 6 : 6 · 1U = 48px) */
+  --sys-grid-unit: 48px;
+  --sys-band-1: 48px;
+  --sys-band-2: 96px;
+  --sys-band-3: 96px;
+  --sys-band-4: 288px;
+  --sys-band-5: 288px;
+  --sys-band-6: 288px;
+}
+
+@media (min-width: 768px) {
+  html.sys-grid-proximity {
+    scroll-snap-type: y proximity;
+    scroll-padding-top: 3rem;
+  }
+}
+
+.dark {
+  /* Dark Theme: Pure Deep Obsidian (#08080A) */
+  --bg-canvas: #08080A;
+  --bg-surface: #111115;
+  --bg-hover: #161820;
+  --bg-elevated: #19191F;
+  --bg-subtle: #14141A;
+  --bg-charcoal: #19191F;
+
+  --text-primary: #FAFAF8;
+  --text-secondary: #D0D0C8;
+  --text-muted: #9A9A92;
+
+  --border-hairline: #26262E;
+  --border-strong: #3E3E4A;
+  --hover-border: rgba(255, 255, 255, 0.24);
+  --hover-spotlight: rgba(255, 255, 255, 0.055);
+  --hover-rim: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --hover-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.72);
+  --hud-bracket: rgba(255, 255, 255, 0.78);
+  --watermark-color: rgba(255, 255, 255, 0.035);
+
+  /* Signature Color-Blocked Bento Tokens */
+  --accent-primary: #F97316;
+  --accent-primary-ink: #08080A;
+  --accent-kicker: #FB923C;
+  --accent-orange: #F97316;
+  --accent-orange-bright: #FB923C;
+  --bento-ivory-bg: #F4F4EF;
+  --bento-ivory-ink: #08080A;
+  --bento-charcoal-bg: #19191F;
+  --bento-charcoal-ink: #FAFAF8;
+  --bento-charcoal-border: #3E3E4A;
+  --filter-active-bg: #F4F4EF;
+  --filter-active-ink: #08080A;
+
+  /* Semantic Data Colors */
+  --data-emerald: #34D399;
+  --data-cyan: #38BDF8;
+  --data-volt: #EAE936;
+  --data-coral: #F87171;
+
+  --status-ok: #34D399;
+  --status-ok-bg: rgba(52, 211, 153, 0.12);
+  --status-warn: #FBBF24;
+  --status-warn-bg: rgba(251, 191, 36, 0.13);
+  --status-danger: #F87171;
+  --status-danger-bg: rgba(248, 113, 113, 0.14);
+  --status-unknown: #9A9A92;
+  --status-unknown-bg: rgba(154, 154, 146, 0.12);
+}
+
+/* ============================================================================
+   5 CURATED COLOR PALETTE PRESETS
+   ============================================================================ */
+
+/* 1. Obsidian Signal (Default) */
+[data-palette="obsidian-signal"] {
+  --accent-primary: #F97316;
+  --accent-primary-ink: #08080A;
+  --accent-kicker: #FB923C;
+  --accent-orange: #F97316;
+}
+:root:not(.dark)[data-palette="obsidian-signal"] {
+  --accent-primary: #C2410C;
+  --accent-primary-ink: #FFFFFF;
+  --accent-kicker: #9A3412;
+  --accent-orange: #C2410C;
+}
+
+/* 2. Swiss Monochrome (Pure Black/White + Graphite + Minimal Crimson) */
+[data-palette="swiss-monochrome"] {
+  --accent-primary: #DC2626;
+  --accent-primary-ink: #FAFAF8;
+  --accent-kicker: #F87171;
+  --accent-orange: #DC2626;
+}
+:root:not(.dark)[data-palette="swiss-monochrome"] {
+  --accent-kicker: #B91C1C;
+}
+
+/* 3. Emerald Terminal (Obsidian + Matrix Emerald + Slate) */
+[data-palette="emerald-terminal"] {
+  --accent-primary: #10B981;
+  --accent-primary-ink: #04120C;
+  --accent-kicker: #34D399;
+  --accent-orange: #10B981;
+}
+:root:not(.dark)[data-palette="emerald-terminal"] {
+  --accent-kicker: #047857;
+}
+
+/* 4. Arctic Cobalt (Deep Navy-Black + Ice Cyan + Crisp White) */
+.dark[data-palette="arctic-cobalt"] {
+  --bg-canvas: #060912;
+  --bg-surface: #0C111E;
+  --bg-hover: #121A2C;
+  --bg-elevated: #141D31;
+  --bg-charcoal: #141D31;
+  --border-hairline: #1F2B44;
+  --border-strong: #324468;
+}
+[data-palette="arctic-cobalt"] {
+  --accent-primary: #38BDF8;
+  --accent-primary-ink: #060912;
+  --accent-kicker: #7DD3FC;
+  --accent-orange: #38BDF8;
+}
+:root:not(.dark)[data-palette="arctic-cobalt"] {
+  --accent-primary: #0284C7;
+  --accent-primary-ink: #FFFFFF;
+  --accent-kicker: #0369A1;
+  --accent-orange: #0284C7;
+}
+
+/* 5. Warm Editorial (Charcoal Espresso + Amber Gold + Sand Ivory) */
+.dark[data-palette="warm-editorial"] {
+  --bg-canvas: #0C0A08;
+  --bg-surface: #15120E;
+  --bg-hover: #1D1813;
+  --bg-elevated: #211C16;
+  --bg-charcoal: #211C16;
+  --border-hairline: #302921;
+  --border-strong: #4A3F33;
+}
+[data-palette="warm-editorial"] {
+  --accent-primary: #F59E0B;
+  --accent-primary-ink: #0C0A08;
+  --accent-kicker: #FBBF24;
+  --accent-orange: #F59E0B;
+}
+:root:not(.dark)[data-palette="warm-editorial"] {
+  --accent-kicker: #B45309;
+}
+
+/* 6. Sakura Rose (Velvet Plum-Black / Soft Blush Paper + Rose Pink) */
+.dark[data-palette="sakura-rose"] {
+  --bg-canvas: #0F0A0F;
+  --bg-surface: #181119;
+  --bg-hover: #211824;
+  --bg-elevated: #261B29;
+  --bg-charcoal: #261B29;
+  --border-hairline: #36253A;
+  --border-strong: #533959;
+}
+:root:not(.dark)[data-palette="sakura-rose"] {
+  --bg-canvas: #FDF6F8;
+  --bg-surface: #FFFFFF;
+  --bg-hover: #FFF0F4;
+  --bg-elevated: #FCE8EE;
+  --border-hairline: #EACFD8;
+  --border-strong: #C99AA9;
+  --accent-primary: #E11D48;
+  --accent-primary-ink: #FFFFFF;
+  --accent-kicker: #BE123C;
+  --accent-orange: #E11D48;
+}
+.dark[data-palette="sakura-rose"] {
+  --accent-primary: #F43F5E;
+  --accent-primary-ink: #FFFFFF;
+  --accent-kicker: #FB7185;
+  --accent-orange: #F43F5E;
+}
+
+/* 7. Royal Violet (Midnight Indigo / Soft Lavender Paper + Electric Amethyst) */
+.dark[data-palette="royal-violet"] {
+  --bg-canvas: #090814;
+  --bg-surface: #121024;
+  --bg-hover: #1A1733;
+  --bg-elevated: #201C3D;
+  --bg-charcoal: #201C3D;
+  --border-hairline: #2C2752;
+  --border-strong: #463E7A;
+}
+:root:not(.dark)[data-palette="royal-violet"] {
+  --bg-canvas: #F6F5FC;
+  --bg-surface: #FFFFFF;
+  --bg-hover: #F1EEFB;
+  --bg-elevated: #E8E3FA;
+  --border-hairline: #D6D0EC;
+  --border-strong: #A398C9;
+  --accent-primary: #7C3AED;
+  --accent-primary-ink: #FFFFFF;
+  --accent-kicker: #6D28D9;
+  --accent-orange: #7C3AED;
+}
+.dark[data-palette="royal-violet"] {
+  --accent-primary: #8B5CF6;
+  --accent-primary-ink: #FFFFFF;
+  --accent-kicker: #C4B5FD;
+  --accent-orange: #8B5CF6;
+}
+
+/* 8. Cyber Mint (Deep Teal Slate / Crisp Ice Paper + Aurora Mint) */
+.dark[data-palette="cyber-mint"] {
+  --bg-canvas: #061012;
+  --bg-surface: #0D1A1E;
+  --bg-hover: #13252A;
+  --bg-elevated: #172C32;
+  --bg-charcoal: #172C32;
+  --border-hairline: #1F3940;
+  --border-strong: #325963;
+}
+:root:not(.dark)[data-palette="cyber-mint"] {
+  --bg-canvas: #F2FAF9;
+  --bg-surface: #FFFFFF;
+  --bg-hover: #E6F7F5;
+  --bg-elevated: #DAF2EF;
+  --border-hairline: #C2E0DC;
+  --border-strong: #87B8B2;
+  --accent-primary: #0D9488;
+  --accent-primary-ink: #FFFFFF;
+  --accent-kicker: #0F766E;
+  --accent-orange: #0D9488;
+}
+.dark[data-palette="cyber-mint"] {
+  --accent-primary: #2DD4BF;
+  --accent-primary-ink: #041918;
+  --accent-kicker: #5EEAD4;
+  --accent-orange: #2DD4BF;
+}
+
+/* 9. Sunset Coral (Dusk Charcoal / Warm Cream Paper + Coral Peach) */
+.dark[data-palette="sunset-coral"] {
+  --bg-canvas: #110C0B;
+  --bg-surface: #1B1312;
+  --bg-hover: #251B19;
+  --bg-elevated: #2C201E;
+  --bg-charcoal: #2C201E;
+  --border-hairline: #3C2C29;
+  --border-strong: #5B433E;
+}
+:root:not(.dark)[data-palette="sunset-coral"] {
+  --bg-canvas: #FDF8F4;
+  --bg-surface: #FFFFFF;
+  --bg-hover: #FEF1E8;
+  --bg-elevated: #FCE7DA;
+  --border-hairline: #EBD5C8;
+  --border-strong: #C9A592;
+  --accent-primary: #EA580C;
+  --accent-primary-ink: #FFFFFF;
+  --accent-kicker: #C2410C;
+  --accent-orange: #EA580C;
+}
+.dark[data-palette="sunset-coral"] {
+  --accent-primary: #FB7185;
+  --accent-primary-ink: #110C0B;
+  --accent-kicker: #FDA4AF;
+  --accent-orange: #FB7185;
+}
+
+/* ============================================================================
+   SURFACE CORNER GEOMETRY: SOFT ROUNDED (DEFAULT) VS SHARP SWISS
+   ============================================================================ */
+
+:root,
+[data-surface-style="soft"] {
+  --ui-radius: 8px;
+  --ui-radius-sm: 6px;
+  --ui-radius-xs: 4px;
+}
+
+[data-surface-style="sharp"] {
+  --ui-radius: 0px;
+  --ui-radius-sm: 0px;
+  --ui-radius-xs: 0px;
+}
+
+/* ============================================================================
+   TYPOGRAPHY PRESETS & DENSITY SCALES
+   ============================================================================ */
+
+[data-font="plus-jakarta-sans"],
+[data-font="be-vietnam-pro"] {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+[data-font="jetbrains-mono"] {
+  --font-display: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "JetBrains Mono", ui-monospace, monospace;
+}
+
+[data-font="system-ui"] {
+  --font-display: system-ui, -apple-system, sans-serif;
+  --font-sans: system-ui, -apple-system, sans-serif;
+}
+
+[data-density="compact"] {
+  --space-panel: 14px;
+  --space-card: 12px;
+  --space-gap: 10px;
+  --row-height: 36px;
+}
+
+/* WCAG 2.2 Touch Target Floor (--min-touch-height separated from --row-height density) */
+:root {
+  --min-touch-height: 32px;
+}
+
+.font-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (pointer: coarse), (max-width: 767px) {
+  :root {
+    --min-touch-height: 34px;
+  }
+  button:not([data-compact-touch="true"]),
+  select:not([data-compact-touch="true"]),
+  input[type="search"]:not([data-compact-touch="true"]),
+  input[type="text"]:not([data-compact-touch="true"]) {
+    min-height: var(--min-touch-height);
+  }
+}
+
+@media (max-width: 639px) {
+  :root {
+    --ui-font-size: 12.5px;
+    --space-panel: 10px;
+    --space-card: 10px;
+    --space-gap: 8px;
+    --row-height: 34px;
+  }
+}
+
+[data-density="comfortable"] {
+  --space-panel: 24px;
+  --space-card: 18px;
+  --space-gap: 16px;
+  --row-height: 44px;
+}
+
+[data-density="spacious"],
+[data-density="presentation"] {
+  --space-panel: 30px;
+  --space-card: 24px;
+  --space-gap: 22px;
+  --row-height: 52px;
+}
+
+/* ============================================================================
+   BASE STYLES & INDEPENDENT SCROLL LOCK (NO OUTER DOCUMENT SCROLL)
+   ============================================================================ */
+
+html {
+  font-size: var(--ui-font-size);
+  overflow-x: clip;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  line-height: 1.5;
+  overflow-x: clip;
+}
+
+/* Sticky/Fixed Top Header Surface — opaque fallback with Dark/Light-synced backdrop blur */
+.top-header-surface {
+  background-color: var(--bg-surface);
+}
+@supports (backdrop-filter: blur(12px)) {
+  .top-header-surface {
+    background-color: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+}
+
+/* 4px Notion-style interactive column resize handle */
+.split-resize-handle {
+  width: 4px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  position: relative;
+  background-color: transparent;
+  transition: background-color 140ms ease;
+  user-select: none;
+  touch-action: none;
+}
+
+.split-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 1px;
+  width: 1px;
+  background-color: var(--border-hairline);
+  transition: background-color 140ms ease, width 140ms ease;
+}
+
+.split-resize-handle:hover::after,
+.split-resize-handle[data-dragging="true"]::after {
+  left: 0;
+  width: 4px;
+  background-color: var(--accent-primary);
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+  }
+}
+
+.dark body {
+  letter-spacing: 0.006em;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent-primary) 28%, transparent);
+  color: var(--text-primary);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* ============================================================================
+   CONFIGURABLE POINTER SPOTLIGHT GLOW · SPRING ELEVATION · CLICK PRESS BOUNCE
+   All parameters driven live from Settings (Cài đặt → Giao diện)
+   ============================================================================ */
+
+.editorial-card,
+.interactive-surface {
+  position: relative;
+  border-radius: var(--ui-radius);
+  transition:
+    transform var(--hover-spring-duration, 240ms) var(--hover-spring-ease, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    border-color 180ms ease,
+    box-shadow 220ms ease,
+    background-color 180ms ease;
+  will-change: transform;
+}
+
+.editorial-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+}
+
+[data-hover-effects="on"] .editorial-card:hover,
+[data-hover-effects="on"] .interactive-surface:hover {
+  transform: translate3d(0, var(--hover-lift-y, -4px), 0) scale(var(--hover-scale, 1.012));
+  border-color: color-mix(
+    in srgb,
+    var(--accent-primary) var(--pointer-glow-accent-mix, 45%),
+    var(--hover-border)
+  );
+  box-shadow:
+    var(--hover-shadow),
+    var(--hover-rim),
+    0 0 28px -8px color-mix(in srgb, var(--accent-primary) calc(var(--hover-glow-shadow-alpha, 0.16) * 100%), transparent);
+}
+
+[data-hover-effects="on"] .editorial-card:hover {
+  background-color: var(--bg-hover);
+}
+
+[data-hover-effects="on"][data-click-bounce="on"] .editorial-card:active,
+[data-hover-effects="on"][data-click-bounce="on"] .interactive-surface:active,
+[data-hover-effects="on"][data-click-bounce="on"] .bento-tile:active {
+  transform: translate3d(0, 0px, 0) scale(var(--hover-press-scale, 0.982));
+  transition-duration: 95ms;
+}
+
+/* Static container with subtle illuminated border only (NO transform/scale on hover or active so nested buttons never shift under the cursor) */
+.border-glow-surface {
+  position: relative;
+  border-radius: var(--ui-radius);
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+/* Pointer-following luminous spotlight aura on compact cards, KPI blocks & bento tiles (tight, subtle radius) */
+[data-hover-effects="on"] .editorial-card::before,
+[data-hover-effects="on"] .interactive-surface::before,
+[data-hover-effects="on"] .bento-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    var(--pointer-glow-size, 200px) circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(
+      in srgb,
+      var(--accent-primary) var(--pointer-glow-accent-mix, 35%),
+      white
+    ),
+    transparent 65%
+  );
+  transition: opacity 180ms ease;
+  z-index: 1;
+}
+
+[data-hover-effects="on"] .editorial-card:hover::before,
+[data-hover-effects="on"] .interactive-surface:hover::before,
+[data-hover-effects="on"] .bento-tile:hover::before {
+  opacity: calc(var(--pointer-glow-alpha, 0.14) * 0.45);
+}
+
+[data-pointer-glow="off"] .editorial-card::before,
+[data-pointer-glow="off"] .interactive-surface::before,
+[data-pointer-glow="off"] .bento-tile::before {
+  opacity: 0 !important;
+}
+
+/* Pointer-tracking Illuminated Border Reveal Glow (Linear / Raycast style) */
+[data-hover-effects="on"] .interactive-surface::after,
+[data-hover-effects="on"] .border-glow-surface::after,
+[data-hover-effects="on"] .bento-tile::after,
+[data-hover-effects="on"]:not([data-surface-style="sharp"]) .editorial-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 4;
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--accent-primary) 90%, white),
+    color-mix(in srgb, var(--accent-primary) 34%, transparent) 40%,
+    transparent 70%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  transition: opacity 180ms ease;
+}
+
+[data-hover-effects="on"] .interactive-surface:hover::after,
+[data-hover-effects="on"] .border-glow-surface:hover::after,
+[data-hover-effects="on"] .bento-tile:hover::after,
+[data-hover-effects="on"]:not([data-surface-style="sharp"]) .editorial-card:hover::after {
+  opacity: 1;
+}
+
+[data-pointer-glow="off"] .interactive-surface::after,
+[data-pointer-glow="off"] .border-glow-surface::after,
+[data-pointer-glow="off"] .bento-tile::after,
+[data-pointer-glow="off"]:not([data-surface-style="sharp"]) .editorial-card::after {
+  opacity: 0 !important;
+}
+
+/* Sharp 12px white HUD corner brackets in Architectural Sharp mode */
+[data-hover-effects="on"][data-surface-style="sharp"] .editorial-card::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms ease;
+  z-index: 2;
+  background:
+    linear-gradient(to right, var(--hud-bracket) 12px, transparent 12px) 0 0 / 12px 1.5px no-repeat,
+    linear-gradient(to bottom, var(--hud-bracket) 12px, transparent 12px) 0 0 / 1.5px 12px no-repeat,
+    linear-gradient(to left, var(--hud-bracket) 12px, transparent 12px) 100% 100% / 12px 1.5px no-repeat,
+    linear-gradient(to top, var(--hud-bracket) 12px, transparent 12px) 100% 100% / 1.5px 12px no-repeat;
+}
+
+[data-hover-effects="on"][data-surface-style="sharp"] .editorial-card:hover::after {
+  opacity: 1;
+}
+
+.editorial-card > :not(.editorial-watermark),
+.interactive-surface > * {
+  position: relative;
+  z-index: 3;
+}
+
+.editorial-watermark {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Bento tile tactile spring lift + pointer spotlight */
+.bento-tile {
+  position: relative;
+  container-type: inline-size;
+  border-radius: var(--ui-radius);
+  transition:
+    transform var(--hover-spring-duration, 240ms) var(--hover-spring-ease, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    box-shadow 220ms ease,
+    border-color 180ms ease;
+  will-change: transform;
+}
+
+[data-hover-effects="on"] .bento-tile:hover {
+  transform: translate3d(0, var(--hover-lift-y, -4px), 0) scale(var(--hover-scale, 1.012));
+  box-shadow:
+    var(--hover-shadow),
+    0 0 26px -8px color-mix(in srgb, var(--accent-primary) calc(var(--hover-glow-shadow-alpha, 0.16) * 100%), transparent);
+}
+
+/* 7px glowing semantic status dot (strictly for real telemetry/status indicators) */
+.status-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-dot-nominal {
+  background-color: var(--data-emerald);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--data-emerald) 65%, transparent);
+}
+
+.status-dot-info {
+  background-color: var(--data-cyan);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--data-cyan) 65%, transparent);
+}
+
+.status-dot-warning {
+  background-color: var(--accent-primary);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent-primary) 65%, transparent);
+}
+
+.status-dot-critical {
+  background-color: var(--data-coral);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--data-coral) 70%, transparent);
+}
+
+.status-dot-unknown {
+  background-color: var(--text-muted);
+}
+
+/* Mobile horizontal snap rail utility (no ugly scrollbar on touch) */
+.snap-rail {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.snap-rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* Focus rings for WCAG AA keyboard accessibility */
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+/* Sharp Swiss scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-hairline);
+  border-radius: 0px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
+
+/* ============================================================================
+   PRINT STYLESHEET (EXPORT ACTIVE REPORT CLEANLY TO PDF/A4)
+   ============================================================================ */
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #08080A !important;
+    font-size: 12px !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .editorial-card,
+  .bento-tile {
+    box-shadow: none !important;
+    transform: none !important;
+    break-inside: avoid;
+  }
+
+  .editorial-card::before,
+  .editorial-card::after {
+    display: none !important;
+  }
+
+  .print-only-root {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+}
+
+/* ============================================================================
+   REDUCED MOTION COMPLIANCE
+   ============================================================================ */
+
+[data-reduced-motion="on"] *,
+[data-reduced-motion="on"] *::before,
+[data-reduced-motion="on"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================================
+   HIGH-CONTRAST KEYBOARD FOCUS RING (ACCESSIBILITY MODE)
+   ============================================================================ */
+
+[data-high-contrast-focus="on"] :focus-visible {
+  outline: 2px solid var(--accent-primary) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px var(--bg-canvas) !important;
+}
+
+/* ============================================================================
+   CONFIGURABLE PAGE TRANSITIONS (8 COMPOSITOR-ONLY MODES + 3 SPEEDS)
+   ============================================================================ */
+
+@keyframes ronTxAppleSpring {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.988);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ronTxSlideXFwd {
+  0% {
+    opacity: 0;
+    transform: translate3d(26px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ronTxSlideXBack {
+  0% {
+    opacity: 0;
+    transform: translate3d(-26px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ronTxSlideY {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ronTxZoomScale {
+  0% {
+    opacity: 0;
+    transform: scale(0.955);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ronTxBlurMorph {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: scale(1);
+  }
+}
+
+@keyframes ronTxPerspectiveFlip {
+  0% {
+    opacity: 0;
+    transform: perspective(1200px) rotateX(4.5deg) translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(0deg) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ronTxFadeClean {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.page-tx-apple-spring {
+  animation: ronTxAppleSpring var(--page-tx-duration, 280ms) var(--page-tx-ease, cubic-bezier(0.22, 1, 0.36, 1)) backwards;
+}
+
+.page-tx-slide-x-fwd {
+  animation: ronTxSlideXFwd var(--page-tx-duration, 280ms) var(--page-tx-ease, cubic-bezier(0.25, 0.9, 0.3, 1)) backwards;
+}
+
+.page-tx-slide-x-back {
+  animation: ronTxSlideXBack var(--page-tx-duration, 280ms) var(--page-tx-ease, cubic-bezier(0.25, 0.9, 0.3, 1)) backwards;
+}
+
+.page-tx-slide-y {
+  animation: ronTxSlideY var(--page-tx-duration, 280ms) var(--page-tx-ease, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
+}
+
+.page-tx-zoom-scale {
+  animation: ronTxZoomScale var(--page-tx-duration, 280ms) var(--page-tx-ease, cubic-bezier(0.2, 0.9, 0.25, 1)) backwards;
+}
+
+.page-tx-blur-morph {
+  animation: ronTxBlurMorph var(--page-tx-duration, 280ms) var(--page-tx-ease, cubic-bezier(0.22, 1, 0.36, 1)) backwards;
+}
+
+.page-tx-perspective-flip {
+  animation: ronTxPerspectiveFlip var(--page-tx-duration, 280ms) var(--page-tx-ease, cubic-bezier(0.19, 1, 0.22, 1)) backwards;
+  transform-origin: center top;
+}
+
+.page-tx-fade-clean {
+  animation: ronTxFadeClean var(--page-tx-duration, 280ms) var(--page-tx-ease, cubic-bezier(0.4, 0, 0.2, 1)) backwards;
+}
+
+/* Keep sticky page mastheads cleanly docked beneath the 36px Deep Focus bar when active */
+[data-deep-focus="on"] [data-testid="report-masthead"] {
+  top: 36px;
+}
+
+/* ============================================================================
+   PRINT A4 STYLESHEET (PRJ-03 PDF Export · Zero-Iframe Native)
+   Hides global shell chrome & resets sticky/overflow clipping for multi-page A4
+   ============================================================================ */
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #111114 !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  .no-print,
+  header[data-testid="command-bar"],
+  nav[aria-label],
+  aside,
+  footer {
+    display: none !important;
+  }
+
+  main,
+  .print-only-root,
+  section[data-grid-band] {
+    display: block !important;
+    position: static !important;
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #FFFFFF !important;
+  }
+
+  table {
+    page-break-inside: auto;
+  }
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+}
+
+

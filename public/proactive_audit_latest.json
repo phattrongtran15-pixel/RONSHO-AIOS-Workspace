@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "schema": "RONSHO_PROACTIVE_AUDIT_V1",
+  "auditId": "AUD-MXSRBUKX",
+  "scope": "fast",
+  "targetModule": "M01_EXECUTIVE",
+  "checkedAtUtc": "2026-12-18T08:59:42.609Z",
+  "durationMs": 325,
+  "playwrightExecuted": false,
+  "overallStatus": "WARN",
+  "summary": {
+    "p0Count": 0,
+    "p1Count": 0,
+    "p2Count": 1,
+    "infoCount": 0,
+    "totalFindings": 1,
+    "servicesOnline": 3,
+    "servicesTotal": 3,
+    "workTotalAll": 962,
+    "workActiveValid": 194,
+    "workArchivedExcluded": 768,
+    "workersActive": 3,
+    "workersTotal": 8,
+    "utf8Clean": true
+  },
+  "viewports": [],
+  "findings": [
+    {
+      "id": "AUD-WK-DEGRADED",
+      "severity": "P2",
+      "category": "RUNTIME_HEALTH",
+      "titleVi": "Worker Center có 5/8 lease quá hạn",
+      "detailVi": "Một số phiên thuê AI cũ đã hết hạn heartbeat (LEASE_EXPIRED_RECLAIMABLE).",
+      "expectedVi": "Tất cả Worker đang mở đều có heartbeat còn hạn",
+      "actualVi": "3/8 Worker OK",
+      "targetModule": "M20_AUTOMATION_CONTROL",
+      "evidenceRef": "AIOS.db::worker_supervision",
+      "remediation": {
+        "kind": "NAVIGATE",
+        "actionId": "open-sys08",
+        "labelVi": "Xem Worker Center"
+      }
+    }
+  ]
+}
