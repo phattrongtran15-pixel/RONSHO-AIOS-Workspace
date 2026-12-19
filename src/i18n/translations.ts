@@ -107,6 +107,8 @@ export const TRANSLATIONS: Record<Locale, Record<string, string>> = {
     'mod.SUB_AI_NOTE_SOUL.title': 'Bộ nhớ Ngữ cảnh 5 Tầng & Nhân cách AI',
     'mod.SUB_AI_MORE_TOOLS.short': 'Tiện ích AI Mở rộng',
     'mod.SUB_AI_MORE_TOOLS.title': 'Bộ 9 Tiện ích Workspace AI Mở rộng',
+    'mod.SUB_LIVING_ARCH_V2.short': 'Kiến trúc Sống (C4 · Graph)',
+    'mod.SUB_LIVING_ARCH_V2.title': 'Kiến trúc Sống (C4 · Graph · Archify · Repo Graph)',
 
     // Mobile Bottom Bar
     'mobile.tab.exec': 'Tổng quan',
@@ -346,6 +348,8 @@ export const TRANSLATIONS: Record<Locale, Record<string, string>> = {
     'mod.SUB_AI_NOTE_SOUL.title': '5-Layer AI Context Memory & Persona',
     'mod.SUB_AI_MORE_TOOLS.short': 'Extended AI Utilities',
     'mod.SUB_AI_MORE_TOOLS.title': '9 Extended AI Workspace Utilities',
+    'mod.SUB_LIVING_ARCH_V2.short': 'Living Architecture (C4 · Graph)',
+    'mod.SUB_LIVING_ARCH_V2.title': 'Living Architecture (C4 · Graph · Archify · Repo Graph)',
 
     // Mobile Bottom Bar
     'mobile.tab.exec': 'Overview',

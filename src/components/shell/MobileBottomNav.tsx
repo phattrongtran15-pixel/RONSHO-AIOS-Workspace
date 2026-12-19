@@ -18,6 +18,7 @@ const MORE_MODULES: Array<{ id: ModuleId; group: string; label: string }> = [
   { id: 'WS_BLOCKNOTE', group: 'Workspace AI', label: 'Trình soạn thảo Tài liệu' },
   { id: 'WS_TOPOLOGY_3D', group: 'Workspace AI', label: 'Sơ đồ Mạng lưới 3D' },
   { id: 'M21_SYSTEM_ARSENAL', group: 'Workspace AI', label: 'Kho Công cụ & Kỹ năng AI' },
+  { id: 'SUB_LIVING_ARCH_V2', group: 'More', label: 'Kiến trúc Sống (C4 · Graph)' },
   { id: 'M15_PROJECT_HUB', group: 'More', label: 'Quản lý Dự án' },
   { id: 'M10_KNOWLEDGE', group: 'More', label: 'Quy trình Vận hành (SOP)' },
   { id: 'M11_REPORTS', group: 'More', label: 'Trung tâm Xuất Báo cáo' },

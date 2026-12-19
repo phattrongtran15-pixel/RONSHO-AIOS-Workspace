@@ -120,6 +120,7 @@ export const SidebarNav: React.FC = () => {
         id: 'more',
         title: 'More',
         items: [
+          { id: 'SUB_LIVING_ARCH_V2', label: 'Kiến trúc Sống (C4 · Graph)', subReportOrigin: 'Kiến trúc Hệ thống' },
           { id: 'M15_PROJECT_HUB', label: 'Quản lý Dự án' },
           { id: 'M10_KNOWLEDGE', label: 'Quy trình Vận hành (SOP)' },
           { id: 'M11_REPORTS', label: 'Trung tâm Xuất Báo cáo' },

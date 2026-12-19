@@ -13,6 +13,7 @@ import { ArchBootstrapPanel } from '../components/system/ArchBootstrapPanel';
 import { AiNoteSoulTab } from '../components/ai-workspace/AiNoteSoulTab';
 import { AiMoreToolsTab } from '../components/ai-workspace/AiMoreToolsTab';
 import { useAiWorkspaceNavigation } from '../components/ai-workspace/aiWorkspaceStore';
+import { LivingArchWorkbenchV2 } from './LivingArchWorkbenchV2';
 import type { ModuleId } from '../types/controlCenter';
 
 export type MoreSubReportId =
@@ -25,7 +26,8 @@ export type MoreSubReportId =
   | 'SUB_MCP_BRIDGE'
   | 'SUB_BIN_GUARDIAN'
   | 'SUB_AI_NOTE_SOUL'
-  | 'SUB_AI_MORE_TOOLS';
+  | 'SUB_AI_MORE_TOOLS'
+  | 'SUB_LIVING_ARCH_V2';
 
 interface SubReportMeta {
   code: string;
@@ -105,6 +107,13 @@ const SUB_REPORT_META: Record<MoreSubReportId, SubReportMeta> = {
     subtitle: 'Quản lý API Key · Pipeline · Không gian làm việc · Kế hoạch · Tự động 24/7 · Fleet · Plugins · Changelog.',
     originLabel: 'Trợ lý AI & Hội thoại',
     originModule: 'M17_AI_STEWARD',
+  },
+  SUB_LIVING_ARCH_V2: {
+    code: 'ARCH-C4',
+    title: 'Kiến trúc Sống (C4 · Graph · Archify · Repo Graph)',
+    subtitle: 'Bản đồ kiến trúc C4 tương tác từ cây thư mục gốc xuống tệp lá, Đồ thị liên kết tệp (AST), Kiểm thử quy tắc & luồng Log Archify và Repo Graph hội tụ ngữ cảnh AI.',
+    originLabel: 'Kiến trúc Hệ thống',
+    originModule: 'M08_ARCHITECTURE',
   },
 };
 
@@ -282,11 +291,22 @@ export const MoreSubReportHost: React.FC<{ reportId: MoreSubReportId }> = ({ rep
         return <AiNoteSoulTab />;
       case 'SUB_AI_MORE_TOOLS':
         return <StandaloneAiMoreToolsView />;
+      case 'SUB_LIVING_ARCH_V2':
+        return <LivingArchWorkbenchV2 />;
     }
   };
 
+  const isFullWidthReport = reportId === 'SUB_LIVING_ARCH_V2';
+
   return (
-    <div data-testid={`more-subreport-${reportId}`} className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
+    <div
+      data-testid={`more-subreport-${reportId}`}
+      className={
+        isFullWidthReport
+          ? 'w-full max-w-none px-3 sm:px-5 py-3 space-y-3'
+          : 'max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4'
+      }
+    >
       <header className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 font-mono-tech text-[10.5px] uppercase tracking-[0.08em] text-[var(--accent-kicker)]">

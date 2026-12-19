@@ -702,5 +702,7 @@ export function renderAppleModuleIcon(moduleId: ModuleId, size = 16, className =
       return <SfNoteCanvas size={size} className={className} />;
     case 'SUB_AI_MORE_TOOLS':
       return <SfSquareGrid size={size} className={className} />;
+    case 'SUB_LIVING_ARCH_V2':
+      return <SfStack3D size={size} className={className} />;
   }
 }

@@ -513,6 +513,19 @@ export const CANONICAL_MODULE_TAXONOMY: readonly ModuleTaxonomyEntry[] = [
     shortLabel: 'Tiện ích AI Mở rộng',
     description: 'Bộ 9 tiện ích mở rộng cho Workspace AI: Quản lý Key, Pipeline, Không gian, Kế hoạch, Tự động 24/7, Fleet, Plugins và Changelog.',
   },
+  {
+    id: 'SUB_LIVING_ARCH_V2',
+    code: 'MR-16',
+    domainId: 'MORE-16',
+    workspaceDomain: 'PROJECTS',
+    reportCode: 'MORE-16',
+    clusterId: 'PUB',
+    groupKey: 'group.pub',
+    group: 'More',
+    label: 'Kiến trúc Sống (C4 · Graph · Archify)',
+    shortLabel: 'Kiến trúc Sống C4',
+    description: 'Bản đồ kiến trúc C4 tương tác gắn cây thư mục thực, Đồ thị liên kết file (Graph), kiểm thử luồng Log Archify và Repo Graph hội tụ ngữ cảnh AI.',
+  },
 ] as const;
 
 export function getWorkspaceDomainMeta(domainId: WorkspaceDomainId): WorkspaceDomainMeta {
@@ -552,7 +565,8 @@ export function getModuleWorkspaceDomain(moduleId: ModuleId): WorkspaceDomainId 
     moduleId === 'SUB_MCP_BRIDGE' ||
     moduleId === 'SUB_BIN_GUARDIAN' ||
     moduleId === 'SUB_AI_NOTE_SOUL' ||
-    moduleId === 'SUB_AI_MORE_TOOLS'
+    moduleId === 'SUB_AI_MORE_TOOLS' ||
+    moduleId === 'SUB_LIVING_ARCH_V2'
   ) {
     return 'PROJECTS';
   }
