@@ -52,7 +52,7 @@ export function buildExecutiveThreeQuestions(params: { snapshot: ControlCenterSn
   const issueTotal = degradedServices + sickDiagnostics + a2aDlqCount + workSplit.blockedCount + wkDegraded + wcDlq + winErr + p0Gaps.length;
   const q1Bullets: string[] = [
     `${workSplit.blockedCount} việc bị chặn · ${workSplit.overdue24hCount} việc hiệu lực quá hạn 24h (đã tách khỏi ${workSplit.archivedExcluded} việc hủy/thay thế).`,
-    `${degradedServices} cổng dịch vụ lỗi · ${sickDiagnostics} cảnh báo 5-Trụ · ${p0Gaps.length} lỗ hổng P0.`,
+    `${degradedServices} dịch vụ cảnh báo · ${sickDiagnostics} lỗi kiểm tra sức khỏe · ${p0Gaps.length} lỗ hổng P0.`,
     wc?.status === 'QUERY_ERROR' ? 'Worker Center đang báo QUERY_ERROR — cần kiểm tra truy vấn AIOS.db.' : `${wkDegraded} Worker cảnh báo · ${wcDlq + a2aDlqCount} lỗi DLQ · ${winErr} lịch Windows lỗi · ${misplacedAssets} tài sản lệch vùng B09.`,
   ];
   const workersOk = wc?.counts?.workers_ok;

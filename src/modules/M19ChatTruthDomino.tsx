@@ -136,15 +136,15 @@ export const M19ChatTruthDomino: React.FC = () => {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-violet-500/20 border border-violet-500/40 px-2 py-0.5 text-[11px] font-semibold text-violet-200">
-              PRJ-04 · CHAT-TO-TRUTH · TRI THỨC NGỮ NGHĨA
+              MORE · PHÂN TÍCH TRI THỨC HỘI THOẠI
             </span>
             <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
-              GP-04 READ-ONLY · GỘP CHỦ THỂ · TỰ KHÉP SỰ CỐ · GEN-3.2 AUTO-SYNC
+              CHỈ ĐỌC · GỘP CHỦ THỂ · TỰ ĐÓNG SỰ CỐ · ĐỒNG BỘ TỰ ĐỘNG
             </span>
           </div>
-          <h1 className="mt-1.5 text-lg font-bold text-[var(--text-primary)]">Chat-to-Truth · Khai khoáng Tri thức Ngữ nghĩa</h1>
+          <h1 className="mt-1.5 text-lg font-bold text-[var(--text-primary)]">Phân tích Tri thức Hội thoại</h1>
           <p className="text-xs text-[var(--text-muted)]">
-            LLM Trạm Phụ đọc toàn kho chat, tự gộp chủ thể trùng, tự khép sự cố đã xong và tự chạy ngầm sau mỗi lần đồng bộ chat mới.
+            Hệ thống phân tích ngữ nghĩa đọc kho lịch sử hội thoại, tự động gộp chủ thể trùng lặp và khép các sự cố đã được xử lý.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -153,7 +153,7 @@ export const M19ChatTruthDomino: React.FC = () => {
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${showLegacy ? 'border-orange-500/60 bg-orange-500/15 text-orange-200' : 'border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'}`}
           >
             <History className="h-3.5 w-3.5" />
-            {showLegacy ? 'Ẩn kho Regex v2 cũ' : 'Mở kho Regex v2 (cũ)'}
+            {showLegacy ? 'Ẩn kho Phân tích Regex (cũ)' : 'Mở kho Phân tích Regex (cũ)'}
           </button>
           <ChatTruthExportBar mode="chat" />
         </div>
@@ -184,14 +184,14 @@ export const M19ChatTruthDomino: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
             {([
-              ['chessboard', 'Bàn cờ Sự thật (Gen-4.0)', LayoutGrid],
-              ['llm', 'Diễn giải LLM (Gen-3.1)', Sparkles],
+              ['chessboard', 'Bản đồ Chủ đề & Mô-đun', LayoutGrid],
+              ['llm', 'Phân tích Ngữ nghĩa AI', Sparkles],
               ...(showLegacy ? [
-                ['sessions', 'Phiên chat (Regex)', Database],
-                ['truth', 'Hiện trạng (Regex)', CheckCircle2],
-                ['dictionary', 'Từ điển 3 chiều', BookOpen],
-                ['stream', 'Domino (Regex)', Activity],
-                ['audit', 'Nhật ký Diff', History],
+                ['sessions', 'Phiên hội thoại (Regex)', Database],
+                ['truth', 'Trạng thái Hiện hành', CheckCircle2],
+                ['dictionary', 'Từ điển Thực thể', BookOpen],
+                ['stream', 'Dòng Sự kiện Liên đới', Activity],
+                ['audit', 'Nhật ký Thay đổi', History],
               ] as const : []),
             ] as const).map(([id, label, Icon]) => (
               <button

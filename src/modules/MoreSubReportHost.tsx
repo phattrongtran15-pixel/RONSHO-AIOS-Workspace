@@ -37,73 +37,73 @@ interface SubReportMeta {
 
 const SUB_REPORT_META: Record<MoreSubReportId, SubReportMeta> = {
   M07_VERIFICATION: {
-    code: 'MORE-GP07',
-    title: 'Kiểm định Độc lập GP-07',
-    subtitle: 'Sổ biên lai xác minh độc lập (khác họ AI thực thi) và các công việc đã VERIFIED chờ biên lai.',
-    originLabel: 'Công việc & Phê duyệt',
+    code: 'QA-LEDGER',
+    title: 'Kiểm định Chất lượng Độc lập',
+    subtitle: 'Sổ biên lai xác minh độc lập (tác nhân kiểm thử khác đội ngũ xây dựng) và các hạng mục đã xác minh chờ đối chiếu.',
+    originLabel: 'Quản lý Công việc & Phê duyệt',
     originModule: 'M03_WORK',
   },
   M05_SAFETY_LOCKS: {
-    code: 'MORE-LOCK',
-    title: 'Phiên AI & Khóa File FCFS',
-    subtitle: 'Danh sách phiên AI đang kết nối, trạng thái khóa tệp ưu tiên đến trước (FCFS) và xung đột khóa.',
-    originLabel: 'Giám sát Hệ thống (5-Trụ)',
+    code: 'LOCKS',
+    title: 'Phiên AI & Khóa Tệp Độc quyền',
+    subtitle: 'Danh sách phiên tác nhân AI đang kết nối, trạng thái khóa tệp chống xung đột (File Locks) và công cụ giải phóng khóa.',
+    originLabel: 'Giám sát Sức khỏe Hệ thống',
     originModule: 'M16_SELF_HEALTH',
   },
   M06_RUNTIME_OPS: {
-    code: 'MORE-4HOP',
-    title: 'Hạ tầng 4-Hop · Gatus · OEE',
-    subtitle: 'Giám sát đường truyền 4 chặng, trạng thái cổng Gatus và hiệu suất vận hành OEE 24 giờ.',
-    originLabel: 'Giám sát Hệ thống (5-Trụ)',
+    code: 'UPTIME-OPS',
+    title: 'Hạ tầng Mạng, Uptime & Hiệu suất',
+    subtitle: 'Giám sát độ trễ API đa chặng, trạng thái Uptime các cổng dịch vụ, hiệu suất 24 giờ và chốt ngắt khẩn cấp (Kill Switch).',
+    originLabel: 'Giám sát Sức khỏe Hệ thống',
     originModule: 'M16_SELF_HEALTH',
   },
   M12_A2A_INSPECTOR: {
-    code: 'MORE-A2A',
-    title: 'A2A Protocol & Sự cố',
-    subtitle: 'Đội tác nhân A2A, hàng đợi thư lỗi (DLQ) và danh sách sự cố hạ tầng đang mở.',
-    originLabel: 'Giám sát Hệ thống (5-Trụ)',
+    code: 'AGENTS-DLQ',
+    title: 'Liên kết Tác nhân & Sự cố',
+    subtitle: 'Giám sát đội ngũ tác nhân AI (Agent-to-Agent), hàng đợi tác vụ lỗi (DLQ) và danh sách sự cố hạ tầng đang mở.',
+    originLabel: 'Giám sát Sức khỏe Hệ thống',
     originModule: 'M16_SELF_HEALTH',
   },
   SUB_CIRCUIT_PROBE: {
-    code: 'MORE-PROBE',
-    title: 'Bơm xung Mạch sống (Circuit Probe)',
-    subtitle: 'Kiểm thử chủ động 3 chế độ: Automation thật/giả, tuyến 10 khối lõi và hợp đồng BOX_CONTRACT.',
-    originLabel: 'Giám sát Hệ thống (5-Trụ)',
+    code: 'PROBES',
+    title: 'Kiểm thử Chủ động (Synthetic Probes)',
+    subtitle: 'Chạy kiểm thử chủ động 3 lớp: Tuyến tự động hóa, Chuỗi kết nối 10 mô-đun lõi và Toàn vẹn tệp cấu hình.',
+    originLabel: 'Giám sát Sức khỏe Hệ thống',
     originModule: 'M16_SELF_HEALTH',
   },
   SUB_CODE_TOPOLOGY: {
-    code: 'MORE-AST',
-    title: 'Mạch Source Code (AST · API · DB)',
-    subtitle: 'Bản đồ phụ thuộc mã nguồn, tuyến API, bảng dữ liệu và bán kính ảnh hưởng (Blast Radius).',
+    code: 'CODE-DEPS',
+    title: 'Bản đồ Phụ thuộc Mã nguồn',
+    subtitle: 'Phân tích cây phụ thuộc mã nguồn (AST), tuyến API, bảng cơ sở dữ liệu và bán kính ảnh hưởng (Blast Radius).',
     originLabel: 'Kiến trúc Hệ thống',
     originModule: 'M08_ARCHITECTURE',
   },
   SUB_MCP_BRIDGE: {
-    code: 'MORE-MCP',
-    title: 'Cầu nối MCP & Công cụ Kỹ thuật AI',
-    subtitle: 'Hồ sơ cầu nối MCP đa phiên (cổng :8001) và góc nhìn nạp ngữ cảnh 6 công cụ kỹ thuật.',
+    code: 'MCP-GW',
+    title: 'Cổng Kết nối MCP & Tích hợp',
+    subtitle: 'Hồ sơ cổng kết nối MCP đa phiên (MCP Gateway) và cấu hình nạp ngữ cảnh cho 6 nhóm công cụ kỹ thuật.',
     originLabel: 'Kiến trúc Hệ thống',
     originModule: 'M08_ARCHITECTURE',
   },
   SUB_BIN_GUARDIAN: {
-    code: 'MORE-BIN',
-    title: 'Thủ vệ BIN (Bin Guardian)',
-    subtitle: 'Giám sát khu vực cách ly tệp, kiểm định rác an toàn và nhật ký bảo vệ thư mục hệ thống.',
+    code: 'HYGIENE',
+    title: 'Cách ly & Dọn dẹp Hệ thống',
+    subtitle: 'Giám sát khu vực cách ly tệp (Quarantine), rà soát tài liệu chưa đăng ký và danh sách đề xuất dọn dẹp theo mức rủi ro.',
     originLabel: 'Kiến trúc Hệ thống',
     originModule: 'M08_ARCHITECTURE',
   },
   SUB_AI_NOTE_SOUL: {
-    code: 'MORE-SOUL',
-    title: 'Note & Soul 5-Tầng (AI)',
-    subtitle: 'Sổ tay tri thức AI 5 tầng ngữ cảnh và cấu hình linh hồn/nguyên tắc vận hành cho trợ lý.',
-    originLabel: 'AI Chat & Steward',
+    code: 'AI-MEMORY',
+    title: 'Bộ nhớ & Nhân cách AI',
+    subtitle: 'Sổ tay tri thức ngữ cảnh 5 tầng và bộ nguyên tắc vận hành cho trợ lý AI.',
+    originLabel: 'Trợ lý AI & Hội thoại',
     originModule: 'M17_AI_STEWARD',
   },
   SUB_AI_MORE_TOOLS: {
-    code: 'MORE-AI9',
-    title: 'Kho 9 Công cụ AI Mở rộng',
-    subtitle: 'Định tuyến 8 Key · Pipeline Chat · Spaces · Plan · Auto 24/7 · Fleet · Plugins · Changelog · Design Contract.',
-    originLabel: 'AI Chat & Steward',
+    code: 'AI-TOOLS',
+    title: 'Tiện ích AI Mở rộng',
+    subtitle: 'Quản lý API Key · Pipeline · Không gian làm việc · Kế hoạch · Tự động 24/7 · Fleet · Plugins · Changelog.',
+    originLabel: 'Trợ lý AI & Hội thoại',
     originModule: 'M17_AI_STEWARD',
   },
 };
@@ -162,7 +162,7 @@ const StandaloneGp07View: React.FC = () => {
             {verifications.length === 0 && verifiedWithoutReceipt.length === 0 ? (
               <tr>
                 <td colSpan={5} className="py-8 text-center text-[var(--text-muted)]">
-                  Chưa có biên lai kiểm định GP-07 nào trong bản Snapshot hiện tại.
+                  Chưa có biên lai kiểm định chất lượng độc lập nào trong bản Snapshot hiện tại.
                 </td>
               </tr>
             ) : (
@@ -218,7 +218,7 @@ const StandaloneMcpBridgeView: React.FC = () => {
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
         >
-          Hồ sơ Cầu nối MCP Đa phiên
+          Hồ sơ Cổng Kết nối MCP Đa phiên
         </button>
         <button
           type="button"
@@ -229,7 +229,7 @@ const StandaloneMcpBridgeView: React.FC = () => {
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
         >
-          Góc nhìn AI & 6 Công cụ Kỹ thuật
+          Tích hợp 6 Nhóm Công cụ Kỹ thuật
         </button>
       </div>
       {view === 'MCP_BRIDGE' ? <ArchMcpBridgeDossier /> : <ArchBootstrapPanel />}

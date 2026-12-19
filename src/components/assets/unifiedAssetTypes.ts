@@ -128,13 +128,7 @@ export interface UnifiedAssetCatalogPayload {
   core_blocks: UnifiedCoreBlockItem[];
 }
 
-export type AssetConsoleTab =
-  | 'ASSETS_DB'
-  | 'TOOLS'
-  | 'SKILLS'
-  | 'FLOWS'
-  | 'REGISTRY'
-  | 'PRODUCTS_BLOCKS';
+export type AssetConsoleTab = 'ASSETS_DB' | 'PRODUCTS_INTEGRITY';
 
 export interface SelectedAssetDetail {
   kind: 'DB_ASSET' | 'TOOL' | 'SKILL_SSOT' | 'SKILL_DB' | 'FLOW' | 'REGISTRY' | 'PRODUCT' | 'BLOCK';

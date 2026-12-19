@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Code2, Database, Flame, GitBranch, Link2, RefreshCw, Server, X } from 'lucide-react';
+import { SimulationModeBanner } from '../components/common/SimulationModeBanner';
+import { createSimulatedCodeTopology } from '../data/sandboxSimulationData';
 import { fmtNum } from './chatTruthHelpers';
 import {
   CODE_NODE_COLORS, CODE_SHORT_LABEL, CodeEdge, CodeNode, CodeTopologyPayload, computeCodeLayout,
@@ -9,6 +11,7 @@ type LayerFilter = 'ALL' | 'IMPORT' | 'API' | 'DB';
 
 export const CodeTopologyMap: React.FC = () => {
   const [data, setData] = useState<CodeTopologyPayload | null>(null);
+  const [isSimulated, setIsSimulated] = useState(false);
   const [loading, setLoading] = useState(false);
   const [rebuilding, setRebuilding] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,15 +29,20 @@ export const CodeTopologyMap: React.FC = () => {
       const r = await fetch(`/api/chat-truth/chessboard${qs}`);
       const contentType = r.headers.get('content-type') || '';
       if (!contentType.includes('application/json')) {
-        setData(null);
-        setError('Chế độ Cloud Preview: Cần kết nối máy chủ AIOS cục bộ (:8791) để quét AST mã nguồn và mạch phụ thuộc trực tiếp.');
+        if (force) await new Promise((resolve) => window.setTimeout(resolve, 150));
+        setData(createSimulatedCodeTopology());
+        setIsSimulated(true);
         return;
       }
       const d = (await r.json()) as CodeTopologyPayload & { error?: string };
-      if (!r.ok || d.ok === false) throw new Error(d.error || 'Không tải được bản đồ Source Code');
+      if (!r.ok || d.ok === false) throw new Error(d.error || 'Không tải được bản đồ phụ thuộc mã nguồn');
       setData(d);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setIsSimulated(false);
+    } catch {
+      if (force) await new Promise((resolve) => window.setTimeout(resolve, 150));
+      setData(createSimulatedCodeTopology());
+      setIsSimulated(true);
+      setError(null);
     } finally {
       setLoading(false);
       setRebuilding(false);
@@ -89,6 +97,7 @@ export const CodeTopologyMap: React.FC = () => {
 
   return (
     <div className="space-y-3">
+      {isSimulated && <SimulationModeBanner scopeLabel="Phân tích Phụ thuộc Mã nguồn (AST · API · DB)" />}
       {error && <div className="rounded-lg border border-rose-500/40 bg-rose-950/30 p-2.5 text-xs text-rose-200">{error}</div>}
 
       {/* Top stats + layer filter + rebuild */}
@@ -96,12 +105,12 @@ export const CodeTopologyMap: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1 font-semibold text-cyan-200">
             <Code2 className="h-3.5 w-3.5 text-cyan-400" />
-            Quét thật: {fmtNum(data?.summary.files_scanned || 0)} file · {data?.summary.edges_total || 0} mạch nối ({data?.scan_ms || 0}ms)
+            Phân tích Mã nguồn: {fmtNum(data?.summary.files_scanned || 0)} tệp · {data?.summary.edges_total || 0} phụ thuộc ({data?.scan_ms || 0}ms)
           </span>
           <span className="rounded bg-violet-500/15 px-1.5 py-0.5 text-violet-200">AST Import: {data?.summary.import_links || 0}</span>
           <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-sky-200">API Route: {data?.summary.api_links || 0}</span>
           <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-200">SQLite DB: {data?.summary.db_links || 0}</span>
-          <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-rose-200">Vượt 350 LOC: {data?.summary.over_sloc_total || 0}</span>
+          <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-rose-200">Vượt 350 dòng: {data?.summary.over_sloc_total || 0}</span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {([
@@ -115,7 +124,7 @@ export const CodeTopologyMap: React.FC = () => {
           <button type="button" disabled={rebuilding} onClick={() => void load(true)}
             className="inline-flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50">
             <RefreshCw className={`h-3 w-3 ${rebuilding ? 'animate-spin' : ''}`} />
-            {rebuilding ? 'Đang quét...' : 'Quét lại Code'}
+            {rebuilding ? 'Đang quét...' : 'Quét lại Mã nguồn'}
           </button>
         </div>
       </div>
@@ -126,9 +135,9 @@ export const CodeTopologyMap: React.FC = () => {
           <div className="mb-2 flex items-center justify-between text-[11px]">
             <span className="inline-flex items-center gap-1.5 font-semibold text-rose-200">
               <Flame className="h-3.5 w-3.5 text-rose-400" />
-              Radar Nút thắt Cổ chai Source Code (Blast Radius — bấm để Soi Mạch)
+              Top 3 Điểm nghẽn Rủi ro Cao (Blast Radius — bấm để xem chi tiết)
             </span>
-            <span className="text-[10px] text-slate-400">Ưu tiên khối có nhiều nơi gọi tới (fan-in), vượt chuẩn 350 LOC hoặc có vòng lặp</span>
+            <span className="text-[10px] text-slate-400">Ưu tiên mô-đun có nhiều phụ thuộc vào (fan-in), vượt 350 dòng hoặc có vòng lặp</span>
           </div>
           <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
             {bottlenecks.map(({ node }, idx) => (
@@ -137,12 +146,12 @@ export const CodeTopologyMap: React.FC = () => {
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="font-mono font-bold text-rose-300">#{idx + 1} · {node.node_id}</span>
                   <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] text-rose-200">
-                    {node.fan_in} nơi gọi · {node.over_sloc_count} file &gt;350L
+                    {node.fan_in} nơi gọi · {node.over_sloc_count} tệp &gt;350L
                   </span>
                 </div>
                 <div className="mt-0.5 truncate text-xs font-semibold text-white">{node.title}</div>
                 <div className="mt-1 truncate text-[10px] text-slate-400">
-                  {node.files_count} file · {fmtNum(node.total_loc)} LOC · {node.cycles_count} vòng lặp
+                  {node.files_count} tệp · {fmtNum(node.total_loc)} LOC · {node.cycles_count} vòng lặp
                 </div>
               </button>
             ))}
@@ -155,7 +164,7 @@ export const CodeTopologyMap: React.FC = () => {
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 px-2 text-[10px] text-slate-400">
           <span className="inline-flex items-center gap-1.5 font-semibold text-slate-200">
             <GitBranch className="h-3.5 w-3.5 text-cyan-400" />
-            Bản đồ Mạch sống Source Code (Hub-and-Spoke) · Rê/bấm nút để Soi Mạch · Bấm số trên dây xem hàm/route móc nối
+            Bản đồ Phụ thuộc Mã nguồn (Hub-and-Spoke) · Rê hoặc bấm mô-đun và số trên đường nối để xem chi tiết
           </span>
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-violet-300">━ AST Import</span>
@@ -240,7 +249,7 @@ export const CodeTopologyMap: React.FC = () => {
           <div className="flex items-center justify-between">
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-cyan-200">
               <Link2 className="h-4 w-4 text-cyan-400" />
-              Mạch Code: {selectedEdge.src} ↔ {selectedEdge.dst} ({selectedEdge.weight} liên kết)
+              Liên kết Phụ thuộc: {selectedEdge.src} ↔ {selectedEdge.dst} ({selectedEdge.weight} liên kết)
               {selectedEdge.is_cyclic && <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] text-rose-200">VÒNG LẶP 2 CHIỀU</span>}
             </div>
             <button type="button" onClick={() => setSelectedEdge(null)} className="text-slate-400 hover:text-white"><X className="h-4 w-4" /></button>
@@ -271,7 +280,7 @@ export const CodeTopologyMap: React.FC = () => {
                 <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">{selectedNode.path_hint}</span>
               </div>
               <div className="mt-1 text-[11px] text-slate-400">
-                {selectedNode.files_count} file · {fmtNum(selectedNode.total_loc)} LOC · {selectedNode.over_sloc_count} file &gt;350 LOC · Fan-in: {selectedNode.fan_in} · Fan-out: {selectedNode.fan_out}
+                {selectedNode.files_count} tệp · {fmtNum(selectedNode.total_loc)} LOC · {selectedNode.over_sloc_count} tệp &gt;350 LOC · Fan-in: {selectedNode.fan_in} · Fan-out: {selectedNode.fan_out}
               </div>
             </div>
             <button type="button" onClick={() => setSelectedId(null)} className="text-slate-400 hover:text-white"><X className="h-4 w-4" /></button>
@@ -280,15 +289,15 @@ export const CodeTopologyMap: React.FC = () => {
           <div className="flex flex-wrap gap-1.5 border-b border-slate-800 pb-2 text-[11px]">
             <button type="button" onClick={() => setInspTab('files')}
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold ${inspTab === 'files' ? 'bg-cyan-500/20 text-cyan-100' : 'text-slate-400 hover:text-slate-200'}`}>
-              <AlertTriangle className="h-3 w-3" /> File nóng &amp; SLOC ({selectedNode.top_files.length})
+              <AlertTriangle className="h-3 w-3" /> Tệp Dung lượng Lớn (&gt;350 dòng) ({selectedNode.top_files.length})
             </button>
             <button type="button" onClick={() => setInspTab('api_db')}
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold ${inspTab === 'api_db' ? 'bg-sky-500/20 text-sky-100' : 'text-slate-400 hover:text-slate-200'}`}>
-              <Database className="h-3 w-3" /> API &amp; SQLite ({selectedNode.api_defs.length + selectedNode.tables.length})
+              <Database className="h-3 w-3" /> API &amp; Cơ sở dữ liệu ({selectedNode.api_defs.length + selectedNode.tables.length})
             </button>
             <button type="button" onClick={() => setInspTab('neighbors')}
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold ${inspTab === 'neighbors' ? 'bg-violet-500/20 text-violet-100' : 'text-slate-400 hover:text-slate-200'}`}>
-              <Server className="h-3 w-3" /> Mạch nối trực tiếp ({edges.filter((e) => e.src === selectedNode.node_id || e.dst === selectedNode.node_id).length})
+              <Server className="h-3 w-3" /> Liên kết Trực tiếp ({edges.filter((e) => e.src === selectedNode.node_id || e.dst === selectedNode.node_id).length})
             </button>
           </div>
 

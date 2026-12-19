@@ -85,13 +85,13 @@ export function dominoBadge(kind: string): { cls: string; label: string; short: 
 }
 
 export const TAB_GUIDE: Record<SubTab, string> = {
-  chessboard: 'Bàn cờ Tri thức Chat: 10 Khối lõi + 6 Trụ cột, Kho Ý tưởng 4 cột (lọc nhiễu công cụ) và Sổ Phát ngôn & Mâu thuẫn. Mạch Source Code đã chuyển sang SYS-07; Bơm xung Mạch sống đã chuyển sang SYS-05.',
-  llm: 'Diễn giải Ngữ nghĩa LLM (Trạm Phụ Free-Tier · 0 quota chính): Đọc toàn bộ kho chat, tự gộp chủ thể trùng và tự khép sự cố đã hoàn tất.',
-  sessions: 'Danh sách phiên chat gắn kèm ngày trao đổi, số ngày cách hiện tại, tin/lượt qua lại, model thực & Work ID liên kết từ SYS-02. Bấm vào dòng để mở cột chi tiết bên phải mà không mất nhịp trang chính.',
-  truth: 'Hiện trạng Sự thật (Current State): Mỗi đối tượng chuẩn AAAA-NNNN chỉ hiện 1 dòng đại diện trạng thái đang hiệu lực hiện tại, độ hội tụ lưới, Work ID xử lý và số lần biến đổi. Bấm vào dòng để xem toàn bộ tiến hóa ở cột phải.',
-  stream: 'Dòng sự kiện liên hoàn & Tương tác Domino: Gộp chuỗi Supply–Demand (Ai → Làm gì → Đối tượng → Trạng thái sau) và Ma trận Domino / Cánh bướm vào 1 không gian chung. Hỗ trợ chuyển đổi Bảng ↔ Thẻ bài ↔ Đồ thị Hội tụ Lưới.',
-  dictionary: 'Từ điển 3 chiều (Thực thể × Thuộc tính × Phạm vi): Quản lý Đè, Tách nhánh song song, Gộp, Ghim Chủ quyền & cảm biến soi lệch ổ cứng/port.',
-  audit: 'Nhật ký Diff: Sổ cái tự ghi (SQLite Trigger) mọi lần máy vô hiệu hóa sự thật cũ hoặc cộng thêm điểm hội tụ bằng chứng.',
+  chessboard: 'Bản đồ Tri thức Hội thoại: 10 Mô-đun Lõi & Trụ cột, Kho Ý tưởng 4 Trạng thái và Sổ Quy tắc & Mâu thuẫn. Phân tích Phụ thuộc Mã nguồn đã chuyển sang SYS-07; Kiểm thử Chủ động đã chuyển sang SYS-05.',
+  llm: 'Phân tích Ngữ nghĩa AI: Đọc kho lịch sử hội thoại, tự động gộp chủ thể trùng lặp và tự đóng các sự cố đã được xử lý.',
+  sessions: 'Danh sách phiên hội thoại kèm ngày trao đổi, số lượt tương tác, mô hình AI thực tế và mã công việc liên kết từ SYS-02.',
+  truth: 'Trạng thái Hiện hành: Mỗi thực thể hiển thị 1 dòng đại diện trạng thái đang hiệu lực, công việc xử lý và số lần thay đổi.',
+  stream: 'Dòng sự kiện & Tương tác Liên đới: Theo dõi quan hệ thay thế, củng cố, mở rộng hoặc mâu thuẫn dưới dạng Bảng, Thẻ hoặc Đồ thị.',
+  dictionary: 'Từ điển Thực thể 3 Chiều: Quản lý chuẩn hóa tên gọi, gộp thực thể trùng lặp và phát hiện lệch trạng thái.',
+  audit: 'Nhật ký Thay đổi (Audit Diff): Sổ cái tự ghi mọi lần cập nhật hoặc vô hiệu hóa quy tắc cũ.',
 };
 
 export interface EntityTypeFacet {

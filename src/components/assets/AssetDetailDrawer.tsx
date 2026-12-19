@@ -1,5 +1,5 @@
-import React from 'react';
-import { CheckCircle2, FileCode2, ShieldAlert, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Check, CheckCircle2, Copy, FileCode2, ShieldAlert, X } from 'lucide-react';
 import type { SelectedAssetDetail } from './unifiedAssetTypes';
 
 interface AssetDetailDrawerProps {
@@ -14,12 +14,66 @@ const TONE_BADGE: Record<SelectedAssetDetail['statusTone'], string> = {
   slate: 'border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]',
 };
 
+const COPYABLE_LABELS = new Set([
+  'Đường dẫn',
+  'Đường dẫn chuẩn',
+  'Đường dẫn SSOT',
+  'Đường dẫn thẻ',
+  'SHA-256',
+  'Đích đề xuất B09',
+  'Mã Tool',
+  'Skill ID',
+  'Process ID',
+  'Mã Asset',
+  'Executor',
+]);
+
 export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({ detail, onClose }) => {
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!detail) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [detail, onClose]);
+
+  useEffect(() => {
+    setCopiedKey(null);
+  }, [detail?.id]);
+
   if (!detail) return null;
+
+  const copyText = async (key: string, value: string) => {
+    const text = String(value || '').trim();
+    if (!text || text === '—') return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey((cur) => (cur === key ? null : cur)), 1800);
+    } catch {
+      // Clipboard unavailable in restricted context
+    }
+  };
+
+  const copySummary = () => {
+    const lines = [
+      `${detail.id} — ${detail.title}`,
+      `Trạng thái: ${detail.statusLabel}`,
+      ...detail.fields.map((f) => `- ${f.label}: ${f.value || '—'}`),
+    ];
+    void copyText('__SUMMARY__', lines.join('\n'));
+  };
 
   return (
     <div
       role="dialog"
+      aria-modal="true"
       aria-label={`Chi tiết tài sản ${detail.id}`}
       className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-[2px]"
       onClick={onClose}
@@ -31,23 +85,31 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({ detail, on
         {/* HEADER */}
         <div className="shrink-0 px-5 py-4 border-b border-[var(--border-hairline)] flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span
-                className="text-[10.5px] uppercase tracking-[0.1em] font-semibold text-[var(--accent-kicker)]"
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void copyText('__ID__', detail.id)}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-kicker)] hover:underline cursor-pointer"
                 style={{ fontFamily: 'var(--font-mono)' }}
+                title="Sao chép mã tài sản"
               >
-                {detail.id}
-              </span>
+                <span>{detail.id}</span>
+                {copiedKey === '__ID__' ? (
+                  <Check className="w-3 h-3 text-emerald-500" />
+                ) : (
+                  <Copy className="w-3 h-3 opacity-70" />
+                )}
+              </button>
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border text-[10px] font-semibold uppercase tracking-wide ${TONE_BADGE[detail.statusTone]}`}
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border text-[10px] font-semibold ${TONE_BADGE[detail.statusTone]}`}
                 style={{ fontFamily: 'var(--font-mono)' }}
               >
                 {detail.statusTone === 'rust' ? (
-                  <ShieldAlert className="w-3 h-3" />
+                  <ShieldAlert className="w-3 h-3 shrink-0" />
                 ) : (
-                  <CheckCircle2 className="w-3 h-3" />
+                  <CheckCircle2 className="w-3 h-3 shrink-0" />
                 )}
-                {detail.statusLabel}
+                <span>{detail.statusLabel}</span>
               </span>
             </div>
             <h2
@@ -66,42 +128,100 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({ detail, on
             type="button"
             onClick={onClose}
             aria-label="Đóng thẻ chi tiết"
-            className="w-7 h-7 rounded-sm border border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--data-coral)] inline-flex items-center justify-center shrink-0 cursor-pointer"
+            title="Đóng (Esc)"
+            className="w-8 h-8 rounded-sm border border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--data-coral)] inline-flex items-center justify-center shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* DESCRIPTION LIST (PatternFly Details Card) */}
+        {/* DESCRIPTION LIST */}
         <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3">
-          <div className="flex items-center gap-1.5 text-[10.5px] uppercase tracking-[0.08em] text-[var(--text-muted)]" style={{ fontFamily: 'var(--font-mono)' }}>
+          <div
+            className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]"
+            style={{ fontFamily: 'var(--font-mono)' }}
+          >
             <FileCode2 className="w-3.5 h-3.5" />
             <span>Hồ sơ thuộc tính chuẩn hóa</span>
           </div>
           <dl className="divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)]">
-            {detail.fields.map((f) => (
-              <div key={f.label} className="py-2.5 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3">
-                <dt
-                  className="text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-muted)]"
-                  style={{ fontFamily: 'var(--font-mono)' }}
-                >
-                  {f.label}
-                </dt>
-                <dd
-                  className={`sm:col-span-2 text-[12.5px] text-[var(--text-primary)] break-all ${
-                    f.mono ? 'text-[11.5px]' : ''
-                  }`}
-                  style={
-                    f.mono
-                      ? { fontFamily: 'var(--font-mono)' }
-                      : { fontFamily: 'var(--font-sans)' }
-                  }
-                >
-                  {f.value || '—'}
-                </dd>
-              </div>
-            ))}
+            {detail.fields.map((f) => {
+              const canCopy =
+                COPYABLE_LABELS.has(f.label) &&
+                Boolean(f.value) &&
+                f.value !== '—' &&
+                !f.value.startsWith('Thiếu ');
+              return (
+                <div key={f.label} className="py-2.5 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3">
+                  <dt
+                    className="text-[11px] text-[var(--text-muted)]"
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                  >
+                    {f.label}
+                  </dt>
+                  <dd className="sm:col-span-2 flex items-start justify-between gap-2 min-w-0">
+                    <span
+                      className={`text-[12.5px] text-[var(--text-primary)] break-all ${
+                        f.mono ? 'text-[11.5px]' : ''
+                      }`}
+                      style={
+                        f.mono
+                          ? { fontFamily: 'var(--font-mono)' }
+                          : { fontFamily: 'var(--font-sans)' }
+                      }
+                    >
+                      {f.value || '—'}
+                    </span>
+                    {canCopy && (
+                      <button
+                        type="button"
+                        onClick={() => void copyText(f.label, f.value)}
+                        aria-label={`Sao chép ${f.label}`}
+                        className="h-6 px-1.5 rounded-sm border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[10px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                        style={{ fontFamily: 'var(--font-mono)' }}
+                      >
+                        {copiedKey === f.label ? (
+                          <>
+                            <Check className="w-3 h-3 text-emerald-500" />
+                            <span>Đã chép</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3" />
+                            <span>Chép</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </dd>
+                </div>
+              );
+            })}
           </dl>
+        </div>
+
+        {/* FOOTER ACTIONS */}
+        <div className="shrink-0 px-5 py-3 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2 bg-[var(--bg-surface)]">
+          <span className="text-[11px] text-[var(--text-muted)]" style={{ fontFamily: 'var(--font-mono)' }}>
+            Nhấn Esc để đóng
+          </span>
+          <button
+            type="button"
+            onClick={copySummary}
+            className="h-8 px-3 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] text-[11.5px] font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            {copiedKey === '__SUMMARY__' ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-500" />
+                <span>Đã chép hồ sơ</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5" />
+                <span>Chép toàn bộ hồ sơ</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
     </div>

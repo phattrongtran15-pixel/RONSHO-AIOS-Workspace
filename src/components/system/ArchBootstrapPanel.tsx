@@ -2,21 +2,21 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ExternalLink, RefreshCw, ShieldCheck, Terminal } from 'lucide-react';
 
 const FAIL_CLOSED_STEPS = [
-  '1. Định danh (Identity Check-in): Mọi AI phải điểm danh rõ nền tảng & phiên làm việc.',
-  '2. Ràng buộc Work ID (LAW-07): Cấm sửa file nếu thiếu Work ID hợp lệ đang mở.',
-  '3. Kiểm tra Chủ sở hữu (Single-Owner): Khớp owner & lease còn hạn trước khi chạy.',
-  '4. Khóa File FCFS (B03): Chiếm khóa trước khi ghi, chống đụng độ giữa 2 AI.',
-  '5. Kiểm tra Kill Switch: Hệ thống khóa khẩn cấp sẽ chặn toàn bộ lệnh ghi ngay lập tức.',
-  '6. Tách bạch Builder ≠ Verifier (GP-07): Builder dừng ở DONE, Verifier khác họ mới được ký VERIFIED.',
+  '1. Định danh Phiên (Identity Check-in): Mọi tác nhân AI phải khai báo rõ nền tảng & mã phiên làm việc.',
+  '2. Ràng buộc Mã Công việc (Work Binding): Không cho phép sửa tệp nếu thiếu Work ID hợp lệ đang mở.',
+  '3. Kiểm tra Quyền Sở hữu (Single-Owner): Xác thực chủ sở hữu và thời hạn phiên trước khi thực thi.',
+  '4. Khóa Tệp Độc quyền (File Lock): Chiếm khóa trước khi ghi để chống ghi đè đồng thời giữa các AI.',
+  '5. Chốt Ngắt Khẩn cấp (Kill Switch): Khi bật khóa khẩn cấp, toàn bộ lệnh ghi sẽ bị chặn tức thì.',
+  '6. Kiểm định Độc lập (Builder ≠ Verifier): Tác nhân thực thi dừng ở DONE, tác nhân kiểm định độc lập ký VERIFIED.',
 ];
 
 const TECH_APIS = [
-  { label: 'Shift Board Snapshot', path: '/health/shift-board', desc: 'Toàn bộ Work, Locks & đếm trạng thái' },
-  { label: 'Bootstrap Packet', path: '/control-tower/bootstrap-packet', desc: 'Phiếu cấp quyền Fail-Closed cho AI' },
-  { label: 'Gatus 3 Đèn Trạng Thái', path: '/health/gatus-status', desc: 'Bridge :8001 · AIOS Stability · Ollama' },
-  { label: 'Agent Traces Recent', path: '/traces/recent?limit=30', desc: '30 dấu vết thực thi mới nhất' },
-  { label: 'Wire Log DLP', path: '/health/wire-log?limit=30', desc: 'Nhật ký luồng gọi HTTP/MCP' },
-  { label: 'Bridge Health Pulse', path: '/health/pulse', desc: '4-Hop Dual Probe · OEE 24h · Incidents' },
+  { label: 'Phiên & Khóa Tệp (Shift Board)', path: '/health/shift-board', desc: 'Toàn bộ Work, File Locks & trạng thái' },
+  { label: 'Phiếu Cấp quyền (Bootstrap)', path: '/control-tower/bootstrap-packet', desc: 'Phiếu xác thực quyền hạn Fail-Closed cho AI' },
+  { label: 'Trạng thái Uptime Dịch vụ', path: '/health/gatus-status', desc: 'API Gateway :8001 · Core Stability · Ollama' },
+  { label: 'Nhật ký Truy vết Gần nhất', path: '/traces/recent?limit=30', desc: '30 bản ghi truy vết thực thi mới nhất' },
+  { label: 'Nhật ký Yêu cầu Gateway', path: '/health/wire-log?limit=30', desc: 'Nhật ký luồng gọi HTTP & MCP' },
+  { label: 'Độ trễ & Hiệu suất (Health Pulse)', path: '/health/pulse', desc: 'Độ trễ Mạng · Hiệu suất 24h · Sự cố' },
 ] as const;
 
 export const ArchBootstrapPanel: React.FC = () => {

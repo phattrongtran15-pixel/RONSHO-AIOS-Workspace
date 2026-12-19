@@ -36,6 +36,8 @@ import {
   runCanary10Core,
   type TenCoreCanaryData,
 } from './TenCoreCanaryPanel';
+import { SimulationModeBanner } from '../components/common/SimulationModeBanner';
+import { createSimulatedLiveTraces } from '../data/sandboxSimulationData';
 
 interface PendingApproval {
   trace_id: string;
@@ -106,7 +108,9 @@ export const M14NativeLiveTrace: React.FC = () => {
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
 
-  const [sseState, setSseState] = useState<'LIVE' | 'PAUSED' | 'RECONNECTING'>('LIVE');
+  const [sseState, setSseState] = useState<'LIVE' | 'PAUSED' | 'RECONNECTING' | 'SIMULATED'>('LIVE');
+  const [isSimulated, setIsSimulated] = useState(false);
+  const [liveBackendReady, setLiveBackendReady] = useState(false);
   const [paused, setPaused] = useState(false);
   const pausedRef = useRef(false);
   pausedRef.current = paused;
@@ -166,10 +170,10 @@ export const M14NativeLiveTrace: React.FC = () => {
       const fresh = await runCanary10Core();
       if (fresh) {
         setCanaryData(fresh);
-        flash(`Đăng kiểm 10 Khối: ${fresh.passed}/${fresh.total} ĐẠT (${fresh.clean_pct}%)`);
+        flash(`Kiểm tra 10 Mô-đun Lõi: ${fresh.passed}/${fresh.total} ĐẠT (${fresh.clean_pct}%)`);
       }
     } catch (err) {
-      flash(`Lỗi đăng kiểm 10 Khối: ${String(err)}`);
+      flash(`Lỗi kiểm tra 10 Mô-đun Lõi: ${String(err)}`);
     } finally {
       setCanaryRunning(false);
     }
@@ -187,6 +191,18 @@ export const M14NativeLiveTrace: React.FC = () => {
     [flash]
   );
 
+  const applySimulatedTraces = useCallback(() => {
+    const sim = createSimulatedLiveTraces();
+    setItems(sim);
+    setLoadedOffset(sim.length);
+    setTotalInDb(sim.length);
+    setHasMore(false);
+    setLocksCount(3);
+    setIsSimulated(true);
+    setLiveBackendReady(false);
+    setSseState('SIMULATED');
+  }, []);
+
   const loadRecent = useCallback(async () => {
     setLoading(true);
     try {
@@ -196,40 +212,47 @@ export const M14NativeLiveTrace: React.FC = () => {
         fetch('/traces/gate', { cache: 'no-store' }).catch(() => null),
         fetch('/traces/locks', { cache: 'no-store' }).catch(() => null),
       ]);
-      if (rTraces.ok) {
-        const j = (await rTraces.json()) as {
-          entries?: TraceRecord[];
-          total_in_db?: number;
-          has_more?: boolean;
-        };
-        const list = j.entries ?? [];
-        setItems(list);
-        setLoadedOffset(list.length);
-        setTotalInDb(Number(j.total_in_db ?? list.length));
-        setHasMore(Boolean(j.has_more));
+      const tracesCt = rTraces.headers.get('content-type') || '';
+      if (!rTraces.ok || !tracesCt.includes('application/json')) {
+        applySimulatedTraces();
+        return;
       }
-      if (rGate && rGate.ok) {
+      const j = (await rTraces.json()) as {
+        entries?: TraceRecord[];
+        total_in_db?: number;
+        has_more?: boolean;
+      };
+      const list = j.entries ?? [];
+      setItems(list);
+      setLoadedOffset(list.length);
+      setTotalInDb(Number(j.total_in_db ?? list.length));
+      setHasMore(Boolean(j.has_more));
+      setIsSimulated(false);
+      setLiveBackendReady(true);
+      if (rGate && rGate.ok && (rGate.headers.get('content-type') || '').includes('application/json')) {
         const g = (await rGate.json()) as { mode?: string; pending?: PendingApproval[] };
         setGateMode(g.mode || 'OFF');
         if (Array.isArray(g.pending)) setPendingApprovals(g.pending);
       }
-      if (rLocks && rLocks.ok) {
+      if (rLocks && rLocks.ok && (rLocks.headers.get('content-type') || '').includes('application/json')) {
         const l = (await rLocks.json()) as { count?: number };
         setLocksCount(Number(l.count ?? 0));
       }
+    } catch {
+      applySimulatedTraces();
     } finally {
       setLoading(false);
     }
-  }, [sinceDays]);
+  }, [sinceDays, applySimulatedTraces]);
 
   const handleLoadMore = async (step: number) => {
-    if (loadingMore) return;
+    if (loadingMore || isSimulated) return;
     setLoadingMore(true);
     try {
       const lim = Math.max(1, Math.min(step, 500));
       const qs = `?limit=${lim}&offset=${loadedOffset}${sinceDays > 0 ? `&since_days=${sinceDays}` : ''}`;
       const r = await fetch(`/traces/recent${qs}`, { cache: 'no-store' });
-      if (r.ok) {
+      if (r.ok && (r.headers.get('content-type') || '').includes('application/json')) {
         const j = (await r.json()) as {
           entries?: TraceRecord[];
           total_in_db?: number;
@@ -261,6 +284,7 @@ export const M14NativeLiveTrace: React.FC = () => {
   }, [loadRecent]);
 
   useEffect(() => {
+    if (!liveBackendReady || isSimulated) return;
     let es: EventSource | null = null;
     let retryTimer: number | null = null;
     let retryDelayMs = 2000;
@@ -332,7 +356,7 @@ export const M14NativeLiveTrace: React.FC = () => {
       if (retryTimer !== null) window.clearTimeout(retryTimer);
       es?.close();
     };
-  }, []);
+  }, [liveBackendReady, isSimulated]);
 
   const stats = useMemo(() => {
     let run = 0;
@@ -409,24 +433,57 @@ export const M14NativeLiveTrace: React.FC = () => {
 
   const handleToggleGate = async () => {
     const next = gateMode === 'ARMED' ? 'OFF' : 'ARMED';
-    const r = await fetch('/traces/gate/mode', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode: next }),
-    });
-    if (r.ok) {
+    if (isSimulated) {
       setGateMode(next);
-      flash(`Approval Gate: ${next}`);
+      flash(`Cổng phê duyệt (mô phỏng): ${next === 'ARMED' ? 'BẬT' : 'TẮT'}`);
+      return;
+    }
+    try {
+      const r = await fetch('/traces/gate/mode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: next }),
+      });
+      if (r.ok) {
+        setGateMode(next);
+        flash(`Cổng phê duyệt: ${next === 'ARMED' ? 'BẬT' : 'TẮT'}`);
+      }
+    } catch {
+      setGateMode(next);
+      flash(`Cổng phê duyệt (mô phỏng): ${next === 'ARMED' ? 'BẬT' : 'TẮT'}`);
     }
   };
 
   const loadLessons = useCallback(async () => {
-    const r = await fetch('/traces/lessons?limit=25', { cache: 'no-store' });
-    if (r.ok) {
-      const j = (await r.json()) as { lessons?: LessonItem[] };
-      setLessons(j.lessons ?? []);
+    if (isSimulated) {
+      setLessons([
+        {
+          lesson_id: 'LSN-SIM-01',
+          tool_name: 'model_route_select',
+          hit_count: 4,
+          suggested_rule: 'Tự chuyển sang Pool dự phòng khi HTTP 429 lặp lại quá 2 lần trong 60 giây.',
+          status: 'CANDIDATE',
+        },
+        {
+          lesson_id: 'LSN-SIM-02',
+          tool_name: 'file_lock_acquire',
+          hit_count: 6,
+          suggested_rule: 'Tự động giải phóng khóa tệp nếu tác nhân không gửi heartbeat sau 90 giây.',
+          status: 'PROMOTED',
+        },
+      ]);
+      return;
     }
-  }, []);
+    try {
+      const r = await fetch('/traces/lessons?limit=25', { cache: 'no-store' });
+      if (r.ok && (r.headers.get('content-type') || '').includes('application/json')) {
+        const j = (await r.json()) as { lessons?: LessonItem[] };
+        setLessons(j.lessons ?? []);
+      }
+    } catch {
+      setLessons([]);
+    }
+  }, [isSimulated]);
 
   const handleToggleLessons = async () => {
     const next = !lessonsOpen;
@@ -435,32 +492,46 @@ export const M14NativeLiveTrace: React.FC = () => {
   };
 
   const handleLessonAction = async (lessonId: string, action: 'PROMOTE' | 'DISMISS') => {
+    if (isSimulated) {
+      setLessons((prev) =>
+        action === 'DISMISS'
+          ? prev.filter((l) => l.lesson_id !== lessonId)
+          : prev.map((l) => (l.lesson_id === lessonId ? { ...l, status: 'PROMOTED' } : l))
+      );
+      flash(`Đã ${action === 'PROMOTE' ? 'áp dụng quy tắc' : 'bỏ qua'} bài học ${lessonId} (mô phỏng).`);
+      return;
+    }
     const r = await fetch(`/traces/lessons/${encodeURIComponent(lessonId)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action }),
     });
     if (r.ok) {
-      flash(`Đã ${action === 'PROMOTE' ? 'đẩy lên GDPL' : 'bỏ qua'} bài học ${lessonId}`);
+      flash(`Đã ${action === 'PROMOTE' ? 'áp dụng quy tắc' : 'bỏ qua'} bài học ${lessonId}`);
       await loadLessons();
     }
   };
 
   const handleDecideApproval = async (traceId: string, decision: 'APPROVE' | 'DENY') => {
-    await fetch(`/traces/approval/${encodeURIComponent(traceId)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ decision, note: 'DECIDED_FROM_3000' }),
-    });
+    if (!isSimulated) {
+      await fetch(`/traces/approval/${encodeURIComponent(traceId)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision, note: 'DECIDED_FROM_3000' }),
+      });
+    }
     setPendingApprovals((prev) => prev.filter((p) => p.trace_id !== traceId));
-    flash(`Đã gửi quyết định ${decision} cho ${shortId(traceId)}`);
+    flash(`Đã gửi quyết định ${decision === 'APPROVE' ? 'PHÊ DUYỆT' : 'TỪ CHỐI'} cho ${shortId(traceId)}`);
   };
 
   const handleRollback = async (traceId: string) => {
-    if (!window.confirm('Khôi phục file về trạng thái trước thao tác này?')) return;
+    if (isSimulated) {
+      flash(`Mô phỏng khôi phục checkpoint cho ${shortId(traceId)} (chỉ áp dụng khi nối máy chủ cục bộ).`);
+      return;
+    }
     const r = await fetch(`/traces/rollback/${encodeURIComponent(traceId)}`, { method: 'POST' });
     const j = (await r.json().catch(() => ({}))) as { status?: string; error?: string; detail?: string };
-    flash(j.status === 'SUCCESS' ? 'Đã khôi phục checkpoint thành công.' : `Lỗi rollback: ${j.error || j.detail || r.status}`);
+    flash(j.status === 'SUCCESS' ? 'Đã khôi phục checkpoint thành công.' : `Lỗi khôi phục: ${j.error || j.detail || r.status}`);
   };
 
   const handleExportCsv = () => {
@@ -513,11 +584,11 @@ export const M14NativeLiveTrace: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 min-w-0">
             <div className="flex items-center justify-between gap-1.5 sm:contents">
               <span
-                title="Trạng thái kết nối luồng sự kiện AIOS.db"
+                title="Trạng thái kết nối luồng sự kiện"
                 className="inline-flex items-center gap-1 px-1.5 h-6 rounded border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)]/10 text-[var(--accent-kicker)] font-mono-tech text-[10px] font-bold shrink-0"
               >
                 <Activity className={`w-3 h-3 ${sseState === 'LIVE' ? 'animate-pulse' : ''}`} />
-                <span>{sseState === 'LIVE' ? 'LIVE' : sseState === 'PAUSED' ? 'PAUSE' : 'RECON'}</span>
+                <span>{sseState === 'LIVE' ? 'LIVE' : sseState === 'SIMULATED' ? 'MÔ PHỎNG' : sseState === 'PAUSED' ? 'TẠM DỪNG' : 'MẤT KẾT NỐI'}</span>
               </span>
 
               <div className="flex lg:hidden items-center gap-1">
@@ -529,7 +600,7 @@ export const M14NativeLiveTrace: React.FC = () => {
                   className="h-6 px-2 rounded border border-[var(--accent-primary)]/50 bg-[var(--accent-primary)]/15 text-[var(--accent-kicker)] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap"
                 >
                   <Activity className={`w-3 h-3 ${canaryRunning ? 'animate-spin' : ''}`} />
-                  <span>{canaryRunning ? 'Đang quét...' : 'Đăng kiểm 10 Khối'}</span>
+                  <span>{canaryRunning ? 'Đang kiểm tra...' : 'Kiểm tra 10 Mô-đun Lõi'}</span>
                 </button>
                 <button
                   type="button"
@@ -570,7 +641,7 @@ export const M14NativeLiveTrace: React.FC = () => {
                 }`}
               >
                 <FolderKanban className="w-3 h-3 hidden sm:inline shrink-0" />
-                <span className="truncate">Theo Job</span>
+                <span className="truncate">Theo Tác vụ</span>
               </button>
               <button
                 type="button"
@@ -583,7 +654,7 @@ export const M14NativeLiveTrace: React.FC = () => {
                 }`}
               >
                 <CalendarRange className="w-3 h-3 hidden sm:inline shrink-0" />
-                <span className="truncate">Gantt</span>
+                <span className="truncate">Tiến độ (Gantt)</span>
               </button>
               <button
                 type="button"
@@ -596,7 +667,7 @@ export const M14NativeLiveTrace: React.FC = () => {
                 }`}
               >
                 <Layers className="w-3 h-3 hidden sm:inline shrink-0" />
-                <span className="truncate">3 Lớp AI</span>
+                <span className="truncate">3 Tầng AI</span>
               </button>
               <button
                 type="button"
@@ -609,7 +680,7 @@ export const M14NativeLiveTrace: React.FC = () => {
                 }`}
               >
                 <List className="w-3 h-3 hidden sm:inline shrink-0" />
-                <span className="truncate">Log 14 cột</span>
+                <span className="truncate">Nhật ký Chi tiết</span>
               </button>
             </div>
 
@@ -619,18 +690,19 @@ export const M14NativeLiveTrace: React.FC = () => {
           </div>
 
           {/* RIGHT OPS CONTROLS (DESKTOP INLINE; MOBILE TUCKED INTO COLLAPSIBLE DRAWER) */}
-          <div className="hidden lg:flex flex-wrap items-center gap-1">
+          <div className="hidden lg:flex items-center gap-1 shrink-0 whitespace-nowrap">
             <button
               type="button"
               data-compact-touch="true"
               onClick={() => void handleToggleGate()}
+              title="Cổng phê duyệt an toàn trước khi thực thi"
               className={`h-6 px-1.5 rounded border font-mono-tech text-[10px] font-bold cursor-pointer ${
                 gateMode === 'ARMED'
                   ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/20 text-[var(--accent-kicker)]'
                   : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
               }`}
             >
-              GATE:{gateMode}
+              DUYỆT:{gateMode === 'ARMED' ? 'BẬT' : 'TẮT'}
             </button>
             <button
               type="button"
@@ -643,10 +715,10 @@ export const M14NativeLiveTrace: React.FC = () => {
               }`}
             >
               <BookOpen className="w-3 h-3" />
-              <span className="hidden sm:inline">LESSONS</span>
+              <span className="hidden xl:inline">BÀI HỌC</span>
             </button>
             <span
-              title="Số khóa file FCFS đang giữ"
+              title="Số khóa tệp độc quyền đang giữ"
               className="h-6 px-1.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tech text-[10px] text-[var(--text-secondary)] inline-flex items-center gap-1"
             >
               <Lock className="w-3 h-3" />
@@ -658,13 +730,13 @@ export const M14NativeLiveTrace: React.FC = () => {
               onClick={() => {
                 const next = !paused;
                 setPaused(next);
-                setSseState(next ? 'PAUSED' : 'LIVE');
+                setSseState(isSimulated ? 'SIMULATED' : next ? 'PAUSED' : 'LIVE');
               }}
-              className="h-6 px-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-              title={paused ? 'Tiếp tục luồng SSE' : 'Tạm dừng luồng SSE'}
+              className="h-6 px-1.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+              title={paused ? 'Tiếp tục luồng sự kiện' : 'Tạm dừng luồng sự kiện'}
             >
               {paused ? <Play className="w-3 h-3 text-emerald-400" /> : <Pause className="w-3 h-3 text-amber-400" />}
-              <span className="hidden lg:inline">{paused ? 'Tiếp tục' : 'Tạm dừng'}</span>
+              <span className="hidden xl:inline">{paused ? 'Tiếp tục' : 'Tạm dừng'}</span>
             </button>
             <button
               type="button"
@@ -672,20 +744,20 @@ export const M14NativeLiveTrace: React.FC = () => {
               onClick={() => void handleRunCanary()}
               disabled={canaryRunning}
               className="h-6 px-2 rounded border border-[var(--accent-primary)]/50 bg-[var(--accent-primary)]/15 hover:bg-[var(--accent-primary)]/25 text-[var(--accent-kicker)] text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-              title="Chạy đăng kiểm 10 Khối (B01–B10)"
+              title="Chạy kiểm tra sức khỏe 10 Mô-đun Lõi (B01–B10)"
             >
               <Activity className={`w-3 h-3 ${canaryRunning ? 'animate-spin' : ''}`} />
-              <span>{canaryRunning ? 'Đang đăng kiểm...' : 'Đăng kiểm 10 Khối'}</span>
+              <span>{canaryRunning ? 'Đang kiểm tra...' : '10 Mô-đun Lõi'}</span>
             </button>
             <button
               type="button"
               data-compact-touch="true"
               onClick={handleExportCsv}
-              className="h-6 px-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+              className="h-6 px-1.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
               title="Xuất CSV"
             >
               <Download className="w-3 h-3" />
-              <span className="hidden lg:inline">CSV</span>
+              <span className="hidden xl:inline">CSV</span>
             </button>
             <button
               type="button"
@@ -713,10 +785,10 @@ export const M14NativeLiveTrace: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1.5">
           <div className="relative w-full sm:w-[220px]">
             <Search className="w-3 h-3 text-[var(--text-muted)] absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input type="search" data-compact-touch="true" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm tool, file, Chat, WRK..." className="w-full h-7 sm:h-6 pl-6 pr-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]" />
+            <input type="search" data-compact-touch="true" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm công cụ, tệp, phiên, WRK..." className="w-full h-7 sm:h-6 pl-6 pr-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]" />
           </div>
           <div className="grid grid-cols-3 gap-1.5 w-full sm:hidden">
-            <select aria-label="Chọn góc nhìn" data-compact-touch="true" value={tabMode} onChange={(e) => setTabMode(e.target.value as 'WORK_SPLIT' | 'WORK_GANTT' | 'LAYERS_3' | 'FEED')} className="w-full h-7 px-1.5 rounded border border-[var(--accent-primary)]/50 bg-[var(--accent-primary)]/10 font-mono-tech text-[10px] font-bold text-[var(--accent-kicker)] cursor-pointer truncate"><option value="WORK_SPLIT">Xem: Theo Job</option><option value="WORK_GANTT">Xem: Gantt</option><option value="LAYERS_3">Xem: 3 Lớp AI</option><option value="FEED">Xem: Log 14 cột</option></select>
+            <select aria-label="Chọn góc nhìn" data-compact-touch="true" value={tabMode} onChange={(e) => setTabMode(e.target.value as 'WORK_SPLIT' | 'WORK_GANTT' | 'LAYERS_3' | 'FEED')} className="w-full h-7 px-1.5 rounded border border-[var(--accent-primary)]/50 bg-[var(--accent-primary)]/10 font-mono-tech text-[10px] font-bold text-[var(--accent-kicker)] cursor-pointer truncate"><option value="WORK_SPLIT">Xem: Theo Tác vụ</option><option value="WORK_GANTT">Xem: Tiến độ (Gantt)</option><option value="LAYERS_3">Xem: 3 Tầng AI</option><option value="FEED">Xem: Nhật ký Chi tiết</option></select>
             <select aria-label="Lọc theo AI" data-compact-touch="true" value={platFilter} onChange={(e) => setPlatFilter(e.target.value)} className={`w-full h-7 px-1.5 rounded border font-mono-tech text-[10px] font-bold cursor-pointer truncate ${platFilter !== 'ALL' ? 'border-[var(--accent-primary)]/60 bg-[var(--accent-primary)]/12 text-[var(--accent-kicker)]' : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)]'}`}>{PLATFORMS.map((p) => { const cnt = stats.platCounts[p.key] || 0; return (<option key={p.key} value={p.key}>{p.key === 'ALL' ? `AI: Tất cả (${cnt})` : `${p.label} (${cnt})`}</option>); })}</select>
             <select aria-label="Lọc theo trạng thái" data-compact-touch="true" value={onlyAnomalies ? 'ANOMALIES' : statusFilter} onChange={(e) => { const v = e.target.value; if (v === 'ANOMALIES') { setStatusFilter('ALL'); setOnlyAnomalies(true); } else { setOnlyAnomalies(false); setStatusFilter(v as 'ALL' | 'RUNNING' | 'ERROR' | 'BLOCKED'); } }} className={`w-full h-7 px-1.5 rounded border font-mono-tech text-[10px] font-bold cursor-pointer truncate ${onlyAnomalies || statusFilter !== 'ALL' ? 'border-red-500/50 bg-red-500/12 text-red-300' : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)]'}`}><option value="ALL">TT: Tất cả ({stats.ok})</option><option value="RUNNING">TT: Chạy ({stats.run})</option><option value="ERROR">TT: Lỗi ({stats.errOnly})</option><option value="BLOCKED">TT: Chặn ({stats.blkOnly})</option><option value="ANOMALIES">TT: Cảnh báo (!{stats.anomTotal})</option></select>
           </div>
@@ -725,11 +797,11 @@ export const M14NativeLiveTrace: React.FC = () => {
             {([['ALL','Tất cả',stats.ok],['RUNNING','Chạy',stats.run],['ERROR','Lỗi',stats.errOnly],['BLOCKED','Chặn',stats.blkOnly]] as const).map(([stKey, lbl, cnt]) => { const active = statusFilter === stKey && !onlyAnomalies; return (<button key={stKey} type="button" data-compact-touch="true" onClick={() => { setOnlyAnomalies(false); setStatusFilter(stKey); }} className={`h-6 px-1.5 rounded font-mono-tech text-[10px] font-bold cursor-pointer whitespace-nowrap text-center ${active ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]' : stKey === 'ALL' ? 'border border-emerald-500/35 bg-emerald-500/10 text-emerald-400' : cnt > 0 ? (stKey === 'RUNNING' ? 'border border-amber-500/40 bg-amber-500/10 text-amber-400' : 'border border-red-500/40 bg-red-500/10 text-red-400') : 'border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-muted)]'}`}>{lbl} {cnt}</button>); })}
             <button type="button" data-compact-touch="true" onClick={() => setOnlyAnomalies((v) => !v)} className={`h-6 px-1.5 rounded font-mono-tech text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${onlyAnomalies ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]' : stats.anomTotal > 0 ? 'border border-red-500/45 bg-red-500/10 text-red-400' : 'border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-muted)]'}`} title="Chỉ hiện các dòng có cảnh báo bất thường"><AlertTriangle className="w-3 h-3 shrink-0" /><span>!{stats.anomTotal}</span></button>
           </div>
-          {workFilter !== 'ALL' && (<button type="button" data-compact-touch="true" onClick={() => setWorkFilter('ALL')} className="h-6 px-2 rounded bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-mono-tech text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer self-start sm:self-auto"><span>JOB: {shortId(workFilter, 12)}</span><X className="w-3 h-3" /></button>)}
-          {chatFilter !== 'ALL' && (<button type="button" data-compact-touch="true" onClick={() => setChatFilter('ALL')} className="h-6 px-2 rounded bg-sky-500/20 border border-sky-500/50 text-sky-400 font-mono-tech text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer self-start sm:self-auto"><span>CHAT: {shortId(chatFilter, 14)}</span><X className="w-3 h-3" /></button>)}
+          {workFilter !== 'ALL' && (<button type="button" data-compact-touch="true" onClick={() => setWorkFilter('ALL')} className="h-6 px-2 rounded bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-mono-tech text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer self-start sm:self-auto"><span>TÁC VỤ: {shortId(workFilter, 12)}</span><X className="w-3 h-3" /></button>)}
+          {chatFilter !== 'ALL' && (<button type="button" data-compact-touch="true" onClick={() => setChatFilter('ALL')} className="h-6 px-2 rounded bg-sky-500/20 border border-sky-500/50 text-sky-400 font-mono-tech text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer self-start sm:self-auto"><span>PHIÊN: {shortId(chatFilter, 14)}</span><X className="w-3 h-3" /></button>)}
           <div className="inline-flex items-center gap-1 sm:ml-auto">
-            {tabMode === 'FEED' && ([['z1','1.AI'],['z2','2.RON'],['z3','3.Vận hành']] as const).map(([zk, lbl]) => (<button key={zk} type="button" data-compact-touch="true" onClick={() => setZones((prev) => ({ ...prev, [zk]: !prev[zk] }))} className={`h-6 px-1.5 rounded border text-[10px] font-bold cursor-pointer ${zones[zk] ? 'border-sky-500/45 bg-sky-500/15 text-sky-400' : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-muted)]'}`}>{lbl}</button>))}
-            <button type="button" data-compact-touch="true" onClick={() => setFiltersOpen((v) => !v)} className={`hidden lg:inline-flex h-6 px-2 rounded border font-mono-tech text-[10px] font-bold items-center gap-1 cursor-pointer ${filtersOpen || envFilter !== 'ALL' || actFilter !== 'ALL' || sinceDays > 0 ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/15 text-[var(--accent-kicker)]' : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`} title="Mở bộ lọc nâng cao (ENV, ACT, Thời gian, 10-AI)"><SlidersHorizontal className="w-3 h-3" /><span>Bộ lọc</span>{(envFilter !== 'ALL' ? 1 : 0) + (actFilter !== 'ALL' ? 1 : 0) + (sinceDays > 0 ? 1 : 0) > 0 && (<span className="px-1 rounded bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[9px]">{(envFilter !== 'ALL' ? 1 : 0) + (actFilter !== 'ALL' ? 1 : 0) + (sinceDays > 0 ? 1 : 0)}</span>)}</button>
+            {tabMode === 'FEED' && ([['z1','1.AI'],['z2','2.Định danh'],['z3','3.Thực thi']] as const).map(([zk, lbl]) => (<button key={zk} type="button" data-compact-touch="true" onClick={() => setZones((prev) => ({ ...prev, [zk]: !prev[zk] }))} className={`h-6 px-1.5 rounded border text-[10px] font-bold cursor-pointer ${zones[zk] ? 'border-sky-500/45 bg-sky-500/15 text-sky-400' : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-muted)]'}`}>{lbl}</button>))}
+            <button type="button" data-compact-touch="true" onClick={() => setFiltersOpen((v) => !v)} className={`hidden lg:inline-flex h-6 px-2 rounded border font-mono-tech text-[10px] font-bold items-center gap-1 cursor-pointer ${filtersOpen || envFilter !== 'ALL' || actFilter !== 'ALL' || sinceDays > 0 ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/15 text-[var(--accent-kicker)]' : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`} title="Mở bộ lọc nâng cao (Môi trường, Hành động, Thời gian)"><SlidersHorizontal className="w-3 h-3" /><span>Bộ lọc</span>{(envFilter !== 'ALL' ? 1 : 0) + (actFilter !== 'ALL' ? 1 : 0) + (sinceDays > 0 ? 1 : 0) > 0 && (<span className="px-1 rounded bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[9px]">{(envFilter !== 'ALL' ? 1 : 0) + (actFilter !== 'ALL' ? 1 : 0) + (sinceDays > 0 ? 1 : 0)}</span>)}</button>
           </div>
         </div>
 
@@ -737,10 +809,10 @@ export const M14NativeLiveTrace: React.FC = () => {
         {filtersOpen && (
           <div className="pt-2 border-t border-[var(--border-hairline)] space-y-2">
             <div className="grid grid-cols-3 lg:hidden gap-1.5">
-              <button type="button" data-compact-touch="true" onClick={() => void handleToggleGate()} className={`h-6 px-2 rounded border font-mono-tech text-[10px] font-bold cursor-pointer ${gateMode === 'ARMED' ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/20 text-[var(--accent-kicker)]' : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'}`}>GATE: {gateMode}</button>
+              <button type="button" data-compact-touch="true" onClick={() => void handleToggleGate()} className={`h-6 px-2 rounded border font-mono-tech text-[10px] font-bold cursor-pointer ${gateMode === 'ARMED' ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/20 text-[var(--accent-kicker)]' : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'}`}>CỔNG DUYỆT: {gateMode === 'ARMED' ? 'BẬT' : 'TẮT'}</button>
               <button type="button" data-compact-touch="true" onClick={() => void handleToggleLessons()} className={`h-6 px-2 rounded border font-mono-tech text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer ${lessonsOpen ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/15 text-[var(--accent-kicker)]' : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'}`}><BookOpen className="w-3 h-3" /><span>Bài học</span></button>
               <span className="h-6 px-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tech text-[10px] text-[var(--text-secondary)] inline-flex items-center gap-1"><Lock className="w-3 h-3" /><span>Khóa: {locksCount}</span></span>
-              <button type="button" data-compact-touch="true" onClick={() => { const next = !paused; setPaused(next); setSseState(next ? 'PAUSED' : 'LIVE'); }} className="h-6 px-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer">{paused ? <Play className="w-3 h-3 text-emerald-400" /> : <Pause className="w-3 h-3 text-amber-400" />}<span>{paused ? 'Tiếp tục' : 'Tạm dừng'}</span></button>
+              <button type="button" data-compact-touch="true" onClick={() => { const next = !paused; setPaused(next); setSseState(isSimulated ? 'SIMULATED' : next ? 'PAUSED' : 'LIVE'); }} className="h-6 px-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer">{paused ? <Play className="w-3 h-3 text-emerald-400" /> : <Pause className="w-3 h-3 text-amber-400" />}<span>{paused ? 'Tiếp tục' : 'Tạm dừng'}</span></button>
               <button type="button" data-compact-touch="true" onClick={handleExportCsv} className="h-6 px-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"><Download className="w-3 h-3" /><span>Xuất CSV</span></button>
               <a href="/traces/ui" target="_blank" rel="noopener noreferrer" className="h-6 px-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[10px] font-semibold inline-flex items-center gap-1"><ExternalLink className="w-3 h-3" /><span>Bản gốc</span></a>
             </div>
@@ -758,7 +830,9 @@ export const M14NativeLiveTrace: React.FC = () => {
         )}
       </div>
 
-      {/* NOTICE / APPROVALS / LESSONS */}
+      {/* SIMULATION BANNER / NOTICE / APPROVALS / LESSONS */}
+      {isSimulated && <SimulationModeBanner compact scopeLabel="Nhật ký Truy vết Thực thi (Live Trace)" />}
+
       {notice && (
         <div
           role="status"
@@ -820,7 +894,7 @@ export const M14NativeLiveTrace: React.FC = () => {
       {lessonsOpen && (
         <div className="shrink-0 max-h-[180px] overflow-y-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2.5 space-y-1.5 text-[11px]">
           <div className="font-bold text-[var(--text-primary)]">
-            Bài học GDPL / Distilled Lessons ({lessons.length})
+            Bài học Rút ra từ Thực thi (Operational Lessons · {lessons.length})
           </div>
           {lessons.length === 0 ? (
             <div className="text-[var(--text-muted)]">Chưa có ứng viên bài học mới.</div>
@@ -915,17 +989,17 @@ export const M14NativeLiveTrace: React.FC = () => {
               <tr className="font-mono-tech text-[9.5px] font-bold uppercase tracking-wider border-b border-[var(--border-hairline)]">
                 {zones.z1 && (
                   <th colSpan={4} className="py-1 px-2.5 bg-sky-500/15 text-sky-400 border-r border-[var(--border-hairline)]">
-                    1. Thông tin Nhà AI
+                    1. Nền tảng &amp; Phiên AI
                   </th>
                 )}
                 {zones.z2 && (
                   <th colSpan={3} className="py-1 px-2 bg-amber-500/15 text-amber-400 border-r border-[var(--border-hairline)]">
-                    2. Nhà RON-SHO
+                    2. Định danh &amp; Quyền hạn
                   </th>
                 )}
                 {zones.z3 && (
                   <th colSpan={7} className="py-1 px-2 bg-emerald-500/15 text-emerald-400">
-                    3. Thông tin Vận hành
+                    3. Chi tiết Thực thi
                   </th>
                 )}
               </tr>

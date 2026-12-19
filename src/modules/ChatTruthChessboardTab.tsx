@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, CheckCircle2, Filter, GitBranch, Grid3X3, Lightbulb, RefreshCw, Scale, X, Zap } from 'lucide-react';
 import { useControlCenter } from '../state/ControlCenterContext';
+import { SimulationModeBanner } from '../components/common/SimulationModeBanner';
+import { createSimulatedKnowledgeBoard } from '../data/sandboxSimulationData';
 import { fmtNum } from './chatTruthHelpers';
 import { ChatTruthTopologyMap, TopoEdge } from './ChatTruthTopologyMap';
 
@@ -44,9 +46,9 @@ const BUCKET_META: Array<[string, string, string]> = [
 ];
 
 const STMT_BADGE: Record<string, { cls: string; label: string }> = {
-  CONTRADICTION: { cls: 'border-rose-500/55 bg-rose-500/20 text-rose-200', label: 'CẢNH BÁO ĐÁ NHAU' },
-  ACTIVE_RULE: { cls: 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200', label: 'CÒN HIỆU LỰC' },
-  SUPERSEDED: { cls: 'border-slate-600 bg-slate-800 text-[var(--text-secondary)]', label: 'ĐÃ BỊ GHI ĐÈ' },
+  CONTRADICTION: { cls: 'border-rose-500/55 bg-rose-500/20 text-rose-200', label: 'MÂU THUẪN' },
+  ACTIVE_RULE: { cls: 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200', label: 'ĐANG HIỆU LỰC' },
+  SUPERSEDED: { cls: 'border-slate-600 bg-slate-800 text-[var(--text-secondary)]', label: 'ĐÃ THAY THẾ' },
 };
 
 const TOOL_NOISE = new Set(['google gemini','chatgpt','antigravity','kilo cli','goose cli','gemini cli','codex cli','codex','claude code','claude','opencode cli','microsoft excel','excel','google drive','dropbox','dropbox plugin','dall-e','obsidian','notion','github','vs code','tailscale','docker','ollama','remote desktop commander']);
@@ -61,8 +63,43 @@ export const ChatTruthChessboardTab: React.FC<{ searchQuery: string }> = ({ sear
   const [selectedSq, setSelectedSq] = useState<CoreSquare | null>(null);
   const [loading, setLoading] = useState(false);
   const [rebuilding, setRebuilding] = useState(false);
+  const [isSimulated, setIsSimulated] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [data, setData] = useState<ChessPayload | null>(null);
+
+  const buildSimulatedPayload = useCallback((): ChessPayload => {
+    const base = createSimulatedKnowledgeBoard();
+    const q = searchQuery.trim().toLowerCase();
+    const matchText = (...parts: Array<string | undefined>) =>
+      !q || parts.some((p) => (p || '').toLowerCase().includes(q));
+
+    const filteredCores = base.cores.filter((c) =>
+      matchText(c.square_id, c.title, c.latest_build, c.latest_decision, c.latest_issue)
+    );
+    const filteredIdeas = base.ideas.filter((i) =>
+      matchText(i.display_name, i.domain, i.summary, i.canonical_key)
+    );
+    const filteredStatements = base.statements.filter((s) => {
+      if (stmtFilter !== 'all' && s.statement_status !== stmtFilter) return false;
+      return matchText(s.entity_name, s.domain, s.summary, s.session_title);
+    });
+
+    return {
+      ...base,
+      cores: filteredCores,
+      ideas: filteredIdeas,
+      statements: filteredStatements,
+    };
+  }, [searchQuery, stmtFilter]);
+
+  const applyPayload = useCallback((json: ChessPayload, simulated: boolean) => {
+    setData(json);
+    setIsSimulated(simulated);
+    const cLen = (json.cores || []).length;
+    const iSum = (json.idea_counts?.SHIPPED || 0) + (json.idea_counts?.ACTIVE_BLOCKED || 0) + (json.idea_counts?.RETIRED || 0) + (json.idea_counts?.DORMANT || 0);
+    const sSum = (json.statement_counts?.ACTIVE_RULE || 0) + (json.statement_counts?.SUPERSEDED || 0) + (json.statement_counts?.CONTRADICTION || 0);
+    setSavedCounts((prev) => ({ cores: cLen > 0 ? cLen : prev.cores, ideas: iSum > 0 ? iSum : prev.ideas, statements: sSum > 0 ? sSum : prev.statements }));
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -70,19 +107,21 @@ export const ChatTruthChessboardTab: React.FC<{ searchQuery: string }> = ({ sear
     try {
       const qs = new URLSearchParams({ board, q: searchQuery, filter: board === 'statements' ? stmtFilter : 'all' });
       const res = await fetch(`/api/chat-truth/chessboard?${qs.toString()}`);
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        applyPayload(buildSimulatedPayload(), true);
+        return;
+      }
       const json = (await res.json()) as ChessPayload;
-      if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
-      setData(json);
-      const cLen = (json.cores || []).length;
-      const iSum = (json.idea_counts?.SHIPPED || 0) + (json.idea_counts?.ACTIVE_BLOCKED || 0) + (json.idea_counts?.RETIRED || 0) + (json.idea_counts?.DORMANT || 0);
-      const sSum = (json.statement_counts?.ACTIVE_RULE || 0) + (json.statement_counts?.SUPERSEDED || 0) + (json.statement_counts?.CONTRADICTION || 0);
-      setSavedCounts((prev) => ({ cores: cLen > 0 ? cLen : prev.cores, ideas: iSum > 0 ? iSum : prev.ideas, statements: sSum > 0 ? sSum : prev.statements }));
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      if (!json.ok) throw new Error(json.error || `HTTP ${res.status}`);
+      applyPayload(json, false);
+    } catch {
+      applyPayload(buildSimulatedPayload(), true);
+      setErr(null);
     } finally {
       setLoading(false);
     }
-  }, [board, searchQuery, stmtFilter]);
+  }, [board, searchQuery, stmtFilter, applyPayload, buildSimulatedPayload]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -90,12 +129,22 @@ export const ChatTruthChessboardTab: React.FC<{ searchQuery: string }> = ({ sear
     setRebuilding(true);
     setErr(null);
     try {
+      if (isSimulated) {
+        await new Promise((resolve) => window.setTimeout(resolve, 160));
+        applyPayload(buildSimulatedPayload(), true);
+        return;
+      }
       const res = await fetch('/api/chat-truth/chessboard/rebuild', { method: 'POST' });
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        applyPayload(buildSimulatedPayload(), true);
+        return;
+      }
       const json = (await res.json()) as { ok?: boolean; error?: string };
-      if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
+      if (!json.ok) throw new Error(json.error || `HTTP ${res.status}`);
       await load();
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+    } catch {
+      applyPayload(buildSimulatedPayload(), true);
     } finally {
       setRebuilding(false);
     }
@@ -154,12 +203,13 @@ export const ChatTruthChessboardTab: React.FC<{ searchQuery: string }> = ({ sear
 
   return (
     <div className="space-y-4">
+      {isSimulated && <SimulationModeBanner scopeLabel="Bản đồ Chủ đề & Mô-đun (Phân tích Tri thức)" />}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
         <div className="flex flex-wrap gap-1.5">
           {([
-            ['cores', `Bàn cờ 10 Core & Trụ cột (${cores.length || savedCounts.cores})`, Grid3X3],
-            ['ideas', `Kho Ý tưởng 4 cột (${fmtNum(((ic.SHIPPED || 0) + (ic.ACTIVE_BLOCKED || 0) + (ic.RETIRED || 0) + (ic.DORMANT || 0)) || savedCounts.ideas)})`, Lightbulb],
-            ['statements', `Sổ Phát ngôn & Mâu thuẫn (${fmtNum(((sc.ACTIVE_RULE || 0) + (sc.SUPERSEDED || 0) + (sc.CONTRADICTION || 0)) || savedCounts.statements)})`, Scale],
+            ['cores', `Bản đồ Mô-đun & Trụ cột (${cores.length || savedCounts.cores})`, Grid3X3],
+            ['ideas', `Kho Ý tưởng 4 Trạng thái (${fmtNum(((ic.SHIPPED || 0) + (ic.ACTIVE_BLOCKED || 0) + (ic.RETIRED || 0) + (ic.DORMANT || 0)) || savedCounts.ideas)})`, Lightbulb],
+            ['statements', `Sổ Quy tắc & Mâu thuẫn (${fmtNum(((sc.ACTIVE_RULE || 0) + (sc.SUPERSEDED || 0) + (sc.CONTRADICTION || 0)) || savedCounts.statements)})`, Scale],
           ] as const).map(([id, label, Icon]) => (
             <button
               key={id}
@@ -175,8 +225,8 @@ export const ChatTruthChessboardTab: React.FC<{ searchQuery: string }> = ({ sear
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <button type="button" onClick={jumpCodeTopo} className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] hover:border-[var(--accent-primary)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer" title="Đã chuyển sang SYS-07 Kiến trúc Hệ thống"><GitBranch className="h-3.5 w-3.5 text-sky-400" /><span>Mạch Code → SYS-07</span><ArrowUpRight className="h-3 w-3" /></button>
-          <button type="button" onClick={jumpCircuitProbe} className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] hover:border-[var(--accent-primary)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer" title="Đã chuyển sang SYS-05 Giám sát Hệ thống"><Zap className="h-3.5 w-3.5 text-emerald-400" /><span>Bơm xung → SYS-05</span><ArrowUpRight className="h-3 w-3" /></button>
+          <button type="button" onClick={jumpCodeTopo} className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] hover:border-[var(--accent-primary)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer" title="Mở trong SYS-07 Kiến trúc Hệ thống"><GitBranch className="h-3.5 w-3.5 text-sky-400" /><span>Phụ thuộc Mã nguồn → SYS-07</span><ArrowUpRight className="h-3 w-3" /></button>
+          <button type="button" onClick={jumpCircuitProbe} className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] hover:border-[var(--accent-primary)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer" title="Mở trong SYS-05 Giám sát Sức khỏe"><Zap className="h-3.5 w-3.5 text-emerald-400" /><span>Kiểm thử Chủ động → SYS-05</span><ArrowUpRight className="h-3 w-3" /></button>
         <button
           type="button"
           onClick={() => void handleRebuild()}
@@ -184,7 +234,7 @@ export const ChatTruthChessboardTab: React.FC<{ searchQuery: string }> = ({ sear
           className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-3 py-1.5 text-xs font-semibold text-emerald-200 disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${rebuilding || loading ? 'animate-spin' : ''}`} />
-          {rebuilding ? 'Đang xếp lại bàn cờ...' : 'Cập nhật Bàn cờ'}
+          {rebuilding ? 'Đang cập nhật...' : 'Cập nhật Bản đồ'}
         </button>
         </div>
       </div>
@@ -195,19 +245,19 @@ export const ChatTruthChessboardTab: React.FC<{ searchQuery: string }> = ({ sear
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-slate-900 p-0.5 text-xs">
-              <button type="button" onClick={() => setCoreView('map')} className={`rounded-md px-3 py-1 font-semibold transition ${coreView === 'map' ? 'bg-violet-500/25 text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}`}>Bản đồ Mạch Domino (SVG)</button>
-              <button type="button" onClick={() => setCoreView('grid')} className={`rounded-md px-3 py-1 font-semibold transition ${coreView === 'grid' ? 'bg-violet-500/25 text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}`}>Lưới thẻ (16 ô)</button>
+              <button type="button" onClick={() => setCoreView('map')} className={`rounded-md px-3 py-1 font-semibold transition ${coreView === 'map' ? 'bg-violet-500/25 text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}`}>Đồ thị Liên kết (SVG)</button>
+              <button type="button" onClick={() => setCoreView('grid')} className={`rounded-md px-3 py-1 font-semibold transition ${coreView === 'grid' ? 'bg-violet-500/25 text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}`}>Lưới thẻ Chi tiết</button>
             </div>
-            <span className="font-mono text-[11px] text-[var(--text-muted)]">{cores.length} nút · {edges.length} mạch nối thực</span>
+            <span className="font-mono text-[11px] text-[var(--text-muted)]">{cores.length} mô-đun · {edges.length} liên kết</span>
           </div>
           {coreView === 'map' ? (
             <ChatTruthTopologyMap cores={cores} edges={edges} ideas={ideas} statements={statements} onJumpBoard={(b) => setBoard(b)} />
           ) : (<><div>
-            <div className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">10 Core Blocks (B01 – B10) · Bấm vào từng ô để xem dòng tiến hóa</div>
+            <div className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Các Mô-đun Lõi (B01 – B10) · Bấm vào từng thẻ để xem lịch sử biến động</div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">{coreBlocks.map(renderSquare)}</div>
           </div>
           <div>
-            <div className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">6 Trụ cột Hệ thống &amp; Mục tiêu chính</div>
+            <div className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Các Trụ cột Hệ thống &amp; Mục tiêu chính</div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">{pillars.map(renderSquare)}</div>
           </div>
 
@@ -298,9 +348,9 @@ export const ChatTruthChessboardTab: React.FC<{ searchQuery: string }> = ({ sear
           <div className="flex flex-wrap gap-1.5">
             {([
               ['all', `Tất cả (${fmtNum((sc.ACTIVE_RULE || 0) + (sc.SUPERSEDED || 0) + (sc.CONTRADICTION || 0))})`],
-              ['CONTRADICTION', `Cảnh báo đá nhau (${fmtNum(sc.CONTRADICTION || 0)})`],
+              ['CONTRADICTION', `Phát hiện mâu thuẫn (${fmtNum(sc.CONTRADICTION || 0)})`],
               ['ACTIVE_RULE', `Đang có hiệu lực (${fmtNum(sc.ACTIVE_RULE || 0)})`],
-              ['SUPERSEDED', `Đã bị ghi đè (${fmtNum(sc.SUPERSEDED || 0)})`],
+              ['SUPERSEDED', `Đã thay thế (${fmtNum(sc.SUPERSEDED || 0)})`],
             ] as const).map(([f, lbl]) => (
               <button
                 key={f}

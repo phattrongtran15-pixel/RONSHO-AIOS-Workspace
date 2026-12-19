@@ -16,6 +16,7 @@ import {
   type McpFleetRadarResponse,
 } from '../../adapters/bridgeOpsClient';
 import { useControlCenter } from '../../state/ControlCenterContext';
+import { createSimulatedMcpFleet } from '../../data/sandboxSimulationData';
 
 function pressureMeta(level?: string): { label: string; toneClass: string; borderClass: string } {
   const up = String(level || 'LOW').toUpperCase();
@@ -59,11 +60,10 @@ export const RadarMcpFleetCard: React.FC = () => {
   const [fleet, setFleet] = useState<McpFleetRadarResponse | null>(null);
   const [syncInfo, setSyncInfo] = useState<BridgeSyncStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [isSimulated, setIsSimulated] = useState(false);
 
   const loadFleet = useCallback(async () => {
     setLoading(true);
-    setError(null);
     try {
       const [fl, sy] = await Promise.all([
         fetchMcpFleetRadar(),
@@ -71,8 +71,12 @@ export const RadarMcpFleetCard: React.FC = () => {
       ]);
       setFleet(fl);
       setSyncInfo(sy);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Chưa kết nối được cổng /a2a/bridge/fleet_radar');
+      setIsSimulated(false);
+    } catch {
+      const sim = createSimulatedMcpFleet();
+      setFleet(sim.fleet);
+      setSyncInfo(sim.sync);
+      setIsSimulated(true);
     } finally {
       setLoading(false);
     }
@@ -100,14 +104,20 @@ export const RadarMcpFleetCard: React.FC = () => {
           <div className="flex items-center gap-2 flex-wrap">
             <Radio className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
             <span className="text-[12px] font-bold text-[var(--text-primary)]">
-              Radar Cầu nối MCP Đa phiên (B02 · B06)
+              Cổng Kết nối MCP Đa phiên (MCP Gateway)
             </span>
-            <span className="px-1.5 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/35 font-mono-tech text-[9.5px] font-bold text-emerald-400">
-              {fleet?.schema || 'RON_MCP_FLEET_RADAR_V1'}
+            <span
+              className={`px-1.5 py-0.5 rounded border font-mono-tech text-[9.5px] font-bold ${
+                isSimulated
+                  ? 'bg-amber-500/12 border-amber-500/35 text-amber-300'
+                  : 'bg-emerald-500/12 border-emerald-500/35 text-emerald-400'
+              }`}
+            >
+              {isSimulated ? 'MÔ PHỎNG' : fleet?.schema || 'MCP_GATEWAY_V1'}
             </span>
           </div>
           <div className="mt-0.5 text-[11px] text-[var(--text-muted)] truncate">
-            Nguồn: <span className="font-mono-tech">/a2a/bridge/fleet_radar</span> · Cập nhật:{' '}
+            {isSimulated ? 'Nguồn: Dữ liệu mô phỏng Cloud Preview' : 'Nguồn: /a2a/bridge/fleet_radar'} · Cập nhật:{' '}
             {fmtTimeShort(fleet?.generated_at_utc)}
           </div>
         </div>
@@ -126,7 +136,7 @@ export const RadarMcpFleetCard: React.FC = () => {
             }}
             className="h-7 px-2.5 rounded-md border border-[var(--accent-primary)]/45 bg-[var(--accent-primary)]/10 text-[var(--accent-kicker)] hover:bg-[var(--accent-primary)]/20 text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
           >
-            <span>Hồ sơ SYS-07</span>
+            <span>Kiến trúc MCP</span>
             <ArrowUpRight className="w-3 h-3" />
           </button>
           <button
@@ -137,18 +147,12 @@ export const RadarMcpFleetCard: React.FC = () => {
             className="h-7 px-2.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
-            <span>Quét lại</span>
+            <span>Làm mới</span>
           </button>
         </div>
       </div>
 
       <div className="p-3 space-y-3">
-        {error && (
-          <div className="rounded-lg border border-amber-500/45 bg-amber-500/10 px-3 py-2 text-[11.5px] text-amber-300">
-            <strong>Trạng thái kết nối:</strong> {error}.
-          </div>
-        )}
-
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
           <div className={`rounded-lg border px-2.5 py-2 ${pMeta.borderClass}`}>
             <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
@@ -165,7 +169,7 @@ export const RadarMcpFleetCard: React.FC = () => {
 
           <div className="rounded-lg border border-sky-500/45 bg-sky-500/8 px-2.5 py-2">
             <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-              Phiên MCP sống:
+              Phiên MCP Hoạt động:
             </div>
             <div className="mt-0.5 text-[13.5px] font-bold font-mono-tech text-sky-400 tabular-nums">
               {fleet?.active_sessions_count ?? 0} phiên
@@ -183,7 +187,7 @@ export const RadarMcpFleetCard: React.FC = () => {
             }`}
           >
             <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-              Khiên Reload 409:
+              Bảo vệ Khởi động lại (HTTP 409):
             </div>
             <div
               className={`mt-0.5 text-[12px] font-bold font-mono-tech inline-flex items-center gap-1 ${
@@ -194,7 +198,7 @@ export const RadarMcpFleetCard: React.FC = () => {
               <span>{safeReload ? 'AN TOÀN RELOAD' : `ĐANG CHẶN (${blocking.length})`}</span>
             </div>
             <div className="mt-0.5 text-[10px] text-[var(--text-secondary)] truncate">
-              {safeReload ? 'Không có phiên đang ghi đè' : 'Chặn khởi động lại tránh rớt AI'}
+              {safeReload ? 'Không có phiên đang ghi đè' : 'Tạm hoãn reload tránh gián đoạn AI'}
             </div>
           </div>
 
@@ -309,7 +313,7 @@ export const RadarMcpFleetCard: React.FC = () => {
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold text-[var(--text-primary)] inline-flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-violet-400" />
-                <span>Bể Worktree B06 ({worktrees.length} khe):</span>
+                <span>Vùng làm việc Git Độc lập ({worktrees.length} khe):</span>
               </span>
               <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">
                 SQLite WAL · Khóa Git tuần tự

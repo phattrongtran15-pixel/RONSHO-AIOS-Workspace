@@ -88,7 +88,7 @@ export const M21SystemArsenal: React.FC = () => {
       <header className="p-4 bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-mono-tech text-[10.5px] font-bold px-1.5 py-0.5 border border-[var(--accent-primary)] text-[var(--accent-kicker)]">SC-03B · SYS-09</span>
+            <span className="font-mono-tech text-[10.5px] font-bold px-1.5 py-0.5 border border-[var(--accent-primary)] text-[var(--accent-kicker)]">AI-05 · WORKSPACE AI</span>
             <span data-testid="arsenal-source-badge" className={`font-mono-tech text-[10.5px] font-bold px-2 py-0.5 border ${badgeStyle}`}>
               {snap.sourceState}
               {snap.sourceState === 'STALE' && snap.lastGoodReadUtc ? ` · Mốc tốt cuối: ${snap.lastGoodReadUtc}` : ''}
@@ -97,9 +97,9 @@ export const M21SystemArsenal: React.FC = () => {
               <span className="font-mono-tech text-[10.5px] font-bold px-2 py-0.5 border border-[var(--status-danger)] text-[var(--status-danger)]">KILL-SWITCH 423 LOCKED</span>
             )}
           </div>
-          <h1 className="font-display text-[20px] sm:text-[22px] font-bold text-[var(--text-primary)]">System Arsenal &amp; Read-Only Tool Playground</h1>
+          <h1 className="font-display text-[20px] sm:text-[22px] font-bold text-[var(--text-primary)]">Kho Công cụ &amp; Kỹ năng AI (Tool Playground)</h1>
           <p className="text-[12.5px] text-[var(--text-secondary)]">
-            Kho công cụ AI, kỹ năng SSOT và Vault SQLite qua proxy /api/v1/workspace/capabilities (tự khóa nút chạy thử khi nguồn STALE hoặc QUERY_ERROR).
+            Danh mục công cụ MCP, kỹ năng chuẩn hóa và cơ sở dữ liệu Vault SQLite (tự động khóa nút chạy thử khi nguồn dữ liệu chưa đồng bộ trực tiếp).
           </p>
         </div>
         <button
