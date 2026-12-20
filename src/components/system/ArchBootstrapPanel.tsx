@@ -67,7 +67,7 @@ export const ArchBootstrapPanel: React.FC = () => {
               onChange={(e) => setActorId(e.target.value)}
               className="h-7 px-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px] font-mono-tech text-[var(--text-primary)]"
             >
-              {['GEMINI_WEB', 'ANTIGRAVITY_EXEC', 'CHATGPT_WEB', 'CLAUDE_EXEC', 'CODEX_EXEC', 'KILO_EXEC'].map((a) => (
+              {['GEMINI_WEB', 'KILO_EXEC', 'ANTIGRAVITY_EXEC', 'CHATGPT_WEB', 'CODEX_EXEC', 'GOOSE_EXEC'].map((a) => (
                 <option key={a} value={a}>{a}</option>
               ))}
             </select>

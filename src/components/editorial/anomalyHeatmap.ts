@@ -141,7 +141,7 @@ function resolveCellCause(
   // Morning shift ramp-up (08:00–12:00)
   if (slotIndex === 4 || slotIndex === 5) {
     return {
-      dominantAgent: 'ACTOR-CLAUDE-OPUS',
+      dominantAgent: 'KILO_EXEC',
       topCause: isVi
         ? 'Đột biến truy vấn cổng Skill Gateway :8788 (HTTP 404) khi mở ca'
         : 'Morning shift spike on Skill Gateway :8788 (HTTP 404) health probes',

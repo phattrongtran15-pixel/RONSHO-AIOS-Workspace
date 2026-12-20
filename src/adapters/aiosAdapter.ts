@@ -67,7 +67,7 @@ export const AIOS_DEFAULT_BRIDGE_URL = 'http://127.0.0.1:8001';
 export const AIOS_DEFAULT_HTTPS_BRIDGE_URL = 'https://ronaios.tailf358c7.ts.net';
 export const AIOS_BRIDGE_TIMEOUT_MS = 15000;
 export const AIOS_BRIDGE_TIMEOUT_RETRIES = 1;
-export const AIOS_ADAPTER_CONFIG_STORAGE_KEY = 'ronsho_aios_adapter_config_v2';
+export const AIOS_ADAPTER_CONFIG_STORAGE_KEY = 'ronsho_aios_adapter_config_v4';
 export const AIOS_UNKNOWN_DISPLAY_TOKEN = '—';
 
 /**
@@ -2215,10 +2215,13 @@ export class LiveBridgeAiosAdapter implements AiosDataAdapter {
       if (Array.isArray(live.data)) {
         rawRows = live.data;
         totalCount = live.total_count ?? live.data.length;
-      } else if (typeof live.data === 'object' && 'rows' in live.data && Array.isArray((live.data as { rows?: unknown[] }).rows)) {
-        const obj = live.data as { rows: unknown[]; total?: number; total_in_db?: number };
-        rawRows = obj.rows;
-        totalCount = typeof obj.total_in_db === 'number' ? obj.total_in_db : typeof obj.total === 'number' ? obj.total : obj.rows.length;
+      } else if (typeof live.data === 'object') {
+        const obj = live.data as { rows?: unknown[]; entries?: unknown[]; total?: number; total_in_db?: number };
+        const arr = Array.isArray(obj.entries) ? obj.entries : Array.isArray(obj.rows) ? obj.rows : null;
+        if (arr) {
+          rawRows = arr;
+          totalCount = typeof obj.total_in_db === 'number' ? obj.total_in_db : typeof obj.total === 'number' ? obj.total : arr.length;
+        }
       }
       if (rawRows) {
         return {
@@ -2387,7 +2390,7 @@ export class LiveBridgeAiosAdapter implements AiosDataAdapter {
         description: input.description ?? '',
         repoOrPath: input.repoOrPath ?? '',
         leadAgent: input.leadAgent ?? 'GEMINI_EXEC',
-        verifierAgent: input.verifierAgent ?? 'CODEX_EXEC',
+        verifierAgent: input.verifierAgent ?? 'KILO_EXEC',
         sopTemplate: input.sopTemplate ?? 'OW01',
         priority: input.priority ?? 'P1',
         initialTaskTitle: input.initialTaskTitle ?? '',
@@ -2609,6 +2612,8 @@ export function shouldDefaultToLiveMode(
         : null;
   if (!loc || !loc.hostname) return false;
   const host = loc.hostname.toLowerCase();
+  const isLocalHost =
+    host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
   const isTailscaleHost = host.endsWith('.ts.net');
   let hasExplicitBridgeEnv = false;
   try {
@@ -2617,7 +2622,7 @@ export function shouldDefaultToLiveMode(
   } catch {
     hasExplicitBridgeEnv = false;
   }
-  return isTailscaleHost || hasExplicitBridgeEnv;
+  return isLocalHost || isTailscaleHost || hasExplicitBridgeEnv;
 }
 
 export function getDefaultBridgeConfig(): AiosBridgeConfig {

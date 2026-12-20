@@ -44,7 +44,7 @@ import { ProjectAssetsDossierPanel } from '../components/projects/ProjectAssetsD
 import type { WorkItem } from '../types/controlCenter';
 
 const LEAD_AGENTS = ['GEMINI_EXEC', 'ANTIGRAVITY_EXEC', 'KILO_EXEC', 'OPENCLAW_EXEC'] as const;
-const VERIFIER_AGENTS = ['CODEX_EXEC', 'CLAUDE_VERIFIER', 'HERMES_AUDITOR'] as const;
+const VERIFIER_AGENTS = ['KILO_EXEC', 'CODEX_EXEC', 'HERMES_AUDITOR'] as const;
 const SOP_TEMPLATES = ['OW01', 'OW04', 'OW07', 'OW12', 'OW18', 'OW23'] as const;
 
 const SAMPLE_IMPORT_JSON = JSON.stringify(
@@ -54,7 +54,7 @@ const SAMPLE_IMPORT_JSON = JSON.stringify(
     description: 'Dự án vận hành thực tế tích hợp cổng webhook và kiểm định tự động A2A.',
     repoOrPath: 'C:\\Projects\\crm-sync',
     leadAgent: 'GEMINI_EXEC',
-    verifierAgent: 'CODEX_EXEC',
+    verifierAgent: 'KILO_EXEC',
     sopTemplate: 'OW04',
     priority: 'P1',
     tasks: [

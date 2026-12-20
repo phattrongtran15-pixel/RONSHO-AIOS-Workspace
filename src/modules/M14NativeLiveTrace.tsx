@@ -38,6 +38,10 @@ import {
 } from './TenCoreCanaryPanel';
 import { SimulationModeBanner } from '../components/common/SimulationModeBanner';
 import { createSimulatedLiveTraces } from '../data/sandboxSimulationData';
+import {
+  ACTIVE_TRACE_PLATFORM_FILTERS,
+  normalizeCanonicalTraceRecord,
+} from '../components/system/traceSchemaContract';
 
 interface PendingApproval {
   trace_id: string;
@@ -57,19 +61,7 @@ interface LessonItem {
   status?: string;
 }
 
-const PLATFORMS = [
-  { key: 'ALL', label: 'ALL' },
-  { key: 'ANTIGRAVITY', label: 'AGY' },
-  { key: 'GPT', label: 'GPT' },
-  { key: 'GEMINI', label: 'GEM' },
-  { key: 'CODEX', label: 'CDX' },
-  { key: 'CLAUDE', label: 'CLD' },
-  { key: 'KILO', label: 'KLO' },
-  { key: 'OPENCLAW', label: 'OCL' },
-  { key: 'OPENCODE', label: 'OPC' },
-  { key: 'GOOSE', label: 'GSE' },
-  { key: 'HERMES', label: 'HRM' },
-] as const;
+const PLATFORMS = ACTIVE_TRACE_PLATFORM_FILTERS;
 
 type StatusFilter = 'ALL' | 'RUNNING' | 'ERROR' | 'BLOCKED';
 
@@ -192,7 +184,9 @@ export const M14NativeLiveTrace: React.FC = () => {
   );
 
   const applySimulatedTraces = useCallback(() => {
-    const sim = createSimulatedLiveTraces();
+    const sim = createSimulatedLiveTraces().map(
+      (r) => normalizeCanonicalTraceRecord(r as unknown as Record<string, unknown>) as unknown as TraceRecord
+    );
     setItems(sim);
     setLoadedOffset(sim.length);
     setTotalInDb(sim.length);
@@ -222,7 +216,9 @@ export const M14NativeLiveTrace: React.FC = () => {
         total_in_db?: number;
         has_more?: boolean;
       };
-      const list = j.entries ?? [];
+      const list = (j.entries ?? []).map(
+        (r) => normalizeCanonicalTraceRecord(r as unknown as Record<string, unknown>) as unknown as TraceRecord
+      );
       setItems(list);
       setLoadedOffset(list.length);
       setTotalInDb(Number(j.total_in_db ?? list.length));
@@ -258,7 +254,9 @@ export const M14NativeLiveTrace: React.FC = () => {
           total_in_db?: number;
           has_more?: boolean;
         };
-        const incoming = j.entries ?? [];
+        const incoming = (j.entries ?? []).map(
+          (r) => normalizeCanonicalTraceRecord(r as unknown as Record<string, unknown>) as unknown as TraceRecord
+        );
         setItems((prev) => {
           const seen = new Set(prev.map((x) => x.trace_id));
           const merged = [...prev];
@@ -333,16 +331,21 @@ export const M14NativeLiveTrace: React.FC = () => {
             return;
           }
           if (pausedRef.current || !data.trace_id) return;
+          const normSse = normalizeCanonicalTraceRecord(
+            data as unknown as Record<string, unknown>
+          ) as unknown as TraceRecord;
           setItems((prev) => {
-            const idx = prev.findIndex((x) => x.trace_id === data.trace_id);
+            const idx = prev.findIndex((x) => x.trace_id === normSse.trace_id);
             if (idx >= 0) {
               const copy = [...prev];
-              copy[idx] = { ...copy[idx], ...data };
+              copy[idx] = normalizeCanonicalTraceRecord(
+                { ...copy[idx], ...normSse } as unknown as Record<string, unknown>
+              ) as unknown as TraceRecord;
               return copy;
             }
             setTotalInDb((c) => Math.max(c + 1, prev.length + 1));
             setLoadedOffset((o) => o + 1);
-            return [data, ...prev];
+            return [normSse, ...prev];
           });
         } catch {
           // ignore malformed sse packet
@@ -535,7 +538,7 @@ export const M14NativeLiveTrace: React.FC = () => {
   };
 
   const handleExportCsv = () => {
-    const cols = ['started_at', 'ai_platform', 'env', 'actor_id', 'chat_name', 'id_ai', 'authority', 'status', 'action_type', 'tool_name', 'target_path', 'work_id', 'duration_ms'];
+    const cols = ['started_at', 'ai_platform', 'env', 'platform_chat_id', 'chat_name', 'session_id', 'ronsho_actor', 'authority', 'status', 'action_type', 'tool_name', 'target_path', 'work_id', 'duration_ms'];
     const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
     const lines = [cols.join(',')];
     filtered.forEach((it) => {
@@ -544,9 +547,10 @@ export const M14NativeLiveTrace: React.FC = () => {
           it.started_at,
           resolvePlatform(it),
           it.env || 'CLI',
-          it.actor_id || it.platform_chat_id || '',
+          it.platform_chat_id || '',
           it.chat_name || it.platform_chat_title || '',
-          it.id_ai || it.session_id || '',
+          it.id_ai || 'UNBOUND',
+          it.ronsho_actor || '',
           it.authority || '',
           it.status || '',
           it.action_type || '',
@@ -571,6 +575,14 @@ export const M14NativeLiveTrace: React.FC = () => {
 
   const remainingInDb = Math.max(0, Math.max(totalInDb, items.length) - items.length);
   const colSpanTotal = (zones.z1 ? 4 : 0) + (zones.z2 ? 3 : 0) + (zones.z3 ? 7 : 0);
+  const canaryHasFail =
+    canaryData != null && ((canaryData.failed ?? 0) > 0 || canaryData.steps.some((s) => !s.ok));
+  const canaryBtnToneClass = !canaryData
+    ? 'border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
+    : canaryHasFail
+      ? 'border-rose-500/50 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400'
+      : 'border-emerald-500/45 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400';
+  const canaryBadgeSuffix = canaryData ? ` (${canaryData.passed}/${canaryData.total})` : '';
 
   return (
     <section
@@ -597,10 +609,10 @@ export const M14NativeLiveTrace: React.FC = () => {
                   data-compact-touch="true"
                   onClick={() => void handleRunCanary()}
                   disabled={canaryRunning}
-                  className="h-6 px-2 rounded border border-[var(--accent-primary)]/50 bg-[var(--accent-primary)]/15 text-[var(--accent-kicker)] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                  className={`h-6 px-2 rounded border ${canaryBtnToneClass} text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 whitespace-nowrap`}
                 >
                   <Activity className={`w-3 h-3 ${canaryRunning ? 'animate-spin' : ''}`} />
-                  <span>{canaryRunning ? 'Đang kiểm tra...' : 'Kiểm tra 10 Mô-đun Lõi'}</span>
+                  <span>{canaryRunning ? 'Đang kiểm tra...' : `Kiểm tra 10 Mô-đun Lõi${canaryBadgeSuffix}`}</span>
                 </button>
                 <button
                   type="button"
@@ -743,11 +755,11 @@ export const M14NativeLiveTrace: React.FC = () => {
               data-compact-touch="true"
               onClick={() => void handleRunCanary()}
               disabled={canaryRunning}
-              className="h-6 px-2 rounded border border-[var(--accent-primary)]/50 bg-[var(--accent-primary)]/15 hover:bg-[var(--accent-primary)]/25 text-[var(--accent-kicker)] text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+              className={`h-6 px-2 rounded border ${canaryBtnToneClass} text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50`}
               title="Chạy kiểm tra sức khỏe 10 Mô-đun Lõi (B01–B10)"
             >
               <Activity className={`w-3 h-3 ${canaryRunning ? 'animate-spin' : ''}`} />
-              <span>{canaryRunning ? 'Đang kiểm tra...' : '10 Mô-đun Lõi'}</span>
+              <span>{canaryRunning ? 'Đang kiểm tra...' : `10 Mô-đun Lõi${canaryBadgeSuffix}`}</span>
             </button>
             <button
               type="button"
@@ -1009,13 +1021,13 @@ export const M14NativeLiveTrace: React.FC = () => {
                   <>
                     <th className="py-1.5 px-2.5">AI</th>
                     <th className="py-1.5 px-2">ENV</th>
-                    <th className="py-1.5 px-2">Actor ID</th>
+                    <th className="py-1.5 px-2" title="Mã luồng hội thoại trên nền tảng AI hoặc phong bì MSG-* A2A">Thread / Msg ID</th>
                     <th className="py-1.5 px-2 border-r border-[var(--border-hairline)]">Chat Name</th>
                   </>
                 )}
                 {zones.z2 && (
                   <>
-                    <th className="py-1.5 px-2">ID_AI</th>
+                    <th className="py-1.5 px-2" title="Mã phiên RON-SHO (AI-CHAT-* / UNBOUND) & Vai trò thực thi">Phiên / Vai trò</th>
                     <th className="py-1.5 px-2">Quyền</th>
                     <th className="py-1.5 px-2 border-r border-[var(--border-hairline)]">Tools</th>
                   </>
@@ -1053,7 +1065,9 @@ export const M14NativeLiveTrace: React.FC = () => {
                       ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35'
                       : 'bg-amber-500/15 text-amber-400 border-amber-500/35';
 
-                  const actorId = it.actor_id || it.platform_chat_id || '';
+                  const threadOrMsgId = it.platform_chat_id || '';
+                  const sessionLabel = it.id_ai || 'UNBOUND';
+                  const roleLabel = it.ronsho_actor || '';
                   const toolsArr = Array.isArray(it.allowed_tools) ? it.allowed_tools : [];
                   const toolsShort = toolsArr.length > 0 ? `${toolsArr.length} tools` : it.tools_used_count ? `${it.tools_used_count}` : '—';
                   const anoms = Array.isArray(it.anomalies) ? it.anomalies : [];
@@ -1076,24 +1090,29 @@ export const M14NativeLiveTrace: React.FC = () => {
                             <td className="py-1.5 px-2 font-mono-tech text-[10px] text-[var(--text-secondary)] whitespace-nowrap">
                               {String(it.env || 'CLI').toUpperCase()}
                             </td>
-                            <td className="py-1.5 px-2 font-mono-tech text-[10px] max-w-[110px] truncate" title={actorId || 'UNKNOWN'}>
-                              {actorId ? (
-                                <span className="text-[var(--text-secondary)]">{shortId(actorId, 12)}</span>
+                            <td className="py-1.5 px-2 font-mono-tech text-[10px] max-w-[120px] truncate" title={threadOrMsgId || 'Phiên CLI cục bộ không có Thread URL'}>
+                              {threadOrMsgId ? (
+                                <span className="text-[var(--text-secondary)]">{shortId(threadOrMsgId, 13)}</span>
                               ) : (
-                                <span className="px-1 py-0.5 rounded bg-amber-500/15 text-amber-400 text-[9px] font-bold">
-                                  UNKNOWN
-                                </span>
+                                <span className="text-[var(--text-muted)]">—</span>
                               )}
                             </td>
-                            <td className="py-1.5 px-2 text-[var(--text-primary)] max-w-[150px] truncate border-r border-[var(--border-hairline)]">
+                            <td className="py-1.5 px-2 text-[var(--text-primary)] max-w-[155px] truncate border-r border-[var(--border-hairline)]">
                               {it.chat_name || it.platform_chat_title || '—'}
                             </td>
                           </>
                         )}
                         {zones.z2 && (
                           <>
-                            <td className="py-1.5 px-2 font-mono-tech text-[10px] text-amber-400 whitespace-nowrap">
-                              {shortId(it.id_ai || it.session_id || 'UNBOUND', 12)}
+                            <td className="py-1.5 px-2 font-mono-tech text-[10px] whitespace-nowrap" title={`${sessionLabel}${roleLabel ? ` · ${roleLabel}` : ''}`}>
+                              <span className={sessionLabel === 'UNBOUND' ? 'text-[var(--text-muted)]' : 'text-amber-400 font-semibold'}>
+                                {shortId(sessionLabel, 12)}
+                              </span>
+                              {roleLabel && (
+                                <span className="ml-1 px-1 py-0.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[9px] text-[var(--text-secondary)]">
+                                  {roleLabel.replace(/_EXEC$/, '')}
+                                </span>
+                              )}
                             </td>
                             <td className="py-1.5 px-2 font-mono-tech text-[10px] text-[var(--text-secondary)] whitespace-nowrap" title={it.authority || ''}>
                               {shortAuth(it.authority)}

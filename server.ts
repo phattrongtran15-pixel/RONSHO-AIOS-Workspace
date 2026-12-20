@@ -3,19 +3,34 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createArchifyRouter } from './server/archifyBridge.ts';
+import { createMultiPortLiveProxy } from './server/liveApiProxy.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const workspaceRoot = __dirname;
-const PORT = Number(process.env.PORT || 3000);
+const PORT = Number(process.env.PORT || 3001);
+const BRIDGE_URL = process.env.RONSHO_BRIDGE_URL || 'http://127.0.0.1:8001';
+const CONTROL_CENTER_URL = process.env.RONSHO_BACKEND_URL || 'http://127.0.0.1:3000';
+const WORKSPACE_URL = process.env.RONSHO_WORKSPACE_URL || 'http://127.0.0.1:8791';
 const isProduction = process.env.NODE_ENV === 'production';
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '4mb' }));
 
-  // Mount real tt-a1i/archify CLI Engine API
-  app.use('/api/archify', createArchifyRouter(workspaceRoot));
+  // 1. Local Archify AST & Architecture Rule Engine
+  app.use('/api/archify', express.json({ limit: '4mb' }), createArchifyRouter(workspaceRoot));
+
+  // 2. 3-Port Live Data Proxy (:8001 MCP Bridge + :3000 Control Center + :8791 Workspace API)
+  app.use(
+    createMultiPortLiveProxy(
+      {
+        bridgeUrl: BRIDGE_URL,
+        controlCenterUrl: CONTROL_CENTER_URL,
+        workspaceUrl: WORKSPACE_URL,
+      },
+      PORT
+    )
+  );
 
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
@@ -38,7 +53,9 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[RON-SHO Server] Listening on http://0.0.0.0:${PORT} (Archify Engine LIVE)`);
+    console.log(
+      `[RON-SHO Server] http://localhost:${PORT} (Bridge -> ${BRIDGE_URL} | CC -> ${CONTROL_CENTER_URL} | WS -> ${WORKSPACE_URL})`
+    );
   });
 }
 

@@ -96,7 +96,7 @@ export const SidebarNav: React.FC = () => {
               degradedServices + diagnosticReport.sick_count > 0 ? 'critical' : 'nominal',
           },
           { id: 'M14_AGENT_LIVE_TRACE', label: 'Nhật ký Truy vết Trực tiếp' },
-          { id: 'M08_ARCHITECTURE', label: 'Kiến trúc Hệ thống' },
+          { id: 'M08_ARCHITECTURE', label: 'Kiến trúc Sống & Hợp đồng' },
           { id: 'M20_AUTOMATION_CONTROL', label: 'Tự động hóa & Tiến trình nền' },
         ],
       },
@@ -120,7 +120,7 @@ export const SidebarNav: React.FC = () => {
         id: 'more',
         title: 'More',
         items: [
-          { id: 'SUB_LIVING_ARCH_V2', label: 'Kiến trúc Sống (C4 · Graph)', subReportOrigin: 'Kiến trúc Hệ thống' },
+          { id: 'SUB_LIVING_ARCH_V2', label: 'Hồ sơ Kiến trúc 4 Tầng & MCP', subReportOrigin: 'Kiến trúc Sống & Hợp đồng' },
           { id: 'M15_PROJECT_HUB', label: 'Quản lý Dự án' },
           { id: 'M10_KNOWLEDGE', label: 'Quy trình Vận hành (SOP)' },
           { id: 'M11_REPORTS', label: 'Trung tâm Xuất Báo cáo' },

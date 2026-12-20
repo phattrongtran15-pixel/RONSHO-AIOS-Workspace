@@ -4,7 +4,6 @@ export type TraceAiSource =
   | 'GPT'
   | 'GEMINI'
   | 'CODEX'
-  | 'CLAUDE'
   | 'KILO'
   | 'OPENCLAW'
   | 'OPENCODE'

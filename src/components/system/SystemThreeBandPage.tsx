@@ -198,47 +198,53 @@ export const SystemThreeBandPage: React.FC<SystemThreeBandPageProps> = ({
 
       {belowRadarContent && (<section aria-label="Work Issuance Ledger" data-testid="system-band-4b" className="w-full border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"><div className="w-full max-w-[1440px] mx-auto px-0 md:px-6 lg:px-8 py-2.5">{belowRadarContent}</div></section>)}
 
-      {/* BAND 5 (6U = 288px) · REVIEW & DECISION ZONE */}
+      {/* BAND 5 · REVIEW & DECISION ZONE (Collapses to 42px strip when reviewCount === 0 per C-06) */}
       {!hideReviewBand && (
-        <section
-          aria-label="Review and Decision Zone"
-          data-testid="system-band-5"
-          data-grid-band="5"
-          data-grid-units="6"
-          className="w-full md:h-[288px] md:min-h-[288px] md:max-h-[288px] border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] flex flex-col"
-        >
-          <div className="w-full max-w-[1440px] mx-auto px-0 md:px-6 lg:px-8 py-2.5 flex-1 min-h-0 flex flex-col">
-            <div className="border-glow-surface relative flex-1 min-h-0 flex flex-col overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)]">
-              <div className="shrink-0 px-4 py-2.5 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2 bg-[var(--bg-surface)]">
-                <h2 className="text-[13.5px] font-semibold text-[var(--text-primary)] truncate">
-                  {reviewTitle}
-                </h2>
-                <span
-                  className={`px-2 py-0.5 rounded-full font-mono-tech text-[11px] font-semibold shrink-0 ${
-                    reviewCount > 0
-                      ? 'bg-[var(--data-coral)]/15 text-[var(--data-coral)]'
-                      : 'bg-[var(--accent-primary)]/15 text-[var(--accent-kicker)]'
-                  }`}
-                >
-                  {reviewCount > 0 ? `${reviewCount} cần xử lý` : 'Ổn định'}
+        reviewCount === 0 || !reviewContent ? (
+          <section
+            aria-label="Review and Decision Zone"
+            data-testid="system-band-5"
+            data-grid-band="5"
+            data-band-collapsed="true"
+            className="w-full border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-1.5"
+          >
+            <div className="w-full max-w-[1440px] mx-auto px-0 md:px-6 lg:px-8">
+              <div className="h-[42px] min-h-[42px] max-h-[42px] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <h2 className="text-[12.5px] font-semibold text-[var(--text-primary)] shrink-0">{reviewTitle}</h2>
+                  <span className="hidden sm:inline text-[12px] text-[var(--text-secondary)] truncate">— {reviewEmptyText}</span>
+                </div>
+                <span className="px-2 py-0.5 rounded-full font-mono-tech text-[10.5px] font-semibold shrink-0 bg-emerald-500/15 text-emerald-400">
+                  Ổn định (0)
                 </span>
               </div>
-
-              <div className="flex-1 min-h-0 overflow-y-auto px-4 py-2.5">
-                {reviewCount === 0 || !reviewContent ? (
-                  <div className="h-full min-h-[120px] flex items-center justify-center">
-                    <div className="w-full py-3.5 px-3.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] flex items-center gap-2.5 text-[12.5px] text-[var(--text-secondary)]">
-                      <CheckCircle2 className="w-4 h-4 text-[var(--accent-kicker)] shrink-0" />
-                      <span>{reviewEmptyText}</span>
-                    </div>
-                  </div>
-                ) : (
-                  reviewContent
-                )}
+            </div>
+          </section>
+        ) : (
+          <section
+            aria-label="Review and Decision Zone"
+            data-testid="system-band-5"
+            data-grid-band="5"
+            data-grid-units="6"
+            data-band-collapsed="false"
+            className="w-full md:h-[288px] md:min-h-[288px] md:max-h-[288px] border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] flex flex-col"
+          >
+            <div className="w-full max-w-[1440px] mx-auto px-0 md:px-6 lg:px-8 py-2.5 flex-1 min-h-0 flex flex-col">
+              <div className="border-glow-surface relative flex-1 min-h-0 flex flex-col overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)]">
+                <div className="shrink-0 px-4 py-2.5 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2 bg-[var(--bg-surface)]">
+                  <h2 className="text-[13.5px] font-semibold text-[var(--text-primary)] truncate">
+                    {reviewTitle}
+                  </h2>
+                  <span className="px-2 py-0.5 rounded-full font-mono-tech text-[11px] font-semibold shrink-0 bg-[var(--data-coral)]/15 text-[var(--data-coral)]">
+                    {reviewCount} cần xử lý
+                  </span>
+                </div>
+                <div className="flex-1 min-h-0 overflow-y-auto px-4 py-2.5">{reviewContent}</div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )
       )}
 
       {/* BAND 6 · DETAIL LEDGER (Full viewport height below sticky CommandBar + sticky Page Headline) */}

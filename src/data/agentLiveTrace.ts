@@ -22,7 +22,6 @@ export const AI_SOURCE_LIST: readonly TraceAiSource[] = [
   'GPT',
   'GEMINI',
   'CODEX',
-  'CLAUDE',
   'KILO',
   'OPENCLAW',
   'OPENCODE',
@@ -35,7 +34,6 @@ export const CONCRETE_AI_SOURCES: readonly TraceConcreteAiSource[] = [
   'GPT',
   'GEMINI',
   'CODEX',
-  'CLAUDE',
   'KILO',
   'OPENCLAW',
   'OPENCODE',
@@ -178,13 +176,13 @@ const ACTOR_BLUEPRINTS: ActorBlueprint[] = [
     ],
   },
   {
-    ai_source: 'CLAUDE',
+    ai_source: 'GOOSE',
     env: 'CLI',
-    actor_id: 'ACTOR-CLAUDE-OPUS-AUDIT',
-    id_ai: 'CLD-04',
+    actor_id: 'GOOSE_EXEC',
+    id_ai: 'AI-CHAT-704',
     permission: 'R+VRF',
     tools_allowed: ['b03.evaluate_six_policies', 'ast.read_tree', 'report.compose_md'],
-    gateway_label: 'Claude Code CLI (Read-Only Audit)',
+    gateway_label: 'Goose CLI (Read-Only Policy Audit)',
     chat_names: ['Kiểm toán 10 Core Blocks', 'Đối soát 350 Skill Cards', 'Rà soát tuyến MCP :8788'],
     tools: [
       {

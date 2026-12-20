@@ -237,7 +237,7 @@ function buildL1ContextView(model: LivingArchRepoModel): C4DiagramSpec {
       style: { width: 226, height: 116 },
       data: {
         label: 'Đội ngũ Tác nhân AI',
-        subtitle: 'Claude · Gemini · Codex đọc Repo Graph, thực thi mã và kiểm định độc lập.',
+        subtitle: 'Kilo · Gemini · Antigravity · Codex đọc Repo Graph, thực thi mã và kiểm định GP-07.',
         techTag: 'MULTI-AGENT FLEET',
         kind: 'actor',
         accentColor: '#00E5FF',
@@ -1348,7 +1348,7 @@ export function exportLikeC4Dsl(model: LivingArchRepoModel): string {
     '',
     'model {',
     '  ron = actor "Ron · Chủ quyền T4" "Phê duyệt và kiểm toán toàn hệ thống"',
-    '  ai_fleet = actor "Đội ngũ Tác nhân AI" "Claude · Gemini · Codex"',
+    '  ai_fleet = actor "Đội ngũ Tác nhân AI" "Kilo · Gemini · Antigravity · Codex"',
     '',
     '  ronsho = system "RON-SHO AIOS" {',
   ];

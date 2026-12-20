@@ -86,9 +86,26 @@ export function detectProductScope(path: string): string | null {
   const featMatch = norm.match(/features\/([^/]+)/i);
   if (featMatch) return `features/${featMatch[1]}`;
   if (norm.startsWith('core/') || norm.includes('/core/')) return 'AIOS Core';
+  if (norm.startsWith('00_control_plane/') || norm.includes('/00_control_plane/')) return 'Control Plane';
+  if (norm.startsWith('src/') || norm.includes('/src/')) return 'Workspace UI';
   if (norm.startsWith('governance/') || norm.includes('/governance/')) return 'Governance';
   if (norm.startsWith('docs/') || norm.includes('/docs/')) return 'Docs';
   return null;
+}
+
+export function isWriteMutationOperation(tool: string, act: string): boolean {
+  const t = (tool || '').toLowerCase().trim();
+  const a = (act || '').toUpperCase().trim();
+  return (
+    a === 'WRITE' ||
+    a === 'CODE' ||
+    a === 'DOC' ||
+    t === 'write_file' ||
+    t === 'edit_block' ||
+    t === 'move_file' ||
+    t.startsWith('write_') ||
+    t.startsWith('edit_')
+  );
 }
 
 export function extractRealProductPathsFromCommand(cmdText: string): string[] {
@@ -185,10 +202,11 @@ export function humanizeOperationStep(
 
   if (t === 'execute_command' && (lowTgt.includes('python.exe') || lowTgt.includes('ron-sho mcp bridge'))) { const m = tgt.match(/([a-zA-Z0-9_-]+\.py)\b/i); return { actionVi: 'Vận hành', subjectVi: m ? 'Chạy ' + m[1] : 'Xử lý tác vụ Python nội bộ', category: 'OPS', isTempScript: false }; }
 
-  if (t === 'write_file' || t === 'edit_block' || t === 'move_file' || a === 'CODE' || a === 'DOC') {
+  if (isWriteMutationOperation(t, a)) {
     const isTmp = isTempScriptPath(tgt);
+    const isWrite = t === 'write_file' || t.startsWith('write_');
     return {
-      actionVi: isTmp ? 'Tạm' : t === 'write_file' ? 'Cập nhật' : 'Chỉnh sửa',
+      actionVi: isTmp ? 'Tạm' : isWrite ? 'Cập nhật' : 'Chỉnh sửa',
       subjectVi: tgt ? shortFileName(tgt) : 'Tệp sản phẩm',
       category: 'BUILD',
       isTempScript: isTmp,

@@ -11,6 +11,7 @@ import {
   extractRealProductPathsFromCommand,
   humanizeOperationStep,
   isTempScriptPath,
+  isWriteMutationOperation,
   parseCompactJobTitle,
   summarizeIncidentVi,
   translateWorkLifecycle,
@@ -326,8 +327,7 @@ export function aggregateWorkBundles(
         }
       };
 
-      const isWriteTool =
-        act === 'CODE' || act === 'DOC' || tool === 'write_file' || tool === 'edit_block' || tool === 'move_file';
+      const isWriteTool = isWriteMutationOperation(tool, act);
       if (isWriteTool && target) {
         addProductPath(target, isOk || isRun);
       } else if (tool === 'execute_command' && (human.category === 'COMMIT' || target.toLowerCase().includes('git add'))) {

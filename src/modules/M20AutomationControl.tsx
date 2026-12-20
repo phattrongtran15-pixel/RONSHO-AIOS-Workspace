@@ -186,39 +186,11 @@ export const M20AutomationControl: React.FC = () => {
               </div>
             </div>
           )}
-          <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5'>
-            {(data?.layers ?? []).map((layer) => (
-              <div
-                key={layer.code}
-                className='rounded-lg border border-[var(--rs-border)] bg-[var(--rs-surface)] p-3 flex flex-col justify-between gap-2'
-              >
-                <div className='flex items-center justify-between gap-1.5'>
-                  <span className='font-mono-tech text-[10.5px] font-bold text-[var(--accent-kicker)]'>
-                    LỚP {layer.code}
-                  </span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded border font-mono-tech text-[9.5px] font-bold ${stateBadgeClass(layer.status)}`}
-                  >
-                    {layer.status}
-                  </span>
-                </div>
-                <div className='text-[12.5px] font-semibold text-[var(--rs-text)] leading-snug'>
-                  {layer.name_vi}
-                </div>
-                <div className='font-mono-tech text-[17px] font-bold text-[var(--rs-text)] tabular-nums'>
-                  {formatNullableRatio(layer.active_count, layer.total_count, layer.status)}
-                </div>
-                <p className='text-[11px] text-[var(--rs-text-muted)] leading-snug'>
-                  {layer.summary_vi}
-                </p>
-              </div>
-            ))}
-            {loading && !data && (
-              <div className='col-span-full py-8 text-center text-[13px] text-[var(--rs-text-muted)]'>
-                Đang quét Worker Center, Hooks, Windows Tasks và AIOS.db...
-              </div>
-            )}
-          </div>
+          {loading && !data && (
+            <div className='py-6 text-center text-[13px] text-[var(--rs-text-muted)]'>
+              Đang quét Worker Center, Hooks, Windows Tasks và AIOS.db...
+            </div>
+          )}
         </div>
       }
       reviewTitle='Điểm nóng Automation & Worker Center'

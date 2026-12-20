@@ -48,11 +48,11 @@ const EMPTY_SHIFT_ITEMS: ShiftBoardWorkItem[] = [];
 
 const OWNER_OPTIONS = [
   'GEMINI_EXEC',
-  'ANTIGRAVITY_EXEC',
-  'CODEX_EXEC',
-  'CLAUDE_EXEC',
   'KILO_EXEC',
+  'ANTIGRAVITY_EXEC',
   'CHATGPT_WEB',
+  'CODEX_EXEC',
+  'GOOSE_EXEC',
 ] as const;
 
 type AgeFilter = 'ALL' | 'LT_24H' | 'GT_24H' | 'GT_3D' | 'GT_7D';

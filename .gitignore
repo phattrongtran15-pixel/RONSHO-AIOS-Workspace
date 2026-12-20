@@ -8,3 +8,5 @@ firebase-applet-config.json
 test-results/
 *.log
 .DS_Store
+vendor/
+package-lock.json

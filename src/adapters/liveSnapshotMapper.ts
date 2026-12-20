@@ -48,6 +48,10 @@ import type {
   ProjectTaskColumn,
 } from '../data/projectHub';
 import type { BridgeHealthPayload } from './aiosAdapter';
+import {
+  normalizeCanonicalTraceRecord,
+  resolveCanonicalAiPlatform,
+} from '../components/system/traceSchemaContract';
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -157,19 +161,10 @@ function mapProviderFamily(modelFamily: string, actorId: string): A2AProviderFam
   return 'Multi';
 }
 
-function mapTraceAiSource(rawSource: unknown, rawActor: unknown): TraceConcreteAiSource {
-  const hay = `${asStr(rawSource)} ${asStr(rawActor)}`.toUpperCase();
-  if (hay.includes('ANTIGRAVITY') || hay.includes('AGY')) return 'ANTIGRAVITY';
-  if (hay.includes('CODEX')) return 'CODEX';
-  if (hay.includes('GEMINI')) return 'GEMINI';
-  if (hay.includes('CLAUDE')) return 'CLAUDE';
-  if (hay.includes('KILO')) return 'KILO';
-  if (hay.includes('OPENCLAW')) return 'OPENCLAW';
-  if (hay.includes('OPENCODE')) return 'OPENCODE';
-  if (hay.includes('GOOSE')) return 'GOOSE';
-  if (hay.includes('HERMES')) return 'HERMES';
-  if (hay.includes('GPT') || hay.includes('CHATGPT') || hay.includes('OPENAI')) return 'GPT';
-  return 'GEMINI';
+function mapTraceAiSource(rawRecord: UnknownRecord): TraceConcreteAiSource {
+  const plat = resolveCanonicalAiPlatform(rawRecord);
+  if (plat === 'RON_SOVEREIGN' || plat === 'LEGACY_OFF') return 'GEMINI';
+  return plat;
 }
 
 function mapTraceEnv(rawEnv: unknown, rawSource: unknown): TraceEnvKind {
@@ -631,75 +626,57 @@ export function normalizeLiveService(raw: unknown): RuntimeService {
   };
 }
 
-const RONSHO_INTERNAL_ID_PATTERN = /^(AI-CHAT|AGY-CHAT|GPT-CHAT|CLAUDE-CHAT|CODEX-CHAT|KILO-CHAT|OPENCLAW-CHAT|HERMES-CHAT)-\d+/i;
-const PLATFORM_SLUG_PATTERN = /^[a-z0-9]+_(web|cli|app|bridge|daemon|api)$/i;
-
 export function normalizeLiveTraceRecord(raw: unknown, fallbackIso: string): AgentTraceRecord {
-  const r = asRec(raw);
-  const traceId = asStr(r.trace_id ?? r.id, `trc_${Math.random().toString(36).slice(2, 10)}`);
-  const rawAiSource = asStr(r.ai_source ?? r.id_ai, 'gemini');
-  const rawActorId = asStr(r.actor_id, 'UNKNOWN');
-  const rawIdAi = asStr(r.id_ai, '');
-
-  // Bridge v3.0 currently puts internal session IDs (e.g. "AI-CHAT-100") in `actor_id`
-  // and platform slugs (e.g. "gemini_web") in `id_ai`. Normalize so columns match native v2.9.2:
-  // - `id_ai` (2. NHÀ RON-SHO) = "AI-CHAT-100"
-  // - `actor_id` (1. NHÀ AI) = platform actor hash or "UNKNOWN"
-  const actorLooksLikeRonshoId = RONSHO_INTERNAL_ID_PATTERN.test(rawActorId);
-  const idAiLooksLikeSlug = !rawIdAi || PLATFORM_SLUG_PATTERN.test(rawIdAi) || rawIdAi.toLowerCase() === rawAiSource.toLowerCase();
-
-  const resolvedIdAi =
-    actorLooksLikeRonshoId && idAiLooksLikeSlug
-      ? rawActorId
-      : rawIdAi || rawActorId || rawAiSource;
-
-  const resolvedActorId =
-    actorLooksLikeRonshoId && idAiLooksLikeSlug
-      ? asStr(r.platform_actor_id ?? r.real_actor_id ?? r.session_hash, 'UNKNOWN')
-      : rawActorId;
-
-  const aiSource = mapTraceAiSource(rawAiSource, `${rawActorId} ${rawIdAi}`);
-  const tool = asStr(r.tool, 'execute_command');
-  const workId = asStr(r.work_id, 'UNKNOWN');
-  const timestampIso = asStr(r.timestamp_iso ?? r.created_at, fallbackIso);
-  const status = mapTraceStatus(r.status);
-  const durationMs = asNullableNum(r.duration_ms);
-  const anomalyCount = asNum(r.anomaly_count, status === 'ERROR' || status === 'BLOCKED' ? 1 : 0);
-  const toolsAllowed = Array.isArray(r.tools_allowed)
-    ? r.tools_allowed.map((t) => asStr(t)).filter(Boolean)
-    : [tool];
-  const parsedToolsCount = asNullableNum(r.tools_count);
-  const chatName = asStr(r.chat_name, '—') || '—';
-  const target = asStr(r.target, '—') || '—';
+  const norm = normalizeCanonicalTraceRecord(asRec(raw));
+  const traceId = asStr(norm.trace_id ?? norm.id, `trc_${Math.random().toString(36).slice(2, 10)}`);
+  const aiSource = mapTraceAiSource(norm);
+  const tool = asStr(norm.tool_name ?? norm.tool, 'execute_command');
+  const workId = asStr(norm.work_id, 'UNKNOWN');
+  const timestampIso = asStr(norm.started_at ?? norm.timestamp_iso ?? norm.created_at, fallbackIso);
+  const status = mapTraceStatus(norm.status);
+  const durationMs = asNullableNum(norm.duration_ms);
+  const rawAnoms = Array.isArray(norm.anomalies) ? norm.anomalies.length : undefined;
+  const anomalyCount = asNum(norm.anomaly_count ?? rawAnoms, status === 'ERROR' || status === 'BLOCKED' ? 1 : 0);
+  const rawAllowed = Array.isArray(norm.allowed_tools)
+    ? norm.allowed_tools
+    : Array.isArray(norm.tools_allowed)
+      ? norm.tools_allowed
+      : [];
+  const toolsAllowed = rawAllowed.length > 0 ? rawAllowed.map((t) => asStr(t)).filter(Boolean) : [tool];
+  const parsedToolsCount = asNullableNum(norm.tools_count ?? norm.tools_used_count);
+  const chatName = asStr(norm.chat_name ?? norm.platform_chat_title, '—') || '—';
+  const target = asStr(norm.target_path ?? norm.target, '—') || '—';
+  const resolvedActorId = asStr(norm.platform_chat_id) || asStr(norm.ronsho_actor, 'UNKNOWN');
+  const resolvedIdAi = asStr(norm.id_ai, 'UNBOUND');
 
   return {
     trace_id: traceId,
     ai_source: aiSource,
-    env: mapTraceEnv(r.env, rawAiSource),
+    env: mapTraceEnv(norm.env, norm.client_source ?? norm.ai_platform),
     actor_id: resolvedActorId,
     chat_name: chatName,
     id_ai: resolvedIdAi,
-    permission: mapTracePermission(r.permission),
+    permission: mapTracePermission(norm.authority ?? norm.permission),
     tools_allowed: toolsAllowed,
     ...(parsedToolsCount !== null ? { tools_count: parsedToolsCount } : {}),
     status,
     anomaly_count: anomalyCount,
-    ...(anomalyCount > 0 ? { anomaly_reason: asStr(r.anomaly_reason, `AIOS.db status: ${status}`) } : {}),
-    action: mapTraceAction(r.action, tool),
+    ...(anomalyCount > 0 ? { anomaly_reason: asStr(norm.anomaly_reason, `AIOS.db status: ${status}`) } : {}),
+    action: mapTraceAction(norm.action_type ?? norm.action, tool),
     tool,
     target,
     work_id: workId,
-    work_scope: asStr(r.work_scope, 'LIVE_AIOS_DB'),
+    work_scope: asStr(norm.work_scope, 'LIVE_AIOS_DB'),
     lifecycle_stage: status === 'SUCCESS' ? 3 : status === 'RUNNING' ? 2 : 1,
     duration_ms: durationMs,
     timestamp_iso: timestampIso,
     time_display: formatClockDisplay(timestampIso),
-    gateway_label: asStr(r.gateway_label, 'RON-SHO Bridge (LIVE)'),
-    unified_diff: asStr(r.unified_diff) || null,
-    input_args: asRec(r.input_args),
+    gateway_label: asStr(norm.gateway_label, 'RON-SHO Bridge (LIVE)'),
+    unified_diff: asStr(norm.diff_preview ?? norm.unified_diff) || null,
+    input_args: asRec(norm.args_redacted_json ?? norm.input_args),
     output_preview:
-      Object.keys(asRec(r.output_preview)).length > 0
-        ? asRec(r.output_preview)
+      Object.keys(asRec(norm.output_preview)).length > 0
+        ? asRec(norm.output_preview)
         : { source: 'aios_db', trace_id: traceId, tool, status, work_id: workId },
   };
 }
@@ -734,7 +711,7 @@ export function normalizeLiveProject(raw: unknown, fallbackIso: string): LivePro
   const code = asStr(r.code, id.slice(0, 14));
   const name = asStr(r.name, id);
   const leadAgent = asStr(r.leadAgent ?? r.lead_agent, 'GEMINI_EXEC');
-  const verifierAgent = asStr(r.verifierAgent ?? r.verifier_agent, 'CODEX_EXEC');
+  const verifierAgent = asStr(r.verifierAgent ?? r.verifier_agent, 'KILO_EXEC');
   const rawTasks = Array.isArray(r.tasks) ? r.tasks : [];
 
   const tasks: ProjectTask[] = rawTasks.map((tk, idx) => {
@@ -851,11 +828,11 @@ export function normalizeLiveA2aDataset(raw: unknown, fallbackIso: string): A2AD
   const leadActorId = activeActorIds.includes('GEMINI_EXEC')
     ? 'GEMINI_EXEC'
     : activeActorIds[0] || 'GEMINI_EXEC';
-  const verifierActorId = activeActorIds.includes('CODEX_EXEC')
-    ? 'CODEX_EXEC'
-    : activeActorIds.includes('KILO_EXEC')
-      ? 'KILO_EXEC'
-      : 'CODEX_EXEC';
+  const verifierActorId = activeActorIds.includes('KILO_EXEC')
+    ? 'KILO_EXEC'
+    : activeActorIds.includes('CODEX_EXEC')
+      ? 'CODEX_EXEC'
+      : 'KILO_EXEC';
 
   return {
     summary: {

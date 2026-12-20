@@ -13,7 +13,7 @@ import { ArchBootstrapPanel } from '../components/system/ArchBootstrapPanel';
 import { AiNoteSoulTab } from '../components/ai-workspace/AiNoteSoulTab';
 import { AiMoreToolsTab } from '../components/ai-workspace/AiMoreToolsTab';
 import { useAiWorkspaceNavigation } from '../components/ai-workspace/aiWorkspaceStore';
-import { LivingArchWorkbenchV2 } from './LivingArchWorkbenchV2';
+import { ArchReferenceDossierView } from '../components/architecture/ArchReferenceDossierView';
 import type { ModuleId } from '../types/controlCenter';
 
 export type MoreSubReportId =
@@ -109,10 +109,10 @@ const SUB_REPORT_META: Record<MoreSubReportId, SubReportMeta> = {
     originModule: 'M17_AI_STEWARD',
   },
   SUB_LIVING_ARCH_V2: {
-    code: 'ARCH-C4',
-    title: 'Kiến trúc Sống (C4 · Graph · Archify · Repo Graph)',
-    subtitle: 'Bản đồ kiến trúc C4 tương tác từ cây thư mục gốc xuống tệp lá, Đồ thị liên kết tệp (AST), Kiểm thử quy tắc & luồng Log Archify và Repo Graph hội tụ ngữ cảnh AI.',
-    originLabel: 'Kiến trúc Hệ thống',
+    code: 'ARCH-REF',
+    title: 'Hồ sơ Kiến trúc 4 Tầng & Cổng MCP',
+    subtitle: 'Sơ đồ tham chiếu Hệ Điều Hành AI 4 Tầng + 2 Ray Dọc, hồ sơ Cổng kết nối MCP đa phiên (:8001), tích hợp 6 nhóm công cụ kỹ thuật và đồ thị 14 nút kiến trúc.',
+    originLabel: 'Kiến trúc Sống & Hợp đồng',
     originModule: 'M08_ARCHITECTURE',
   },
 };
@@ -292,7 +292,7 @@ export const MoreSubReportHost: React.FC<{ reportId: MoreSubReportId }> = ({ rep
       case 'SUB_AI_MORE_TOOLS':
         return <StandaloneAiMoreToolsView />;
       case 'SUB_LIVING_ARCH_V2':
-        return <LivingArchWorkbenchV2 />;
+        return <ArchReferenceDossierView />;
     }
   };
 

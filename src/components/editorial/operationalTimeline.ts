@@ -435,7 +435,7 @@ const SIMULATED_TICK_TEMPLATES: SimulatedTickTemplate[] = [
     markerKind: 'standard',
     statusScore: 86,
     throughputRpm: 162,
-    agentId: 'claude-code-cli',
+    agentId: 'kilo-cli-worker',
     durationMs: 118,
     errorCode: null,
     titleVi: 'Nhịp thông lượng tác nhân AI ổn định (162 ops/m)',

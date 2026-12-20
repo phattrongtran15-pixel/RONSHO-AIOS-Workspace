@@ -132,7 +132,7 @@ export function createProject(
 
   const ts = nowIso();
   const leadAgent = (input.leadAgent || 'GEMINI_EXEC').trim();
-  const verifierAgent = (input.verifierAgent || 'CODEX_EXEC').trim();
+  const verifierAgent = (input.verifierAgent || 'KILO_EXEC').trim();
   const id = `PRJ-${code}-${(state.projects.length + 1).toString().padStart(2, '0')}`;
 
   const tasks: ProjectTask[] = [];
@@ -388,7 +388,7 @@ export function importProjectsFromJson(
       description: typeof obj.description === 'string' ? obj.description : '',
       repoOrPath: typeof obj.repoOrPath === 'string' ? obj.repoOrPath : '',
       leadAgent: typeof obj.leadAgent === 'string' ? obj.leadAgent : 'GEMINI_EXEC',
-      verifierAgent: typeof obj.verifierAgent === 'string' ? obj.verifierAgent : 'CODEX_EXEC',
+      verifierAgent: typeof obj.verifierAgent === 'string' ? obj.verifierAgent : 'KILO_EXEC',
       sopTemplate: typeof obj.sopTemplate === 'string' ? obj.sopTemplate : 'OW01',
       priority:
         obj.priority === 'P0' || obj.priority === 'P1' || obj.priority === 'P2'
@@ -441,7 +441,7 @@ export function loadSampleProject(state: ProjectHubState): ProjectHubState {
     description: 'Dự án mẫu để thử nghiệm luồng kéo thả Kanban → A2A Auto-Verify → Ron T4 (có thể xóa sạch bất cứ lúc nào).',
     repoOrPath: 'C:\\Projects\\sample-client-portal',
     leadAgent: 'GEMINI_EXEC',
-    verifierAgent: 'CODEX_EXEC',
+    verifierAgent: 'KILO_EXEC',
     sopTemplate: 'OW04',
     priority: 'P1',
     initialTaskTitle: 'Khởi tạo hợp đồng API 5-Trụ và khóa Pre-Journal',
@@ -454,7 +454,7 @@ export function loadSampleProject(state: ProjectHubState): ProjectHubState {
     priority: 'P0',
     riskLevel: 'HIGH',
     assigneeAgent: 'ANTIGRAVITY_EXEC',
-    verifierAgent: 'CLAUDE_VERIFIER',
+    verifierAgent: 'KILO_EXEC',
   });
   if (t2.ok) next = t2.state;
   return next;

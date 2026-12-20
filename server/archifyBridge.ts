@@ -46,7 +46,8 @@ function parseJsonLoose(raw: string): unknown {
 
 export function createArchifyRouter(workspaceRoot: string): Router {
   const router = Router();
-  const cliPath = path.join(workspaceRoot, 'vendor/archify/bin/archify.mjs');
+  const archifyPkgRoot = fs.existsSync(path.join(workspaceRoot, 'vendor/archify/bin/archify.mjs')) ? path.join(workspaceRoot, 'vendor/archify') : path.join(workspaceRoot, 'vendor/archify/archify');
+  const cliPath = path.join(archifyPkgRoot, 'bin/archify.mjs');
   const artifactRoot = path.join(os.tmpdir(), 'ronsho-archify-studio-artifacts');
   const codeAnalysisDir = path.join(artifactRoot, 'code-analysis');
   fs.mkdirSync(artifactRoot, { recursive: true });
@@ -172,7 +173,7 @@ export function createArchifyRouter(workspaceRoot: string): Router {
       if (source === 'example') {
         const exPath = path.join(
           workspaceRoot,
-          'vendor/archify/examples',
+          path.relative(workspaceRoot, path.join(archifyPkgRoot, 'examples')),
           NATIVE_ARCHIFY_EXAMPLES[type].file
         );
         irObject = JSON.parse(fs.readFileSync(exPath, 'utf8')) as Record<string, unknown>;

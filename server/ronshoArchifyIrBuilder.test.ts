@@ -7,7 +7,7 @@ import path from 'node:path';
 import { buildRonshoNativeIr, type NativeArchifyType } from './ronshoArchifyIrBuilder.ts';
 
 const root = process.cwd();
-const cliPath = path.join(root, 'vendor/archify/bin/archify.mjs');
+const cliPath = fs.existsSync(path.join(root, 'vendor/archify/bin/archify.mjs')) ? path.join(root, 'vendor/archify/bin/archify.mjs') : path.join(root, 'vendor/archify/archify/bin/archify.mjs');
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ronsho-archify-test-'));
 
 test('all 6 RON-SHO Live Native IR diagrams pass real tt-a1i/archify validate & deliver', () => {

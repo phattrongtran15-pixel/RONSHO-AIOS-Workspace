@@ -49,7 +49,7 @@ const makeProbe = (
 
 const makeSession = (id: string, actorId: string, status: AISession['status'] = 'ONLINE', bindingVerified = true): AISession => ({
   id,
-  aiHome: 'CLAUDE',
+  aiHome: 'KILO',
   platform: 'CLI',
   chatId: 'chat-1',
   actorId,
@@ -111,7 +111,7 @@ test('keeps service health, incident count, and button probes strictly separated
     },
   ];
   const probes = Array.from({ length: 21 }, (_, idx) => makeProbe(`ACT_${idx}`, 'MOCK_SIMULATED', 'MOCK'));
-  const sessions: AISession[] = [makeSession('ses-1', 'CLAUDE_1', 'ONLINE', true)];
+  const sessions: AISession[] = [makeSession('ses-1', 'KILO_EXEC', 'ONLINE', true)];
   const locks: FileLockRecord[] = [];
   const tasks: A2ATaskRecord[] = [
     {

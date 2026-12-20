@@ -681,7 +681,7 @@ export function buildRonshoNativeIr(
 
   // Fallback for erd, tree, class, timeline, waterfall -> load authentic native Archify example
   const exampleInfo = NATIVE_ARCHIFY_EXAMPLES[type];
-  const examplePath = path.join(workspaceRoot, 'vendor/archify/examples', exampleInfo.file);
+  const primaryEx = path.join(workspaceRoot, 'vendor/archify/examples', exampleInfo.file); const examplePath = fs.existsSync(primaryEx) ? primaryEx : path.join(workspaceRoot, 'vendor/archify/archify/examples', exampleInfo.file);
   const parsed = readJsonSafe(examplePath);
   if (parsed) return parsed;
   throw new Error(`Missing native example for ${type}`);

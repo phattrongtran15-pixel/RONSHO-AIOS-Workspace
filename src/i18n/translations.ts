@@ -61,8 +61,8 @@ export const TRANSLATIONS: Record<Locale, Record<string, string>> = {
     'mod.M06_RUNTIME_OPS.title': 'Hạ tầng Mạng, Uptime & Hiệu suất 24h',
     'mod.M07_VERIFICATION.short': 'Kiểm định Chất lượng Độc lập',
     'mod.M07_VERIFICATION.title': 'Kiểm định Chất lượng Độc lập (Independent QA)',
-    'mod.M08_ARCHITECTURE.short': 'Kiến trúc Hệ thống',
-    'mod.M08_ARCHITECTURE.title': 'Kiến trúc Hệ thống & Phụ thuộc Mã nguồn',
+    'mod.M08_ARCHITECTURE.short': 'Kiến trúc Sống & Hợp đồng',
+    'mod.M08_ARCHITECTURE.title': 'Kiến trúc Sống (C4 · Graph · Archify) & Bộ 8 Hợp đồng',
     'mod.M20_AUTOMATION_CONTROL.short': 'Tự động hóa & Tiến trình nền',
     'mod.M20_AUTOMATION_CONTROL.title': 'Tự động hóa, Worker & Tiến trình nền',
     'mod.M21_SYSTEM_ARSENAL.short': 'Kho Công cụ & Kỹ năng AI',
@@ -107,8 +107,8 @@ export const TRANSLATIONS: Record<Locale, Record<string, string>> = {
     'mod.SUB_AI_NOTE_SOUL.title': 'Bộ nhớ Ngữ cảnh 5 Tầng & Nhân cách AI',
     'mod.SUB_AI_MORE_TOOLS.short': 'Tiện ích AI Mở rộng',
     'mod.SUB_AI_MORE_TOOLS.title': 'Bộ 9 Tiện ích Workspace AI Mở rộng',
-    'mod.SUB_LIVING_ARCH_V2.short': 'Kiến trúc Sống (C4 · Graph)',
-    'mod.SUB_LIVING_ARCH_V2.title': 'Kiến trúc Sống (C4 · Graph · Archify · Repo Graph)',
+    'mod.SUB_LIVING_ARCH_V2.short': 'Hồ sơ Kiến trúc 4 Tầng & MCP',
+    'mod.SUB_LIVING_ARCH_V2.title': 'Hồ sơ Tham chiếu Kiến trúc 4 Tầng + 2 Ray & Cổng MCP',
 
     // Mobile Bottom Bar
     'mobile.tab.exec': 'Tổng quan',
@@ -302,8 +302,8 @@ export const TRANSLATIONS: Record<Locale, Record<string, string>> = {
     'mod.M06_RUNTIME_OPS.title': 'Network Latency, Service Uptime & 24h Efficiency',
     'mod.M07_VERIFICATION.short': 'Independent QA',
     'mod.M07_VERIFICATION.title': 'Independent Quality Verification Ledger',
-    'mod.M08_ARCHITECTURE.short': 'System Architecture',
-    'mod.M08_ARCHITECTURE.title': 'System Architecture & Dependencies',
+    'mod.M08_ARCHITECTURE.short': 'Living Architecture & Contracts',
+    'mod.M08_ARCHITECTURE.title': 'Living Architecture (C4 · Graph · Archify) & 8 Core Contracts',
     'mod.M20_AUTOMATION_CONTROL.short': 'Automation & Workers',
     'mod.M20_AUTOMATION_CONTROL.title': 'Automation, Schedulers & Background Workers',
     'mod.M21_SYSTEM_ARSENAL.short': 'AI Tools & Skills Hub',
@@ -348,8 +348,8 @@ export const TRANSLATIONS: Record<Locale, Record<string, string>> = {
     'mod.SUB_AI_NOTE_SOUL.title': '5-Layer AI Context Memory & Persona',
     'mod.SUB_AI_MORE_TOOLS.short': 'Extended AI Utilities',
     'mod.SUB_AI_MORE_TOOLS.title': '9 Extended AI Workspace Utilities',
-    'mod.SUB_LIVING_ARCH_V2.short': 'Living Architecture (C4 · Graph)',
-    'mod.SUB_LIVING_ARCH_V2.title': 'Living Architecture (C4 · Graph · Archify · Repo Graph)',
+    'mod.SUB_LIVING_ARCH_V2.short': '4-Layer Blueprint & MCP Dossier',
+    'mod.SUB_LIVING_ARCH_V2.title': '4-Layer + 2-Rail Reference Blueprint & MCP Gateway Dossier',
 
     // Mobile Bottom Bar
     'mobile.tab.exec': 'Overview',

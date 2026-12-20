@@ -420,7 +420,7 @@ function buildArchifyFlows(hasMisplaced: boolean, hasSandbox: boolean): ArchifyL
           contractRule: 'Khai báo scope_path & TTL rõ ràng',
           latencyMs: 7,
           status: 'PASS',
-          sampleLog: '{"span":"01","actor":"CLAUDE_EXEC","scope":"src/modules/M16SelfHealthContract.tsx","ttl_s":300}',
+          sampleLog: '{"span":"01","actor":"KILO_EXEC","scope":"src/modules/M16SelfHealthContract.tsx","ttl_s":300}',
         },
         {
           step: 2,

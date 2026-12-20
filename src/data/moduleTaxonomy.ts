@@ -232,9 +232,9 @@ export const CANONICAL_MODULE_TAXONOMY: readonly ModuleTaxonomyEntry[] = [
     clusterId: 'SYS_CORE',
     groupKey: 'group.sys_core',
     group: 'System Control',
-    label: 'Kiến trúc Hệ thống',
-    shortLabel: 'Kiến trúc Hệ thống',
-    description: 'Sơ đồ kiến trúc đa tầng, bản đồ phụ thuộc mã nguồn (AST · API · DB), phân tích bán kính ảnh hưởng, hợp đồng chuẩn và cổng MCP.',
+    label: 'Kiến trúc Sống & Hợp đồng',
+    shortLabel: 'Kiến trúc Sống & Hợp đồng',
+    description: 'Bản đồ Kiến trúc Sống (C4 · File Graph · Archify · Repo Graph), Đăng kiểm 10 Khối B01–B10 và Bộ 8 Hợp đồng 3 Tầng (C-01..C-08).',
   },
   {
     id: 'M20_AUTOMATION_CONTROL',
@@ -522,9 +522,9 @@ export const CANONICAL_MODULE_TAXONOMY: readonly ModuleTaxonomyEntry[] = [
     clusterId: 'PUB',
     groupKey: 'group.pub',
     group: 'More',
-    label: 'Kiến trúc Sống (C4 · Graph · Archify)',
-    shortLabel: 'Kiến trúc Sống C4',
-    description: 'Bản đồ kiến trúc C4 tương tác gắn cây thư mục thực, Đồ thị liên kết file (Graph), kiểm thử luồng Log Archify và Repo Graph hội tụ ngữ cảnh AI.',
+    label: 'Hồ sơ Kiến trúc 4 Tầng & MCP',
+    shortLabel: 'Hồ sơ 4 Tầng & MCP',
+    description: 'Sơ đồ tham chiếu Hệ Điều Hành AI 4 Tầng + 2 Ray Dọc, hồ sơ Cổng kết nối MCP đa phiên (:8001) và tích hợp 6 nhóm công cụ kỹ thuật.',
   },
 ] as const;
 
