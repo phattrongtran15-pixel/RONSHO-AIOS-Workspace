@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node server.ts",
-    "build": "npm run check:design && vite build",
+    "build": "npm run check:design && npm run check:ops && vite build",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
-    "check:design": "tsx scripts/check-design.ts"
+    "check:design": "tsx scripts/check-design.ts",
+    "check:ops": "tsx scripts/check-operation-contract.ts"
   },
   "dependencies": {
     "@blocknote/core": "^0.57.1",

@@ -1,0 +1,162 @@
+{
+  "contract_id": "RONSHO_OPERATION_CONTRACT_V1",
+  "version": "1.0.0",
+  "status": "ACTIVE_ENFORCED",
+  "owner": "RON_HUMAN_SOVEREIGN",
+  "origin_blueprints": [
+    "OpenBot v0.92.0 (AgentStore, CQRS orchestration_events -> projection_*, Workflows 9-Node FSM, ManagedSkillService, APP_THEME_PALETTE_COLORS, agent-dock & dynamic-island)",
+    "RON-SHO AIOS Gen 3 (10 Core Blocks B01..B10, 7+1 Topology, Single Vault AIOS.db WAL, GP-07 Cross-Family Verifier)"
+  ],
+  "bot_provisioning_contract": {
+    "rule_id": "OPS-BOT-01",
+    "identity_format": "^(bot|agent)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+    "bound_thread_format": "^(openbot|ron)-thread-[a-z0-9-]+$",
+    "avatar_seed_decoupled_from_id": true,
+    "creation_serialization": "SINGLE_SEMAPHORE_QUEUE_WITH_IDEMPOTENCY_KEY",
+    "atomic_rollback_on_persist_fail": "DELETE_NEW_WORKSPACE_DIR_ZERO_ORPHANS",
+    "host_max_bots_limit": 100,
+    "required_profile_fields": [
+      "id",
+      "name",
+      "description",
+      "provider",
+      "model",
+      "reasoningEffort",
+      "access",
+      "computerUse",
+      "memory",
+      "threadId",
+      "workspacePath",
+      "avatarSeed",
+      "backupModels"
+    ],
+    "name_max_chars": 100,
+    "access_modes": ["workspace", "full"],
+    "workspace_only_invariant": "WHEN access == 'workspace' THEN computerUse = false AND writes confined to [workspacePath, sharedRoot, ...additionalFolders] MINUS excludedFolders",
+    "workspace_subdirs": [".agents/skills", ".claude/skills"]
+  },
+  "agent_multi_agent_contract": {
+    "rule_id": "OPS-AGT-02",
+    "distinct_spawn_modes": {
+      "CHILD_CHAT": {
+        "purpose": "Mở nhánh hội thoại mới cùng một Bot/Agent, kế thừa 9 Điểm SYS-08, 0 tạo thư mục mới.",
+        "creates_new_dir": false,
+        "requires_b06_lease": false
+      },
+      "NEW_AGENT": {
+        "purpose": "Tạo thực thể Agent độc lập với thư mục workspacePath riêng, Sổ cái ký ức riêng và hàng đợi sự kiện riêng.",
+        "creates_new_dir": true,
+        "requires_b06_lease": true
+      },
+      "DUPLICATE_AGENT": {
+        "purpose": "Nhân bản Agent chuẩn OpenBot: cấp agent-<uuid> & threadId mới, copy vào staged workspace rồi đổi tên nguyên tử, map lại excludedFolders tương đối, giữ avatarSeed.",
+        "requires_operation_id_idempotency": true,
+        "staged_dir_suffix": ".ron-stage",
+        "preserves_avatar_seed": true
+      }
+    },
+    "state_architecture": "CQRS_EVENT_SOURCING_TO_PROJECTION",
+    "inter_agent_handoff": {
+      "async_wait_table": "agent_waits (request_delivery_id -> wake_delivery_id)",
+      "idle_wait_cost": "ZERO_CPU_ZERO_TOKEN",
+      "cross_family_verification": "GP-07 (Builder != Verifier AI Family; RON_HUMAN_SOVEREIGN_ONLY -> ACCEPTED)"
+    }
+  },
+  "addition_extension_contract": {
+    "rule_id": "OPS-ADD-03",
+    "add_skill": {
+      "ownership_guard": "CHECK_OWNERSHIP_MARKER_BEFORE_OVERWRITE",
+      "collision_policy": "PRESERVE_USER_UNOWNED_SKILL_AND_LOG_WARNING",
+      "usage_metering": "TRACK_TOKENS_AND_COST_PER_SKILL_LOAD"
+    },
+    "add_memory": {
+      "origins": ["automatic", "manual"],
+      "dedup_key": "UNIQUE(agent_id, normalized_text)",
+      "supports_site_scope": true,
+      "supports_selective_inclusion": true
+    },
+    "add_folder": {
+      "path_validation": "REALPATH_CONTAINMENT_CHECK",
+      "exclusion_precedence": "excludedFolders ALWAYS OVERRIDES allowed_folders"
+    },
+    "add_routine_and_workflow": {
+      "routine_policies": {
+        "limit_policy": ["wait", "skip"],
+        "missed_policy": ["skip", "run-once"],
+        "run_in": ["chat", "thread"]
+      },
+      "workflow_node_kinds": [
+        "prompt",
+        "asset",
+        "llm",
+        "agent",
+        "image",
+        "trigger",
+        "condition",
+        "approval",
+        "output"
+      ],
+      "workflow_fsm_states": [
+        "running",
+        "approval",
+        "stopping",
+        "done",
+        "failed",
+        "stopped"
+      ],
+      "concurrency_modes": ["skip", "queue", "parallel"],
+      "parallel_limit_range": [2, 10],
+      "trigger_sources": [
+        "manual",
+        "schedule",
+        "webhook",
+        "github",
+        "discord",
+        "telegram",
+        "slack",
+        "email"
+      ],
+      "version_kinds": ["auto", "restore", "run"]
+    },
+    "add_channel_and_transfer": {
+      "cross_bot_file_bridge": "Shared/Transfers",
+      "direct_cross_bot_workspace_write": "FORBIDDEN"
+    }
+  },
+  "wardrobe_skin_contract": {
+    "rule_id": "OPS-SKIN-04",
+    "openbot_semantic_palette_slots": [
+      "canvas",
+      "frame",
+      "sidebar",
+      "surface",
+      "text",
+      "textMuted",
+      "border",
+      "accent",
+      "accentForeground",
+      "success",
+      "warning",
+      "danger"
+    ],
+    "obsidian_elevation_tiers": [
+      "--bg-frame",
+      "--bg-canvas",
+      "--bg-sidebar",
+      "--bg-surface",
+      "--bg-elevated",
+      "--bg-hover"
+    ],
+    "glass_finish_modes": ["solid", "window-glass"],
+    "tab_motion_token": "250ms cubic-bezier(0.22, 1, 0.36, 1)",
+    "floating_chrome": [
+      "RonAgentEdgeDock (Quick Agent Picker, Search, Child Chat vs New Agent)",
+      "RonDynamicIsland (Glass Morph Status Pill, :8001/GP-07 Live Pulse, Zero Content Overlap)"
+    ]
+  },
+  "automated_gates": {
+    "design_gate": "npm run check:design",
+    "operation_gate": "npm run check:ops",
+    "build_pipeline": "npm run check:design && npm run check:ops && vite build"
+  }
+}
