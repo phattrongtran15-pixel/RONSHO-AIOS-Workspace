@@ -29,6 +29,7 @@ export interface ComposerModelOption {
 
 interface PillComposerProps {
   agentName: string;
+  mentionCandidates?: Array<{ id: string; name: string; role?: string }>;
   draft: string;
   onDraftChange: (v: string) => void;
   execMode: AiExecutionMode;
@@ -108,6 +109,7 @@ function compactModelName(label: string): string {
 
 export const PillComposer: React.FC<PillComposerProps> = ({
   agentName,
+  mentionCandidates = [],
   draft,
   onDraftChange,
   execMode,
@@ -241,6 +243,30 @@ export const PillComposer: React.FC<PillComposerProps> = ({
   const showBtwHint = isBtwCommandDraft(draft);
   const isTaskIntent = execMode !== 'single';
 
+  const mentionMatch = draft.match(/(^|\s)@([^\s@]*)$/);
+  const filteredMentions = useMemo(() => {
+    if (!mentionMatch || mentionCandidates.length === 0) return [];
+    const q = (mentionMatch[2] || '').trim().toLowerCase();
+    const base = [
+      { id: 'everyone', name: 'everyone', role: 'Cả nhóm trả lời' },
+      ...mentionCandidates,
+    ];
+    return q
+      ? base.filter(
+          (item) =>
+            item.name.toLowerCase().includes(q) || item.id.toLowerCase().includes(q)
+        )
+      : base;
+  }, [mentionMatch, mentionCandidates]);
+
+  const applyMentionPick = (pick: { id: string; name: string }) => {
+    const token =
+      pick.id === 'everyone' ? '@everyone ' : `@[${pick.name}](agent:${pick.id}) `;
+    const replaced = draft.replace(/(^|\s)@([^\s@]*)$/, `$1${token}`);
+    onDraftChange(replaced);
+    textareaRef.current?.focus();
+  };
+
   const activeModeObj = MODE_OPTIONS.find((m) => m.id === execMode) ?? MODE_OPTIONS[0];
   const activeModelObj = modelOptions.find((m) => m.id === selectedModel);
   const compactTriggerLabel =
@@ -254,6 +280,32 @@ export const PillComposer: React.FC<PillComposerProps> = ({
       className="shrink-0 px-3 sm:px-6 pt-2.5 pb-3 sm:pb-4 bg-[var(--bg-canvas)]"
     >
       <div className="max-w-3xl mx-auto space-y-2.5" ref={shellRef}>
+        {/* @mention Picker (`@[Name](agent:<id>)` + `@everyone`) */}
+        {filteredMentions.length > 0 && (
+          <div
+            role="listbox"
+            data-testid="composer-mention-picker"
+            className="p-1.5 rounded-[var(--radius-card)] bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-xl flex flex-wrap gap-1.5"
+          >
+            <span className="px-2 py-1 text-[10.5px] font-mono-tech text-[var(--text-muted)] self-center">
+              Gọi xuyên ID (@):
+            </span>
+            {filteredMentions.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => applyMentionPick(item)}
+                className="px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-hairline)] text-[11.5px] text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <span className="font-semibold text-[var(--accent-primary)]">@{item.name}</span>
+                {item.role && (
+                  <span className="text-[10.5px] text-[var(--text-muted)]">{item.role}</span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Quiet contextual /btw slash-command bar — only appears when user actually types "/btw" */}
         {showBtwHint && (
           <button

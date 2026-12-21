@@ -8,6 +8,7 @@ import { createSwarmLeanRouter } from './server/swarmLeanBridge.ts';
 import { createCanary10CoreRouter } from './server/canaryBridge.ts';
 import { registerFunnelAccessGate } from './server/funnelAccessGate.ts';
 import { createOpenBotBotsRouter } from './server/openbotBotsRouter.ts';
+import { createOpenBotChannelsRouter } from './server/openbotChannelsRouter.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -31,6 +32,7 @@ async function startServer() {
   app.use('/api/swarm-lean', createSwarmLeanRouter());
   app.use('/api/canary/10-core', createCanary10CoreRouter(BRIDGE_URL));
   app.use('/api/openbot/bots', express.json({ limit: '2mb' }), createOpenBotBotsRouter());
+  app.use('/api/openbot/channels', express.json({ limit: '2mb' }), createOpenBotChannelsRouter());
 
   // 2. 3-Port Live Data Proxy (:8001 MCP Bridge + :3000 Control Center + :8791 Workspace API)
   app.use(

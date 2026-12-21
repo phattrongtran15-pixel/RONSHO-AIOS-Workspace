@@ -3,19 +3,36 @@ import {
   ChevronDown,
   ChevronRight,
   Folder,
+  FolderPlus,
   Plus,
   Search,
   SlidersHorizontal,
+  Users,
 } from 'lucide-react';
 import { AgentAvatar } from './AgentAvatar';
 import { STUDIO_AGENT_CHANNELS, type StudioAgentChannel } from './chatRichBlocks';
 import type { WsSessionItem } from './aiWorkspaceTypes';
+import type {
+  UiChannelMember,
+  UiChannelRecord,
+  UiSidebarFolderSection,
+} from './openbotChannelClient';
 import { useResizablePane } from '../shell/useResizablePane';
 import { PaneResizeHandle } from '../shell/PaneResizeHandle';
 
 interface ChatAgentsSidebarProps {
   activeAgentId: string;
   onSelectAgent: (agent: StudioAgentChannel) => void;
+  channels?: UiChannelRecord[];
+  activeChannelId?: string | null;
+  onSelectChannel?: (channel: UiChannelRecord) => void;
+  onCreateChannel?: (input: {
+    name: string;
+    members: UiChannelMember[];
+    leadAgentId?: string;
+  }) => Promise<void> | void;
+  customFolders?: UiSidebarFolderSection[];
+  onCreateFolder?: (name: string) => Promise<void> | void;
   sessions: WsSessionItem[];
   activeSessionId: string | null;
   onSelectSession: (sid: string) => void;
@@ -28,6 +45,12 @@ interface ChatAgentsSidebarProps {
 export const ChatAgentsSidebar: React.FC<ChatAgentsSidebarProps> = ({
   activeAgentId,
   onSelectAgent,
+  channels = [],
+  activeChannelId = null,
+  onSelectChannel,
+  onCreateChannel,
+  customFolders = [],
+  onCreateFolder,
   sessions,
   activeSessionId,
   onSelectSession,
@@ -39,6 +62,12 @@ export const ChatAgentsSidebar: React.FC<ChatAgentsSidebarProps> = ({
   const [query, setQuery] = useState('');
   const [filterTab, setFilterTab] = useState<'all' | 'unread'>('all');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [newChannelOpen, setNewChannelOpen] = useState(false);
+  const [channelName, setChannelName] = useState('');
+  const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>(['atlas', 'thu-ve-bin']);
+  const [leadId, setLeadId] = useState('atlas');
+  const [newFolderOpen, setNewFolderOpen] = useState(false);
+  const [folderName, setFolderName] = useState('');
 
   const pane = useResizablePane({
     storageKey: 'ronsho_sidebar_width_chat',
@@ -169,6 +198,188 @@ export const ChatAgentsSidebar: React.FC<ChatAgentsSidebarProps> = ({
 
       {/* Grouped Projects & Agents */}
       <div className="flex-1 overflow-y-auto p-2 space-y-3">
+        {/* Group Channels (OpenBot OPS-AGT-02 / projection_channels) */}
+        <div className="space-y-1.5">
+          <div className="px-2 py-1 flex items-center justify-between text-[11.5px] font-medium text-[var(--text-muted)]">
+            <span className="inline-flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5 text-[var(--accent-primary)]" strokeWidth={1.75} />
+              <span>Nhóm Chat ({channels.length})</span>
+            </span>
+            {onCreateChannel && (
+              <button
+                type="button"
+                data-testid="sidebar-new-channel-btn"
+                onClick={() => setNewChannelOpen((v) => !v)}
+                className="px-1.5 py-0.5 rounded-[var(--radius-xs)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[10.5px] text-[var(--text-primary)] cursor-pointer"
+              >
+                + Nhóm
+              </button>
+            )}
+          </div>
+
+          {newChannelOpen && onCreateChannel && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const name = channelName.trim();
+                if (!name) return;
+                const members = STUDIO_AGENT_CHANNELS.filter((c) =>
+                  selectedMemberIds.includes(c.id)
+                ).map((c) => ({ agentId: c.id, name: c.name, role: c.role }));
+                if (members.length === 0) return;
+                void onCreateChannel({
+                  name,
+                  members,
+                  leadAgentId: selectedMemberIds.includes(leadId) ? leadId : members[0].agentId,
+                });
+                setChannelName('');
+                setNewChannelOpen(false);
+              }}
+              className="p-2 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] border border-[var(--border-strong)] space-y-2"
+            >
+              <input
+                type="text"
+                value={channelName}
+                onChange={(e) => setChannelName(e.target.value)}
+                placeholder="Tên Nhóm (vd: Nhóm Săn Bug)"
+                aria-label="Tên Nhóm Chat mới"
+                className="w-full h-7 px-2 rounded-[var(--radius-xs)] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[11.5px] text-[var(--text-primary)]"
+              />
+              <div className="flex flex-wrap gap-1">
+                {STUDIO_AGENT_CHANNELS.map((c) => {
+                  const picked = selectedMemberIds.includes(c.id);
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() =>
+                        setSelectedMemberIds((prev) =>
+                          picked && prev.length > 1
+                            ? prev.filter((id) => id !== c.id)
+                            : picked
+                              ? prev
+                              : [...prev, c.id]
+                        )
+                      }
+                      className={`px-1.5 py-0.5 rounded-[var(--radius-xs)] text-[10.5px] border cursor-pointer ${
+                        picked
+                          ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] border-[var(--accent-primary)]'
+                          : 'bg-[var(--bg-canvas)] text-[var(--text-muted)] border-[var(--border-hairline)]'
+                      }`}
+                    >
+                      {c.name}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center justify-between gap-1.5">
+                <select
+                  value={leadId}
+                  onChange={(e) => setLeadId(e.target.value)}
+                  aria-label="Chọn Lead Agent"
+                  className="flex-1 h-7 px-1.5 rounded-[var(--radius-xs)] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[11px] text-[var(--text-primary)]"
+                >
+                  {STUDIO_AGENT_CHANNELS.filter((c) => selectedMemberIds.includes(c.id)).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      Lead: {c.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="submit"
+                  className="h-7 px-2.5 rounded-[var(--radius-xs)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[11px] font-semibold cursor-pointer"
+                >
+                  Tạo
+                </button>
+              </div>
+            </form>
+          )}
+
+          {channels.map((ch) => {
+            const active = activeChannelId === ch.id;
+            return (
+              <button
+                key={ch.id}
+                type="button"
+                data-testid={`group-channel-${ch.id}`}
+                onClick={() => onSelectChannel?.(ch)}
+                className={`w-full px-2.5 py-1.5 rounded-[var(--radius-sm)] text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                  active
+                    ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)]'
+                    : 'hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-transparent'
+                }`}
+              >
+                <span className="min-w-0 truncate text-[12px] font-semibold">{ch.name}</span>
+                <span className="font-mono-tech text-[10px] text-[var(--text-muted)] shrink-0">
+                  {ch.members.length} AI
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Custom Sidebar Folders (`openbot-sidebar-layout-v1.json`) */}
+        <div className="space-y-1">
+          <div className="px-2 py-0.5 flex items-center justify-between text-[11px] font-medium text-[var(--text-muted)]">
+            <span className="inline-flex items-center gap-1.5">
+              <FolderPlus className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Thư mục riêng ({customFolders.length})</span>
+            </span>
+            {onCreateFolder && (
+              <button
+                type="button"
+                data-testid="sidebar-new-folder-btn"
+                onClick={() => setNewFolderOpen((v) => !v)}
+                className="px-1.5 py-0.5 rounded-[var(--radius-xs)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[10.5px] text-[var(--text-primary)] cursor-pointer"
+              >
+                + Thư mục
+              </button>
+            )}
+          </div>
+          {newFolderOpen && onCreateFolder && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const clean = folderName.trim();
+                if (!clean) return;
+                void onCreateFolder(clean);
+                setFolderName('');
+                setNewFolderOpen(false);
+              }}
+              className="flex items-center gap-1 px-1"
+            >
+              <input
+                type="text"
+                value={folderName}
+                onChange={(e) => setFolderName(e.target.value)}
+                maxLength={40}
+                placeholder="Tên thư mục (<=40)..."
+                className="flex-1 min-w-0 h-7 px-2 rounded-[var(--radius-xs)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[11px] text-[var(--text-primary)]"
+              />
+              <button
+                type="submit"
+                className="h-7 px-2 rounded-[var(--radius-xs)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[11px] font-semibold cursor-pointer"
+              >
+                Lưu
+              </button>
+            </form>
+          )}
+          {customFolders.map((sec) => (
+            <div
+              key={sec.id}
+              className="px-2.5 py-1 rounded-[var(--radius-xs)] bg-[var(--bg-surface)]/50 border border-[var(--border-hairline)] text-[11.5px] text-[var(--text-secondary)] flex items-center justify-between gap-1.5"
+            >
+              <span className="inline-flex items-center gap-1.5 truncate">
+                <Folder className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />
+                <span className="truncate">{sec.name}</span>
+              </span>
+              <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+                {sec.chatIds.length}
+              </span>
+            </div>
+          ))}
+        </div>
+
         {groups.map((group) => {
           const items = filteredAgents.filter((a) => a.group === group);
           if (items.length === 0) return null;

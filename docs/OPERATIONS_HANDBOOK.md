@@ -143,7 +143,7 @@ Màn hình chính gồm **thanh Sidebar chọn Agent/Thread bên trái**, **vùn
 
 ## CHƯƠNG 8 — ẢNH CHỤP THỰC CHIẾN TRÊN RON-SHO CONTROL CENTER (`:3001`)
 
-Toàn bộ cơ chế OpenBot từ **Đợt 2** (Giỏ Áo 12 Mẫu, Kính Mờ, Tùy biến 12 Khe Màu, `RonDynamicIsland`, `RonAgentEdgeDock`) và **Đợt 3** (Tạo/Nhân bản Bot chuẩn `OPS-BOT-01..03`, `OperationGuard`, `Computer Use` fail-closed, `MCP/CLI Opt-In`) đã chạy sống trên cổng `http://127.0.0.1:3001/`:
+Toàn bộ cơ chế OpenBot từ **Đợt 2** (Giỏ Áo 12 Mẫu, Kính Mờ, Tùy biến 12 Khe Màu, `RonDynamicIsland`, `RonAgentEdgeDock`), **Đợt 3** (Tạo/Nhân bản Bot chuẩn `OPS-BOT-01..03`) và **Đợt 5** (Tạo Nhóm `Channels`, `@mention` xuyên ID, `agent_waits`, `Sidebar Folders`, `Shared/Transfers/` — xem chi tiết tại [`PLAYBOOK_E2E_6_SHEET.md`](./PLAYBOOK_E2E_6_SHEET.md)) đã chạy sống trên cổng `http://127.0.0.1:3001/`:
 
 ### 8.1. Màn hình chính với đủ 2 Cục Nổi OpenBot (không che khuất nội dung)
 - **Đảo Động (`RonDynamicIsland`)** nằm gọn trên khe giữa thanh đỉnh; **`Ctrl+K` Command Palette** dời gọn sang cụm phải nên không xung đột chữ.

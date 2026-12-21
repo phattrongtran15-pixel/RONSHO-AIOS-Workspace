@@ -58,6 +58,19 @@ import {
 } from './RichTurnBlocks';
 import { StewardMarkdown } from '../steward/StewardMarkdown';
 import { useControlCenter } from '../../state/ControlCenterContext';
+import {
+  commitOpenBotTransferApi,
+  createOpenBotChannelApi,
+  fetchOpenBotChannelWorkspace,
+  postOpenBotChannelMessageApi,
+  previewChannelRecipients,
+  registerOpenBotWaitApi,
+  saveOpenBotSidebarLayoutApi,
+  wakeOpenBotWaitApi,
+  type UiAgentWait,
+  type UiChannelRecord,
+  type UiSidebarFolderSection,
+} from './openbotChannelClient';
 
 interface AiCommTabProps {
   navState: AiWorkspaceNavState;
@@ -131,6 +144,12 @@ export const AiCommTab: React.FC<AiCommTabProps> = ({
   const [hasUnseenRollingDelta, setHasUnseenRollingDelta] = useState(false);
   const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
 
+  // OpenBot Group Channels, Sidebar Folders & `agent_waits`
+  const [channels, setChannels] = useState<UiChannelRecord[]>([]);
+  const [activeChannelId, setActiveChannelId] = useState<string | null>(null);
+  const [agentWaits, setAgentWaits] = useState<UiAgentWait[]>([]);
+  const [customFolders, setCustomFolders] = useState<UiSidebarFolderSection[]>([]);
+
   // Ephemeral /btw Side-Question Chat state (isolated from main thread)
   const [btwOpen, setBtwOpen] = useState(false);
   const [btwMessages, setBtwMessages] = useState<BtwSideMessage[]>([]);
@@ -147,10 +166,41 @@ export const AiCommTab: React.FC<AiCommTabProps> = ({
     [activeAgentId]
   );
 
+  const activeChannel = useMemo(
+    () => channels.find((c) => c.id === activeChannelId) ?? null,
+    [channels, activeChannelId]
+  );
+
+  const activeRecipientPreview = useMemo(
+    () => (activeChannel ? previewChannelRecipients(activeChannel, draft) : null),
+    [activeChannel, draft]
+  );
+
+  const mentionCandidates = useMemo(() => {
+    if (activeChannel) {
+      return activeChannel.members.map((m) => ({
+        id: m.agentId,
+        name: m.name,
+        role: m.role,
+      }));
+    }
+    return STUDIO_AGENT_CHANNELS.map((c) => ({ id: c.id, name: c.name, role: c.role }));
+  }, [activeChannel]);
+
   const messages: RichChatMessage[] = useMemo(() => {
+    if (activeChannel) {
+      return activeChannel.messages.map((m) => ({
+        message_id: m.messageId,
+        role: m.senderType === 'user' ? 'user' : 'assistant',
+        content: m.text,
+        rich: {
+          timestampLabel: `${m.senderName} · Đích: ${m.recipientIds.join(', ')}${m.idleIds.length > 0 ? ` · Idle: ${m.idleIds.join(', ')}` : ''}`,
+        },
+      }));
+    }
     if (liveMessages && liveMessages.length > 0) return liveMessages;
     return agentMessagesMap[activeAgentId] ?? buildSeedConversationForAgent(activeAgentId);
-  }, [liveMessages, agentMessagesMap, activeAgentId]);
+  }, [activeChannel, liveMessages, agentMessagesMap, activeAgentId]);
 
   const steward = useStewardBrain({
     workspaceId: navState.workspaceId,
@@ -178,7 +228,15 @@ export const AiCommTab: React.FC<AiCommTabProps> = ({
     [online, steward.refreshPin]
   );
 
+  const reloadChannelWorkspace = useCallback(async () => {
+    const ws = await fetchOpenBotChannelWorkspace();
+    setChannels(ws.channels);
+    setAgentWaits(ws.waits);
+    setCustomFolders(ws.sections);
+  }, []);
+
   const bootstrapAll = useCallback(async () => {
+    void reloadChannelWorkspace();
     const boot = await loadWorkspaceBootstrap();
     setOnline(boot.online);
     setNoAiAvailable(boot.noAiAvailable);
@@ -551,6 +609,34 @@ export const AiCommTab: React.FC<AiCommTabProps> = ({
     }
     if (!overridePrompt) setDraft('');
     setLastPrompt(text);
+
+    // Route through OpenBot Group Channel store (`/api/openbot/channels`) when Group Chat is active
+    if (activeChannel) {
+      const reqId = `req-${Date.now().toString(36)}`;
+      const res = await postOpenBotChannelMessageApi(activeChannel.id, {
+        text,
+        senderType: 'user',
+        senderId: 'ron-sovereign',
+        senderName: 'Anh Ron',
+        requestId: reqId,
+      });
+      if (res.ok && res.channel && res.resolution) {
+        const targetNames = res.resolution.recipientIds
+          .map((id) => activeChannel.members.find((m) => m.agentId === id)?.name || id)
+          .join(', ');
+        await postOpenBotChannelMessageApi(activeChannel.id, {
+          text: `Đã nhận lệnh theo chế độ **${res.resolution.mode}** -> Đích trả lời: **${targetNames}** (thành viên khác giữ trạng thái \`idle\` 0 tốn token).`,
+          senderType: 'agent',
+          senderId: res.resolution.recipientIds[0] || activeChannel.leadAgentId,
+          senderName: targetNames || activeChannel.leadAgentId,
+          requestId: reqId,
+        });
+        await reloadChannelWorkspace();
+      } else if (res.error) {
+        setErrorText(res.error);
+      }
+      return;
+    }
     if (consentSwitchTo) steward.setAgentMode(consentSwitchTo);
     setUserScrolledUp(false);
     setHasUnseenRollingDelta(false);
@@ -855,11 +941,40 @@ export const AiCommTab: React.FC<AiCommTabProps> = ({
         <div className="hidden md:flex h-full shrink-0">
           <ChatAgentsSidebar
             activeAgentId={activeAgentId}
-            onSelectAgent={handleSelectAgent}
+            onSelectAgent={(ch) => {
+              setActiveChannelId(null);
+              handleSelectAgent(ch);
+            }}
+            channels={channels}
+            activeChannelId={activeChannelId}
+            onSelectChannel={(ch) => setActiveChannelId(ch.id)}
+            onCreateChannel={async (input) => {
+              const res = await createOpenBotChannelApi(input);
+              if (res.ok && res.channel) {
+                await reloadChannelWorkspace();
+                setActiveChannelId(res.channel.id);
+                setHindsightBanner(`Đã tạo Nhóm "${res.channel.name}" (${res.channel.members.length} Agent)`);
+              } else if (res.error) {
+                setErrorText(res.error);
+              }
+            }}
+            customFolders={customFolders}
+            onCreateFolder={async (name) => {
+              const next = [...customFolders, { id: `sec-${Date.now().toString(36)}`, name, chatIds: [] }];
+              const res = await saveOpenBotSidebarLayoutApi(next);
+              if (res.ok && res.layout) {
+                setCustomFolders(res.layout.sections);
+              } else if (res.error) {
+                setErrorText(res.error);
+              }
+            }}
             sessions={sessions}
             activeSessionId={navState.activeSessionId}
             onSelectSession={(sid) => onUpdateNav({ activeSessionId: sid })}
-            onNewChat={() => void handleNewChat()}
+            onNewChat={() => {
+              setActiveChannelId(null);
+              void handleNewChat();
+            }}
             unreadByAgent={unreadByAgent}
             resizable
             onCollapse={() => setSidebarOpen(false)}
@@ -995,6 +1110,70 @@ export const AiCommTab: React.FC<AiCommTabProps> = ({
             </button>
           </div>
         </header>
+
+        {/* Active Group Channel Bar (`#recipients`, `agent_waits`, `Shared/Transfers`) */}
+        {activeChannel && (
+          <div className="px-3.5 py-2 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span className="font-semibold text-[var(--text-primary)]">{activeChannel.name}</span>
+              <span className="font-mono-tech text-[10.5px] text-[var(--accent-kicker)]">
+                Lead: {activeChannel.members.find((m) => m.agentId === activeChannel.leadAgentId)?.name || activeChannel.leadAgentId}
+              </span>
+              {activeRecipientPreview && (
+                <span className="font-mono-tech text-[10.5px] text-[var(--text-secondary)]">
+                  Đích nhận: {activeRecipientPreview.recipientIds.join(', ')} ({activeRecipientPreview.mode})
+                  {activeRecipientPreview.idleIds.length > 0 ? ` · Idle: ${activeRecipientPreview.idleIds.join(', ')}` : ''}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {agentWaits.filter((w) => !w.wokenAtUtc).slice(0, 1).map((w) => (
+                <button
+                  key={w.waitId}
+                  type="button"
+                  onClick={() => void wakeOpenBotWaitApi(w.waitId).then(() => reloadChannelWorkspace())}
+                  className="h-7 px-2 rounded-[var(--radius-xs)] border border-[var(--accent-primary)] text-[11px] font-medium text-[var(--accent-primary)] cursor-pointer"
+                >
+                  Đánh thức {w.fromAgentId}
+                </button>
+              ))}
+              {activeChannel.members.length >= 2 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    void registerOpenBotWaitApi({
+                      fromAgentId: activeChannel.leadAgentId,
+                      toAgentId: activeChannel.members.find((m) => m.agentId !== activeChannel.leadAgentId)?.agentId || activeChannel.leadAgentId,
+                      channelId: activeChannel.id,
+                      reason: 'Cross-agent wait',
+                    }).then(() => reloadChannelWorkspace())
+                  }
+                  className="h-7 px-2 rounded-[var(--radius-xs)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[11px] text-[var(--text-secondary)] cursor-pointer"
+                >
+                  Ngủ chờ 0-tok ({agentWaits.filter((w) => !w.wokenAtUtc).length})
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() =>
+                  void commitOpenBotTransferApi({
+                    fromAgentId: activeChannel.leadAgentId,
+                    toAgentId: activeChannel.members.find((m) => m.agentId !== activeChannel.leadAgentId)?.agentId || activeChannel.leadAgentId,
+                    fileName: `handoff-${Date.now().toString(36)}.md`,
+                    content: `# Shared Transfer from ${activeChannel.name}`,
+                  }).then((r) => {
+                    if (r.ok && r.transferId) {
+                      setHindsightBanner(`Đã gửi tệp qua Shared/Transfers/${r.transferId}/`);
+                    }
+                  })
+                }
+                className="h-7 px-2 rounded-[var(--radius-xs)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[11px] text-[var(--text-primary)] cursor-pointer"
+              >
+                Gửi Shared/Transfers
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Subtle Non-Intrusive Feedback Banners */}
         {hindsightBanner && (
@@ -1212,7 +1391,8 @@ export const AiCommTab: React.FC<AiCommTabProps> = ({
 
         {/* Single-Pill Gemini-style Composer */}
         <PillComposer
-          agentName={activeAgent.name}
+          agentName={activeChannel ? activeChannel.name : activeAgent.name}
+          mentionCandidates={mentionCandidates}
           draft={draft}
           onDraftChange={setDraft}
           execMode={execMode}

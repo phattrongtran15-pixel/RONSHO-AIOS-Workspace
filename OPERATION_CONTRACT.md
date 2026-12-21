@@ -1,7 +1,7 @@
 # RON-SHO OS — HỢP ĐỒNG VẬN HÀNH CHUẨN OPENBOT & AIOS (OPERATION CONTRACT SSOT v1.1)
 
 > **Phạm vi:** Toàn bộ cơ chế tạo Bot, tạo/nhân bản Agent, quy tắc Thêm tài nguyên, Giỏ Áo Mới, cổng CLI/MCP & Sổ tay kèm ảnh thực chiến trên `RONSHO-AIOS-Workspace` (`:3001`), đồng bộ từ `OpenBot v0.92.0` + `RON-SHO Gen 3`.
-> **Bản máy đọc khóa cổng:** [`docs/contracts/OPERATION_CONTRACT_V1.json`](./docs/contracts/OPERATION_CONTRACT_V1.json) · **Sổ tay kèm 29 ảnh:** [`docs/OPERATIONS_HANDBOOK.md`](./docs/OPERATIONS_HANDBOOK.md) · **Hợp đồng Giao diện:** [`DESIGN_CONTRACT.md`](./DESIGN_CONTRACT.md).
+> **Bản máy đọc khóa cổng:** [`docs/contracts/OPERATION_CONTRACT_V1.json`](./docs/contracts/OPERATION_CONTRACT_V1.json) · **Sổ tay kèm 34 ảnh:** [`docs/OPERATIONS_HANDBOOK.md`](./docs/OPERATIONS_HANDBOOK.md) · **Playbook E2E 6 Sheet & 11 ảnh Nhóm:** [`docs/PLAYBOOK_E2E_6_SHEET.md`](./docs/PLAYBOOK_E2E_6_SHEET.md) · **Hợp đồng Giao diện:** [`DESIGN_CONTRACT.md`](./DESIGN_CONTRACT.md).
 
 ---
 

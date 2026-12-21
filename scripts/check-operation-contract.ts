@@ -12,6 +12,7 @@ const root = process.cwd();
 const REQUIRED_DOCS = [
   'OPERATION_CONTRACT.md',
   'docs/OPERATIONS_HANDBOOK.md',
+  'docs/PLAYBOOK_E2E_6_SHEET.md',
   'docs/contracts/OPERATION_CONTRACT_V1.json',
   'DESIGN_CONTRACT.md',
   'docs/UI_DESIGN_CONTRACT.schema.json',
@@ -142,10 +143,10 @@ function checkOperationContractSchema(violations: OpsViolation[]): void {
   }
 }
 
-function checkHandbookLinksAndScreenshots(violations: OpsViolation[]): void {
+function checkHandbookLinksAndScreenshots(violations: OpsViolation[]): number {
   const rel = 'docs/OPERATIONS_HANDBOOK.md';
   const full = path.join(root, rel);
-  if (!fs.existsSync(full)) return;
+  if (!fs.existsSync(full)) return 0;
 
   const text = fs.readFileSync(full, 'utf8');
   for (const token of ['OPS-BOT-01', 'OPS-AGT-02', 'OPS-ADD-03', 'OPS-SKIN-04', 'OPS-CLI-MCP-05', 'OPS-RUNTIME-06', 'GP-07', 'ACCEPTED']) {
@@ -177,13 +178,54 @@ function checkHandbookLinksAndScreenshots(violations: OpsViolation[]): void {
       });
     }
   }
+  return imageRefs.length;
+}
+
+function checkPlaybookLinksAndScreenshots(violations: OpsViolation[]): number {
+  const rel = 'docs/PLAYBOOK_E2E_6_SHEET.md';
+  const full = path.join(root, rel);
+  if (!fs.existsSync(full)) return 0;
+
+  const text = fs.readFileSync(full, 'utf8');
+  const imageRefs = Array.from(text.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)).map((m) => m[1].trim());
+  const shotRefs = Array.from(text.matchAll(/g0\d[b]?_[a-z0-9_]+\.png/g)).map((m) => m[0]);
+  const dir = path.dirname(full);
+
+  if (imageRefs.length + shotRefs.length < 11) {
+    violations.push({
+      ruleId: 'OPS-11-PLAYBOOK-SCREENSHOTS',
+      file: rel,
+      message: `PLAYBOOK_E2E_6_SHEET.md must reference >= 11 group screenshots`,
+    });
+  }
+  for (const ref of imageRefs) {
+    const resolved = path.resolve(dir, ref);
+    if (!fs.existsSync(resolved)) {
+      violations.push({
+        ruleId: 'OPS-12-BROKEN-PLAYBOOK-SHOT',
+        file: rel,
+        message: `Broken screenshot reference in playbook: ${ref}`,
+      });
+    }
+  }
+  for (const shot of new Set(shotRefs)) {
+    if (!fs.existsSync(path.join(dir, 'assets', 'openbot_group_shots', shot))) {
+      violations.push({
+        ruleId: 'OPS-12-MISSING-PLAYBOOK-SHOT',
+        file: rel,
+        message: `Missing group shot file in docs/assets/openbot_group_shots/: ${shot}`,
+      });
+    }
+  }
+  return new Set([...imageRefs, ...shotRefs]).size;
 }
 
 function main(): void {
   const violations: OpsViolation[] = [];
   checkRequiredFiles(violations);
   checkOperationContractSchema(violations);
-  checkHandbookLinksAndScreenshots(violations);
+  const handbookShots = checkHandbookLinksAndScreenshots(violations);
+  const playbookShots = checkPlaybookLinksAndScreenshots(violations);
 
   if (violations.length > 0) {
     console.error(`OPERATION CONTRACT GATE FAILED (${violations.length} violation(s)):`);
@@ -192,7 +234,9 @@ function main(): void {
     }
     process.exit(1);
   }
-  console.log('OPERATION CONTRACT PASS — SSOT V1.1 (OPS-BOT-01..OPS-RUNTIME-06) & Illustrated Handbook (29 PNG) verified.');
+  console.log(
+    `OPERATION CONTRACT PASS — SSOT V1.1, Handbook (${handbookShots} imgs) & Playbook 6-Sheet (${playbookShots} group shots) verified.`
+  );
 }
 
 main();
