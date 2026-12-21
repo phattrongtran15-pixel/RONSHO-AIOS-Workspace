@@ -287,6 +287,8 @@ interface StewardContextValue {
   platformActivity: AiPlatformActivityEntry[];
   platformSaving: boolean;
   platformError: string | null;
+  openbotVaultStatus: { vaultRoot: string; botsCount: number; recentEventsCount: number } | null;
+  refreshOpenBotVault: () => Promise<void>;
   selectedModelProfile: ModelSelectionProfile;
   manualModelId: string | null;
   setModelSelection: (profile: ModelSelectionProfile, manualModelId?: string | null) => void;
@@ -393,6 +395,11 @@ export const StewardProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [platformActivity, setPlatformActivity] = useState<AiPlatformActivityEntry[]>([]);
   const [platformSaving, setPlatformSaving] = useState(false);
   const [platformError, setPlatformError] = useState<string | null>(null);
+  const [openbotVaultStatus, setOpenbotVaultStatus] = useState<{
+    vaultRoot: string;
+    botsCount: number;
+    recentEventsCount: number;
+  } | null>(null);
   const [selectedModelProfile, setSelectedModelProfile] = useState<ModelSelectionProfile>('auto');
   const [manualModelId, setManualModelId] = useState<string | null>(null);
   const [lastExecutionMeta, setLastExecutionMeta] = useState<LastModelExecutionMeta | null>(null);
@@ -518,10 +525,40 @@ export const StewardProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, []);
 
+  const refreshOpenBotVault = useCallback(async () => {
+    try {
+      const [botsRes, eventsRes] = await Promise.all([
+        fetch('/api/openbot/bots'),
+        fetch('/api/openbot/bots/events?limit=25'),
+      ]);
+      if (!botsRes.ok) return;
+      const botsData = (await botsRes.json()) as {
+        ok?: boolean;
+        vaultRoot?: string;
+        bots?: AgentProfileConfig[];
+      };
+      let recentEventsCount = 0;
+      if (eventsRes.ok) {
+        const evData = (await eventsRes.json()) as { events?: unknown[] };
+        if (Array.isArray(evData.events)) recentEventsCount = evData.events.length;
+      }
+      if (botsData.ok && botsData.vaultRoot) {
+        setOpenbotVaultStatus({
+          vaultRoot: botsData.vaultRoot,
+          botsCount: Array.isArray(botsData.bots) ? botsData.bots.length : 0,
+          recentEventsCount,
+        });
+      }
+    } catch {
+      // non-blocking when running without local Vault server
+    }
+  }, []);
+
   useEffect(() => {
     void refreshCapabilities();
     void refreshPlatformConfig();
-  }, [refreshCapabilities, refreshPlatformConfig]);
+    void refreshOpenBotVault();
+  }, [refreshCapabilities, refreshOpenBotVault, refreshPlatformConfig]);
 
   const savePlatformConfig = useCallback(async (next: AiPlatformConfigState) => {
     setPlatformSaving(true);
@@ -637,23 +674,46 @@ export const StewardProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (!guard.begin(operationId)) {
         return { ok: false, error: 'Thao tác tạo Bot đang xử lý hoặc trùng operationId.' };
       }
-      const built = buildNewBotAgentProfile(input, platformConfig.agents);
-      if (!built.ok) {
-        guard.rollback(operationId);
-        return { ok: false, error: built.error };
+
+      let createdAgent: AgentProfileConfig | null = null;
+      try {
+        const vaultRes = await fetch('/api/openbot/bots', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ input, operationId }),
+        });
+        const vaultData = (await vaultRes.json()) as {
+          ok?: boolean;
+          bot?: AgentProfileConfig;
+          error?: string;
+        };
+        if (!vaultRes.ok || !vaultData.ok || !vaultData.bot) {
+          guard.rollback(operationId);
+          return { ok: false, error: vaultData.error || `HTTP ${vaultRes.status}` };
+        }
+        createdAgent = vaultData.bot;
+      } catch {
+        const built = buildNewBotAgentProfile(input, platformConfig.agents);
+        if (!built.ok) {
+          guard.rollback(operationId);
+          return { ok: false, error: built.error };
+        }
+        createdAgent = built.agent;
       }
+
       const res = await savePlatformConfig({
         ...platformConfig,
-        agents: [...platformConfig.agents, built.agent],
+        agents: [...platformConfig.agents, createdAgent],
       });
       if (!res.ok) {
         guard.rollback(operationId);
         return { ok: false, error: res.error || 'Không lưu được hồ sơ Bot.' };
       }
       guard.complete(operationId);
-      return { ok: true, agent: built.agent };
+      void refreshOpenBotVault();
+      return { ok: true, agent: createdAgent };
     },
-    [platformConfig, savePlatformConfig]
+    [platformConfig, refreshOpenBotVault, savePlatformConfig]
   );
 
   const duplicateOpenBotAgent = useCallback(
@@ -667,29 +727,62 @@ export const StewardProvider: React.FC<{ children: React.ReactNode }> = ({ child
         guard.rollback(operationId);
         return { ok: false, error: 'Không tìm thấy Agent nguồn để nhân bản.' };
       }
-      const dup = buildDuplicatedAgentProfile(source, platformConfig.agents);
-      if (!dup.ok) {
-        guard.rollback(operationId);
-        return { ok: false, error: dup.error };
+
+      let clonedAgent: AgentProfileConfig | null = null;
+      try {
+        const vaultRes = await fetch(
+          `/api/openbot/bots/${encodeURIComponent(sourceAgentId)}/duplicate`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ operationId, fallbackSource: source }),
+          }
+        );
+        const vaultData = (await vaultRes.json()) as {
+          ok?: boolean;
+          bot?: AgentProfileConfig;
+          error?: string;
+        };
+        if (!vaultRes.ok || !vaultData.ok || !vaultData.bot) {
+          guard.rollback(operationId);
+          return { ok: false, error: vaultData.error || `HTTP ${vaultRes.status}` };
+        }
+        clonedAgent = vaultData.bot;
+      } catch {
+        const dup = buildDuplicatedAgentProfile(source, platformConfig.agents);
+        if (!dup.ok) {
+          guard.rollback(operationId);
+          return { ok: false, error: dup.error };
+        }
+        clonedAgent = dup.agent;
       }
+
       const res = await savePlatformConfig({
         ...platformConfig,
-        agents: [...platformConfig.agents, dup.agent],
+        agents: [...platformConfig.agents, clonedAgent],
       });
       if (!res.ok) {
         guard.rollback(operationId);
         return { ok: false, error: res.error || 'Không lưu được Agent nhân bản.' };
       }
       guard.complete(operationId);
-      return { ok: true, agent: dup.agent };
+      void refreshOpenBotVault();
+      return { ok: true, agent: clonedAgent };
     },
-    [platformConfig, savePlatformConfig]
+    [platformConfig, refreshOpenBotVault, savePlatformConfig]
   );
 
   const removeAgentProfile = useCallback(
     async (agentId: string) => {
       if (platformConfig.agents.length <= 1) {
         return { ok: false, error: 'Phải giữ lại tối thiểu 1 Agent hoạt động.' };
+      }
+      try {
+        await fetch(`/api/openbot/bots/${encodeURIComponent(agentId)}`, {
+          method: 'DELETE',
+        });
+      } catch {
+        // non-blocking for legacy platform-only entries
       }
       const remaining = platformConfig.agents.filter((a) => a.id !== agentId);
       const res = await savePlatformConfig({
@@ -699,9 +792,10 @@ export const StewardProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (res.ok && activeAgentId === agentId && remaining[0]) {
         setActiveAgentId(remaining[0].id);
       }
+      void refreshOpenBotVault();
       return res;
     },
-    [activeAgentId, platformConfig, savePlatformConfig]
+    [activeAgentId, platformConfig, refreshOpenBotVault, savePlatformConfig]
   );
 
   const upsertProvider = useCallback(
@@ -1936,6 +2030,8 @@ export const StewardProvider: React.FC<{ children: React.ReactNode }> = ({ child
       platformActivity,
       platformSaving,
       platformError,
+      openbotVaultStatus,
+      refreshOpenBotVault,
       selectedModelProfile,
       manualModelId,
       setModelSelection,
@@ -2022,6 +2118,8 @@ export const StewardProvider: React.FC<{ children: React.ReactNode }> = ({ child
       platformActivity,
       platformSaving,
       platformError,
+      openbotVaultStatus,
+      refreshOpenBotVault,
       selectedModelProfile,
       manualModelId,
       setModelSelection,

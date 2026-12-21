@@ -90,6 +90,8 @@ export const AiPlatformSettingsPanel: React.FC<AiPlatformSettingsPanelProps> = (
     platformActivity,
     platformSaving,
     platformError,
+    openbotVaultStatus,
+    refreshOpenBotVault,
     discoveredCapabilities,
     capabilityMatrix,
     memories,
@@ -1337,6 +1339,27 @@ export const AiPlatformSettingsPanel: React.FC<AiPlatformSettingsPanelProps> = (
             <Plus className="w-3.5 h-3.5" />
             <span>Thêm Agent</span>
           </button>
+        </div>
+
+        {/* OpenBot Physical Bot Vault Status (:3001) */}
+        <div className="px-3 py-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+          <div className="min-w-0 flex items-center gap-2">
+            <Database className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+            <span className="font-mono-tech text-[var(--text-secondary)] truncate">
+              {openbotVaultStatus?.vaultRoot || 'RON_AIOS_VAULT/openbot_agents'}
+            </span>
+          </div>
+          <div className="flex items-center gap-2.5 shrink-0 font-mono-tech text-[11px] text-[var(--text-muted)]">
+            <span>{openbotVaultStatus?.botsCount ?? 0} Bot thật</span>
+            <span>· {openbotVaultStatus?.recentEventsCount ?? 0} CQRS events</span>
+            <button
+              type="button"
+              onClick={() => void refreshOpenBotVault()}
+              className="px-2 py-0.5 rounded border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[var(--text-primary)] cursor-pointer"
+            >
+              Làm mới
+            </button>
+          </div>
         </div>
 
         {/* Agent Selector Strip */}
