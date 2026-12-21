@@ -1,6 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Box,
   Columns2,
   FileText,
   Layers,
@@ -23,16 +22,12 @@ import {
   shortProviderName,
 } from '../../utils/unifiedShellLogic';
 import { VisualRoutingStudio43 } from './VisualRoutingStudio43';
+import { PaneResizeHandle } from '../shell/PaneResizeHandle';
+import { useResizablePane } from '../shell/useResizablePane';
 
 const LazyNotionSandbox = lazy(() =>
   import('../../modules/workspace/components/NotionSandboxStudio').then((m) => ({
     default: m.NotionSandboxStudio,
-  }))
-);
-
-const LazyThreeTopology = lazy(() =>
-  import('./ThreeTopologyCanvas').then((m) => ({
-    default: m.ThreeTopologyCanvas,
   }))
 );
 
@@ -46,7 +41,6 @@ const SPLIT_TABS: Array<{ id: SplitWorkspaceTab; label: string; icon: React.Reac
   { id: 'chat', label: 'AI Chat', icon: <MessageSquare className="w-3.5 h-3.5" /> },
   { id: 'blocknote', label: 'BlockNote', icon: <FileText className="w-3.5 h-3.5" /> },
   { id: 'routing', label: 'Routing 43', icon: <Network className="w-3.5 h-3.5" /> },
-  { id: 'topology', label: '3D', icon: <Box className="w-3.5 h-3.5" /> },
   { id: 'waves', label: 'Wave 4/5', icon: <Layers className="w-3.5 h-3.5" /> },
 ];
 
@@ -73,6 +67,16 @@ export const UnifiedSplitWorkspace: React.FC = () => {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+
+  const pane = useResizablePane({
+    storageKey: 'ronsho_sidebar_width_split',
+    defaultWidth: 400,
+    minWidth: 300,
+    maxWidth: 680,
+    edge: 'left',
+    collapseThreshold: 210,
+    onCollapse: () => setOpen(false),
+  });
 
   const selectedModel = useMemo(
     () =>
@@ -333,29 +337,6 @@ export const UnifiedSplitWorkspace: React.FC = () => {
           <VisualRoutingStudio43 compact initialHighlightModelId={selectedModelId} />
         )}
 
-        {activeTab === 'topology' && (
-          <Suspense fallback={<TabLoading label="3D Topology (Three.js)" />}>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12.5px] font-semibold text-[var(--text-primary)]">
-                  Bản đồ 3D Topology · 3 Miền
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigate('WS_TOPOLOGY_3D');
-                    setOpen(false);
-                  }}
-                  className="text-[11.5px] text-[var(--accent-kicker)] hover:underline cursor-pointer"
-                >
-                  Mở toàn màn hình →
-                </button>
-              </div>
-              <LazyThreeTopology heightClass="h-64" />
-            </div>
-          </Suspense>
-        )}
-
         {activeTab === 'waves' && (
           <div className="space-y-3">
             <div className="text-[12.5px] font-semibold text-[var(--text-primary)]">
@@ -411,8 +392,18 @@ export const UnifiedSplitWorkspace: React.FC = () => {
         {/* Desktop Docked Split Pane */}
         <aside
           aria-label="Khung Workspace AI Chia đôi"
-          className="hidden lg:block w-[380px] xl:w-[420px] shrink-0 border-l border-[var(--border-strong)] sticky top-12 h-[calc(100vh-3rem)]"
+          data-dragging={pane.isDragging ? 'true' : 'false'}
+          style={{ '--split-pane-w': `${pane.width}px` } as React.CSSProperties}
+          className="resizable-pane-shell hidden lg:block w-[var(--split-pane-w)] shrink-0 border-l border-[var(--border-strong)] sticky top-12 h-[calc(100vh-3rem)]"
         >
+          <PaneResizeHandle
+            edge="left"
+            isDragging={pane.isDragging}
+            collapseArmed={pane.collapseArmed}
+            testId="split-workspace-resize-handle"
+            label="Kéo để co giãn Workspace Chia đôi (kéo sát phải để đóng, nhấn đúp đặt lại)"
+            handleProps={pane.handleProps}
+          />
           {panelBody}
         </aside>
 

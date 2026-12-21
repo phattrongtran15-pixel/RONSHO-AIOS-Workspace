@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Settings2, Sparkles } from 'lucide-react';
+import { Check, ChevronDown, Settings2 } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 import { useSteward } from '../../state/StewardContext';
 import { useSettings } from '../../state/SettingsContext';
 import { resolveModelRoute, type ModelSelectionProfile } from '../../data/aiPlatform';
@@ -104,7 +105,7 @@ export const ModelSelectorMenu: React.FC<ModelSelectorMenuProps> = ({
           compact ? 'h-7 px-2 text-[11.5px]' : 'h-8 px-2.5 text-[12px]'
         }`}
       >
-        <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
+        <RSIcon name="orchestration/smart-route" size={14} state="idle" className="shrink-0" />
         <span className="font-medium max-w-[140px] truncate">{currentLabel}</span>
         <ChevronDown className="w-3 h-3 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
       </button>

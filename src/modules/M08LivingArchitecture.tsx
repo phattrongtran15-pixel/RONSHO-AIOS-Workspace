@@ -100,7 +100,7 @@ export const M08LivingArchitecture: React.FC = () => {
               Kiến trúc Sống & Hợp đồng Hệ thống
             </h1>
             <p className="text-[12px] text-[var(--text-secondary)]">
-              Bản đồ Kiến trúc Sống (C4 · File Graph · Archify · Repo Graph), Bộ 8 Hợp đồng Vận hành & Thiết kế (C-01..C-08) và Đăng kiểm 10 Khối B01–B10 ({matchCount}/{blocks.length} khớp).
+              Bản đồ C4 · File Graph · Archify · Repo Graph, 8 Hợp đồng (C-01..C-08) & 10 Khối B01–B10 ({matchCount}/{blocks.length}).
             </p>
           </div>
 
@@ -153,7 +153,7 @@ export const M08LivingArchitecture: React.FC = () => {
                   </div>
                   <button type="button" onClick={() => openBlockDetail(b.id)} className="h-7 px-2.5 rounded border border-[var(--border-strong)] text-[11px] inline-flex items-center gap-1 shrink-0 cursor-pointer">
                     <Eye className="w-3.5 h-3.5" />
-                    <span>Thẻ</span>
+                    <span>Chi tiết →</span>
                   </button>
                 </div>
               ))}
@@ -162,7 +162,7 @@ export const M08LivingArchitecture: React.FC = () => {
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="tablist" aria-label="Chế độ điều hành Kiến trúc Sống SYS-07" className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[12px]">
+          <div role="tablist" aria-label="Chế độ điều hành Kiến trúc Sống SYS-07" className="inline-flex items-center gap-1 p-0.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[12px] overflow-x-auto whitespace-nowrap max-w-full">
             <button
               type="button"
               role="tab"

@@ -95,19 +95,19 @@ export const M20AutomationControl: React.FC = () => {
       code='SYS-08'
       topModel='System Control'
       title='Automation & Worker'
-      subtitle='Giám sát sống 6 lớp: Trung tâm Worker (B06/B10/Supervision), Hook 5 trạm, Lịch Windows, Dịch vụ, Chốt Tier-3 và Tuyến tự động.'
+      subtitle='Giám sát 6 lớp: Worker, Hook 5 trạm, Lịch Windows, Dịch vụ và Tuyến.'
       headerActions={<div className='flex items-center gap-2'>{s?.overall_health && <span className={`px-2 py-0.5 rounded border font-mono-tech text-[10.5px] font-bold ${stateBadgeClass(s.overall_health)}`}>{s.overall_health}</span>}{data?.generated_at_utc && <span className='hidden sm:inline font-mono-tech text-[11px] text-[var(--rs-text-muted)]'>UTC {data.generated_at_utc.replace('T', ' ').replace('+00:00', '')}</span>}<button type='button' onClick={() => void loadSnapshot(true)} disabled={refreshing || loading} className='h-8 px-3 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-mono-tech text-[11px] font-bold uppercase tracking-[0.06em] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60'><RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /><span>Làm mới</span></button></div>}
       kpis={kpis}
       radarChart={
         <div className='space-y-3'>
           {isStaticFallback && (
-            <div className='rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-[12.5px] text-amber-600 dark:text-amber-300 flex items-center gap-2'>
+            <div className='rounded-lg border border-[var(--border-hairline)] bg-[var(--status-warn-bg)] px-4 py-2.5 text-[12.5px] text-[var(--status-warn)] flex items-center gap-2'>
               <Clock className='w-4 h-4 shrink-0' />
               <span>Đang hiển thị bản chụp mới nhất — bấm Làm mới hoặc kiểm tra API cổng :3000.</span>
             </div>
           )}
           {error && (
-            <div className='rounded-lg border border-red-500/50 bg-red-500/10 px-4 py-3 text-[13px] text-red-600 dark:text-red-400 flex items-center gap-2'>
+            <div className='rounded-lg border border-[var(--border-hairline)] bg-[var(--status-danger-bg)] px-4 py-3 text-[13px] text-[var(--status-danger)] flex items-center gap-2'>
               <AlertTriangle className='w-4 h-4 shrink-0' />
               <span>Không lấy được dữ liệu Automation sống: {error}</span>
             </div>
@@ -198,7 +198,21 @@ export const M20AutomationControl: React.FC = () => {
       reviewEmptyText='Tất cả lớp Automation và Worker Center đều hoạt động ổn định.'
       reviewContent={<div className='space-y-2'>{hotspots.map((h) => (<div key={h.id} className='rounded-lg border border-[var(--rs-border)] bg-[var(--rs-canvas)] px-3 py-2 flex items-start justify-between gap-3'><div className='min-w-0'><div className='flex items-center gap-2'><span className={`px-1.5 py-0.5 rounded border font-mono-tech text-[10px] font-bold ${h.level === 'ERR' ? stateBadgeClass('ERROR') : stateBadgeClass('DEGRADED')}`}>{h.level}</span><span className='text-[13px] font-semibold text-[var(--rs-text)]'>{h.title}</span></div><p className='text-[12px] text-[var(--rs-text-muted)] mt-0.5'>{h.detail}</p></div></div>))}</div>}
       detailTitle='Bảng Kiểm Soát Chi Tiết (Worker Center & Live Sheet)'
-      detailActions={<div className='flex flex-wrap items-center gap-1.5'>{([['WORKERS', `Worker Center (${workerCenter?.workers.length ?? 0})`], ['ALL', 'Tất cả'], ['HOOKS', 'Hook 5 Trạm'], ['WINDOWS', 'Lịch Windows'], ['ROUTES', `Tuyến (${filteredRoutes.length})`], ['GUARDS', 'Chốt Chặn & GP-07']] as [SheetTab, string][]).map(([id, label]) => (<button key={id} type='button' onClick={() => setActiveTab(id)} className={`h-7 px-2.5 rounded-md font-mono-tech text-[11px] font-semibold border cursor-pointer ${activeTab === id ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] border-[var(--accent-primary)]' : 'bg-[var(--rs-canvas)] text-[var(--rs-text-muted)] border-[var(--rs-border)] hover:text-[var(--rs-text)]'}`}>{label}</button>))}</div>}
+      detailActions={
+        <select
+          aria-label='Chọn bảng chi tiết Automation'
+          value={activeTab}
+          onChange={(e) => setActiveTab(e.target.value as SheetTab)}
+          className='h-8 px-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[12px] font-medium text-[var(--text-primary)] cursor-pointer outline-none'
+        >
+          <option value='WORKERS'>Worker Center ({workerCenter?.workers.length ?? 0})</option>
+          <option value='ALL'>Tất cả</option>
+          <option value='HOOKS'>Hook 5 Trạm</option>
+          <option value='WINDOWS'>Lịch Windows</option>
+          <option value='ROUTES'>Tuyến ({filteredRoutes.length})</option>
+          <option value='GUARDS'>Chốt Chặn &amp; GP-07</option>
+        </select>
+      }
       detailContent={<div className='space-y-6'>{showWorkers && <WorkerCenterPanel workerCenter={workerCenter} />}<AutomationDetailSheets data={data} showHooks={showHooks} showWindows={showWindows} showRoutes={showRoutes} showGuards={showGuards} filteredRoutes={filteredRoutes} triggerFilter={triggerFilter} setTriggerFilter={setTriggerFilter} routeQuery={routeQuery} setRouteQuery={setRouteQuery} /></div>}
     />
   );

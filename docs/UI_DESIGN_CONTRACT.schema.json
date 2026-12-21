@@ -1,0 +1,125 @@
+{
+  "contract_id": "RONSHO_UI_DESIGN_CONTRACT_V1",
+  "status": "ACTIVE_ENFORCED",
+  "owner": "RON_HUMAN_SOVEREIGN",
+  "ssot_markdown": "DESIGN_CONTRACT.md",
+  "scope_glob": "products/ronsho-control-center/src/**/*.{ts,tsx,css}",
+  "linked_subcontracts": {
+    "tokens": "docs/DESIGN_TOKENS.json",
+    "components": "docs/COMPONENT_REGISTRY.json",
+    "data_truth": "docs/DATA_CONTRACT.json",
+    "responsive": "docs/RESPONSIVE_SPEC.json"
+  },
+  "token_contract": {
+    "css_entry": "src/index.css",
+    "supported_skins": [
+      "studio-soft-dark",
+      "paper-daylight",
+      "swiss-editorial",
+      "obsidian-high-contrast"
+    ],
+    "required_semantic_vars": [
+      "--bg-canvas",
+      "--bg-surface",
+      "--bg-elevated",
+      "--bg-hover",
+      "--border-hairline",
+      "--border-strong",
+      "--text-primary",
+      "--text-secondary",
+      "--text-muted",
+      "--accent-primary",
+      "--status-ok",
+      "--status-warn",
+      "--status-danger",
+      "--status-unknown"
+    ],
+    "typography": {
+      "sans": "Plus Jakarta Sans",
+      "mono": "JetBrains Mono",
+      "tabular_nums_on_metrics": true,
+      "min_font_px": 11
+    },
+    "max_focal_accent_per_screen": 2
+  },
+  "component_catalog_contract": {
+    "primitives_source": "src/components/ui/studioPrimitives.tsx",
+    "mandatory_primitives": [
+      "StatusPill",
+      "PageHeader",
+      "MetricCard",
+      "MetricStrip",
+      "UnderlineTabs",
+      "SectionPanel",
+      "AlertBanner",
+      "SignalBarChart",
+      "CleanListRow",
+      "TopologyLayout"
+    ],
+    "icon_system": {
+      "component": "src/components/icons/RSIcon.tsx",
+      "namespaces": [
+        "agent",
+        "orchestration",
+        "governance",
+        "knowledge",
+        "system"
+      ],
+      "registered_custom_glyphs": 50,
+      "ban_generic_sparkles_in_shell": true
+    },
+    "shell_architecture": {
+      "zero_iframe": true,
+      "single_global_sidebar": true,
+      "command_bar_max_height_px": 48,
+      "composer_pattern": "SINGLE_PILL_PROGRESSIVE_DISCLOSURE",
+      "thinking_stream_default_open": false
+    }
+  },
+  "data_and_state_ui_contract": {
+    "health_states": ["OK", "DEGRADED", "NO_DATA", "QUERY_ERROR"],
+    "empty_real_sample_token": "Chưa có mẫu",
+    "unknown_value_token": "—",
+    "forbid_null_to_zero_coercion": true,
+    "forbid_raw_enum_in_user_copy": ["NO_DATA · —", "⚠ INCIDENT ·"],
+    "error_message_structure": [
+      "what_happened",
+      "why_it_failed",
+      "next_recovery_action"
+    ]
+  },
+  "responsive_and_a11y_contract": {
+    "canonical_viewports": [
+      { "name": "mobile", "width": 390, "height": 844 },
+      { "name": "tablet", "width": 768, "height": 1024 },
+      { "name": "desktop", "width": 1440, "height": 900 }
+    ],
+    "min_touch_target_px": 44,
+    "forbid_root_css_scale": true,
+    "tablist_overflow_rule": "SINGLE_LINE_HORIZONTAL_SCROLL_NO_WRAP",
+    "wide_table_rule": "ISOLATED_OVERFLOW_X_AUTO_CONTAINER"
+  },
+  "automated_enforcement": {
+    "linter_script": "scripts/check-design.ts",
+    "mode": "RATCHET_CORE_PLUS_GIT_DIFF",
+    "rule_ids": [
+      "G00-FILE-MISSING",
+      "G00-CONTRACT-SCHEMA",
+      "G01-NO-HEX-IN-TSX",
+      "G02-NO-HEAVY-ALERT-FILL",
+      "G03-NO-KPI-FILTER-NOISE",
+      "G04-NO-RAW-ENUM-KPI",
+      "G05-NO-CRYPTIC-THE-CTA",
+      "G06-NO-TABLIST-WRAP",
+      "G07-NO-INCIDENT-SPAM",
+      "G08-NO-DESKTOP-FAB-COLLISION",
+      "G09-CLEAN-CHART-TICKS",
+      "G10-SAFE-BOTTOM-CLEARANCE",
+      "G11-SINGLE-PILL-COMPOSER",
+      "G12-COLLAPSED-THINKING-DEFAULT",
+      "G13-NO-SPARKLES-SLOP"
+    ],
+    "must_block_npm_build": true,
+    "must_block_git_pre_commit": true
+  }
+}

@@ -66,8 +66,8 @@ html[data-density="compact"] {
 }
 
 /* Bind Control Center default palette (Obsidian / Work Command) directly to --rs-* tokens */
-:root:not([data-palette]),
-:root[data-palette="obsidian-signal"] {
+:root:not([data-skin]):not([data-palette]),
+:root:not([data-skin])[data-palette="obsidian-signal"] {
   --bg-canvas: var(--rs-canvas);
   --bg-surface: var(--rs-surface);
   --bg-elevated: var(--rs-elevated);
@@ -83,10 +83,10 @@ html[data-density="compact"] {
   --accent-orange: var(--rs-accent-contrast);
 }
 
-:root.dark:not([data-palette]),
-:root.dark[data-palette="obsidian-signal"],
-.dark:not([data-palette]),
-.dark[data-palette="obsidian-signal"] {
+:root.dark:not([data-skin]):not([data-palette]),
+:root.dark:not([data-skin])[data-palette="obsidian-signal"],
+.dark:not([data-skin]):not([data-palette]),
+.dark:not([data-skin])[data-palette="obsidian-signal"] {
   --bg-canvas: var(--rs-canvas);
   --bg-surface: var(--rs-surface);
   --bg-elevated: var(--rs-elevated);

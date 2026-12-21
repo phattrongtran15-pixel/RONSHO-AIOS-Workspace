@@ -66,6 +66,12 @@ const M20AutomationControl = lazy(() =>
 const M21SystemArsenal = lazy(() =>
   import('./modules/M21SystemArsenal').then((m) => ({ default: m.M21SystemArsenal }))
 );
+const M22WorkflowsStudio = lazy(() =>
+  import('./modules/M22WorkflowsStudio').then((m) => ({ default: m.M22WorkflowsStudio }))
+);
+const M23LibraryStudio = lazy(() =>
+  import('./modules/M23LibraryStudio').then((m) => ({ default: m.M23LibraryStudio }))
+);
 const M17AiSteward = lazy(() =>
   import('./modules/M17AiSteward').then((m) => ({ default: m.M17AiSteward }))
 );
@@ -76,9 +82,6 @@ const VisualRoutingStudio43 = lazy(() =>
 );
 const WsBlockNotePage = lazy(() =>
   import('./modules/WsBlockNotePage').then((m) => ({ default: m.WsBlockNotePage }))
-);
-const WsTopology3DPage = lazy(() =>
-  import('./modules/WsTopology3DPage').then((m) => ({ default: m.WsTopology3DPage }))
 );
 const M18AiNotes = lazy(() =>
   import('./modules/M18AiNotes').then((m) => ({ default: m.M18AiNotes }))
@@ -185,6 +188,10 @@ const ControlCenterShell: React.FC = () => {
         return <M20AutomationControl />;
       case 'M21_SYSTEM_ARSENAL':
         return <M21SystemArsenal />;
+      case 'M22_WORKFLOWS':
+        return <M22WorkflowsStudio />;
+      case 'M23_LIBRARY':
+        return <M23LibraryStudio />;
       case 'M10_KNOWLEDGE':
         return <M10KnowledgeWorkspace />;
       case 'M11_REPORTS':
@@ -201,8 +208,6 @@ const ControlCenterShell: React.FC = () => {
         return <VisualRoutingStudio43 />;
       case 'WS_BLOCKNOTE':
         return <WsBlockNotePage />;
-      case 'WS_TOPOLOGY_3D':
-        return <WsTopology3DPage />;
       case 'SUB_CIRCUIT_PROBE':
       case 'SUB_CODE_TOPOLOGY':
       case 'SUB_MCP_BRIDGE':
@@ -260,10 +265,12 @@ const ControlCenterShell: React.FC = () => {
                 className={`flex-1 w-full min-w-0 ${
                   deepFocusMode
                     ? 'max-w-none px-2 sm:px-3 pt-2 pb-2'
-                    : isSystemGridModule ||
-                        activeModule === 'WS_ROUTING_43' ||
+                    : activeModule === 'M17_AI_STEWARD'
+                      ? 'max-w-none pb-0'
+                      : activeModule === 'WS_ROUTING_43' ||
                         activeModule === 'WS_BLOCKNOTE' ||
-                        activeModule === 'WS_TOPOLOGY_3D' ||
+                        activeModule === 'M22_WORKFLOWS' ||
+                        activeModule === 'M23_LIBRARY' ||
                         activeModule === 'SUB_CIRCUIT_PROBE' ||
                         activeModule === 'SUB_CODE_TOPOLOGY' ||
                         activeModule === 'SUB_MCP_BRIDGE' ||
@@ -271,8 +278,10 @@ const ControlCenterShell: React.FC = () => {
                         activeModule === 'SUB_AI_NOTE_SOUL' ||
                         activeModule === 'SUB_AI_MORE_TOOLS' ||
                         activeModule === 'SUB_LIVING_ARCH_V2'
-                      ? 'max-w-none pb-20 md:pb-6'
-                      : 'max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 pb-24 md:pb-10'
+                        ? 'max-w-none pb-20 md:pb-6'
+                        : isSystemGridModule
+                          ? 'max-w-none px-3.5 pt-3 pb-24 md:px-5 md:pt-4 md:pb-8'
+                          : 'max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 pb-24 md:pb-10'
                 }`}
               >
                 {snapshot.meta.lastError && (

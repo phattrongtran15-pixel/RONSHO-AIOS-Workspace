@@ -1,11 +1,22 @@
 import React from 'react';
-import { Columns2, Database, Settings, X } from 'lucide-react';
+import { Columns2, Database, FolderOpen, GitBranch, LayoutGrid, MessageSquare, MoreHorizontal, Settings, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { useControlCenter } from '../../state/ControlCenterContext';
 import { useSettings } from '../../state/SettingsContext';
 import { useUnifiedSplit } from '../../state/UnifiedSplitContext';
-import { renderAppleModuleIcon, SfEllipsisCircle } from '../icons/AppleSymbols';
+import { renderAppleModuleIcon } from '../icons/AppleSymbols';
 import type { ModuleId } from '../../types/controlCenter';
+
+const SYSTEM_HIGHLIGHT_IDS = new Set<ModuleId>([
+  'M01_EXECUTIVE',
+  'M03_WORK',
+  'CMD_WORK',
+  'M09_ASSETS',
+  'M16_SELF_HEALTH',
+  'M14_AGENT_LIVE_TRACE',
+  'M08_ARCHITECTURE',
+  'M20_AUTOMATION_CONTROL',
+]);
 
 const MORE_MODULES: Array<{ id: ModuleId; group: string; label: string }> = [
   { id: 'CMD_WORK', group: 'System Control', label: 'Bảng Điều phối Công việc' },
@@ -16,8 +27,9 @@ const MORE_MODULES: Array<{ id: ModuleId; group: string; label: string }> = [
   { id: 'M20_AUTOMATION_CONTROL', group: 'System Control', label: 'Tự động hóa & Tiến trình nền' },
   { id: 'M17_AI_STEWARD', group: 'Workspace AI', label: 'Trợ lý AI & Hội thoại' },
   { id: 'WS_BLOCKNOTE', group: 'Workspace AI', label: 'Trình soạn thảo Tài liệu' },
-  { id: 'WS_TOPOLOGY_3D', group: 'Workspace AI', label: 'Sơ đồ Mạng lưới 3D' },
   { id: 'M21_SYSTEM_ARSENAL', group: 'Workspace AI', label: 'Kho Công cụ & Kỹ năng AI' },
+  { id: 'M22_WORKFLOWS', group: 'Workspace AI', label: 'Quy trình trực quan' },
+  { id: 'M23_LIBRARY', group: 'Workspace AI', label: 'Thư viện hệ thống' },
   { id: 'SUB_LIVING_ARCH_V2', group: 'More', label: 'Hồ sơ Kiến trúc 4 Tầng & MCP' },
   { id: 'M15_PROJECT_HUB', group: 'More', label: 'Quản lý Dự án' },
   { id: 'M10_KNOWLEDGE', group: 'More', label: 'Quy trình Vận hành (SOP)' },
@@ -56,50 +68,56 @@ export const MobileBottomNav: React.FC = () => {
     onClick: () => void;
   }> = [
     {
-      id: 'exec',
-      label: 'Tổng quan',
-      icon: renderAppleModuleIcon('M01_EXECUTIVE', 18),
-      active: activeModule === 'M01_EXECUTIVE',
+      id: 'chat',
+      label: 'Chat',
+      icon: <MessageSquare className="w-[18px] h-[18px]" strokeWidth={1.75} />,
+      active: activeModule === 'M17_AI_STEWARD' || activeModule === 'M18_AI_NOTES',
+      onClick: () => {
+        setMobileNavOpen(false);
+        navigate('M17_AI_STEWARD');
+      },
+    },
+    {
+      id: 'workflows',
+      label: 'Workflows',
+      icon: <GitBranch className="w-[18px] h-[18px]" strokeWidth={1.75} />,
+      active: activeModule === 'M22_WORKFLOWS',
+      onClick: () => {
+        setMobileNavOpen(false);
+        navigate('M22_WORKFLOWS');
+      },
+    },
+    {
+      id: 'library',
+      label: 'Thư viện',
+      icon: <FolderOpen className="w-[18px] h-[18px]" strokeWidth={1.75} />,
+      active: activeModule === 'M23_LIBRARY',
+      onClick: () => {
+        setMobileNavOpen(false);
+        navigate('M23_LIBRARY');
+      },
+    },
+    {
+      id: 'system',
+      label: 'Hệ thống',
+      icon: <LayoutGrid className="w-[18px] h-[18px]" strokeWidth={1.75} />,
+      active: SYSTEM_HIGHLIGHT_IDS.has(activeModule),
       onClick: () => {
         setMobileNavOpen(false);
         navigate('M01_EXECUTIVE');
       },
     },
     {
-      id: 'work',
-      label: 'Công việc',
-      icon: renderAppleModuleIcon('M03_WORK', 18),
-      active: activeModule === 'M03_WORK' || activeModule === 'CMD_WORK',
-      onClick: () => {
-        setMobileNavOpen(false);
-        navigate('M03_WORK');
-      },
-    },
-    {
-      id: 'routing',
-      label: 'Mô hình AI',
-      icon: renderAppleModuleIcon('WS_ROUTING_43', 18),
-      active: activeModule === 'WS_ROUTING_43',
-      onClick: () => {
-        setMobileNavOpen(false);
-        navigate('WS_ROUTING_43');
-      },
-    },
-    {
-      id: 'split',
-      label: 'Workspace',
-      icon: <Columns2 className="w-[18px] h-[18px]" />,
-      active: splitOpen,
-      onClick: () => {
-        setMobileNavOpen(false);
-        toggleSplit();
-      },
-    },
-    {
       id: 'more',
       label: 'Thêm',
-      icon: <SfEllipsisCircle size={18} />,
-      active: mobileNavOpen,
+      icon: <MoreHorizontal className="w-[18px] h-[18px]" strokeWidth={1.75} />,
+      active:
+        mobileNavOpen ||
+        (!SYSTEM_HIGHLIGHT_IDS.has(activeModule) &&
+          activeModule !== 'M17_AI_STEWARD' &&
+          activeModule !== 'M18_AI_NOTES' &&
+          activeModule !== 'M22_WORKFLOWS' &&
+          activeModule !== 'M23_LIBRARY'),
       onClick: () => setMobileNavOpen(!mobileNavOpen),
     },
   ];
@@ -163,16 +181,31 @@ export const MobileBottomNav: React.FC = () => {
                 );
               })}
 
-              <div className="pt-2 border-t border-[var(--border-hairline)] grid grid-cols-2 gap-2">
+              <div className="pt-2 border-t border-[var(--border-hairline)] grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    toggleSplit();
+                  }}
+                  className={`min-h-[44px] px-2.5 rounded-lg border text-[12px] font-medium inline-flex items-center justify-center gap-1.5 ${
+                    splitOpen
+                      ? 'border-[var(--accent-primary)] bg-[var(--bg-elevated)] text-[var(--accent-primary)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)]'
+                  }`}
+                >
+                  <Columns2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>Chia đôi</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => {
                     setMobileNavOpen(false);
                     setImportModalOpen(true);
                   }}
-                  className="min-h-[44px] px-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[12px] font-medium text-[var(--text-primary)] inline-flex items-center justify-center gap-2"
+                  className="min-h-[44px] px-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[12px] font-medium text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5"
                 >
-                  <Database className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                  <Database className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
                   <span>Snapshot</span>
                 </button>
                 <button
@@ -181,9 +214,9 @@ export const MobileBottomNav: React.FC = () => {
                     setMobileNavOpen(false);
                     openSettings('general');
                   }}
-                  className="min-h-[44px] px-3 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[12px] font-semibold inline-flex items-center justify-center gap-2"
+                  className="min-h-[44px] px-2.5 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5"
                 >
-                  <Settings className="w-3.5 h-3.5" />
+                  <Settings className="w-3.5 h-3.5 shrink-0" />
                   <span>Cài đặt</span>
                 </button>
               </div>
@@ -197,19 +230,25 @@ export const MobileBottomNav: React.FC = () => {
         className="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-surface)] border-t border-[var(--border-hairline)]"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        <div className="grid grid-cols-5 h-[56px]">
+        <div className="grid grid-cols-5 h-[60px]">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={tab.onClick}
               aria-current={tab.active ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center gap-0.5 min-w-0 px-1 ${
-                tab.active ? 'text-[var(--accent-primary)] font-semibold' : 'text-[var(--text-muted)]'
+              className={`relative flex flex-col items-center justify-center gap-1 min-w-0 px-1 transition-colors cursor-pointer ${
+                tab.active ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
               }`}
             >
-              {tab.icon}
-              <span className="text-[10.5px] truncate max-w-full">{tab.label}</span>
+              {tab.active && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 left-3 right-3 h-[2px] bg-[var(--accent-primary)]"
+                />
+              )}
+              <span className={tab.active ? 'text-[var(--accent-primary)]' : ''}>{tab.icon}</span>
+              <span className="text-[11px] font-medium truncate max-w-full">{tab.label}</span>
             </button>
           ))}
         </div>

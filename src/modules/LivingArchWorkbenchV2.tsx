@@ -100,7 +100,7 @@ export const LivingArchWorkbenchV2: React.FC = () => {
   if (loading && !model) {
     return (
       <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-8 text-center text-[12.5px] text-[var(--text-secondary)]">
-        Đang dựng bản đồ Kiến trúc Sống C4, Đồ thị Kho, Archify &amp; Repo Graph từ 3 nguồn dữ liệu thực...
+        Đang nạp bản đồ Kiến trúc Sống (C4 · Archify · File/Repo Graph)...
       </div>
     );
   }

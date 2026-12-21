@@ -403,6 +403,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } else {
       root.classList.remove('dark');
     }
+    root.setAttribute('data-skin', resolvedTheme === 'light' ? 'paper-daylight' : 'studio-soft-dark');
     root.setAttribute('data-palette', settings.palette);
     root.setAttribute('data-surface-style', settings.surfaceStyle);
     root.setAttribute('data-font', settings.fontFamily);

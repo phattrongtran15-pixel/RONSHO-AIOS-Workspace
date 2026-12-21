@@ -131,6 +131,8 @@ const VALID_MODULE_IDS = new Set<string>([
   'M07_VERIFICATION',
   'M09_ASSETS',
   'M13_A2A_FLEET_COMMAND',
+  'M22_WORKFLOWS',
+  'M23_LIBRARY',
 ]);
 
 function parseModuleFromHash(): ModuleId | null {
@@ -624,6 +626,36 @@ export function useControlCenter(): ControlCenterContextValue {
 }
 
 export function getModuleMeta(id: ModuleId): ModuleMetadata {
+  if (id === 'M22_WORKFLOWS') {
+    return {
+      id: 'M22_WORKFLOWS',
+      code: 'WF',
+      domainId: 'WF-01',
+      workspaceDomain: 'AI_WORKSPACE',
+      reportCode: 'WF-01',
+      clusterId: 'AI_CHAT',
+      label: 'Quy trình trực quan (Workflows)',
+      shortLabel: 'Quy trình (Workflows)',
+      group: 'Workspace AI',
+      groupKey: 'group.ai_chat',
+      description: 'Thiết kế quy trình nút trực quan theo chuẩn OpenBot / n8n và chạy mẫu tự động hóa.',
+    };
+  }
+  if (id === 'M23_LIBRARY') {
+    return {
+      id: 'M23_LIBRARY',
+      code: 'LIB',
+      domainId: 'LIB-01',
+      workspaceDomain: 'AI_WORKSPACE',
+      reportCode: 'LIB-01',
+      clusterId: 'AI_CHAT',
+      label: 'Thư viện hệ thống',
+      shortLabel: 'Thư viện hệ thống',
+      group: 'Workspace AI',
+      groupKey: 'group.ai_chat',
+      description: 'Kho tài sản hợp nhất (MD, PDF, XLSX, CSV, TS, M4A, Hình ảnh) kết nối Librarian & Exports.',
+    };
+  }
   const canonical = resolveCanonicalModuleRoute(id).moduleId;
   return MODULE_CATALOG.find((m) => m.id === canonical) || MODULE_CATALOG[0];
 }

@@ -32,14 +32,6 @@ function getConfiguredHarnessEnv(): string | null {
   return envUrl && envUrl.trim() ? envUrl.trim() : null;
 }
 
-function isLocalOptInEnabled(): boolean {
-  try {
-    return typeof window !== 'undefined' && window.localStorage.getItem(LOCAL_HARNESS_OPTIN_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
 export function getHarnessEndpoint(): string {
   return getConfiguredHarnessEnv() || DEFAULT_HARNESS_URL;
 }
@@ -63,20 +55,6 @@ export async function probeRuntimeMode(force = false): Promise<RuntimeProbeResul
         latencyMs: null,
         endpoint,
         reason: 'Chế độ Cloud Preview đang kích hoạt — sử dụng Snapshot xác thực (0 lỗi kết nối :8791).',
-      };
-      notifyListeners(cachedProbe);
-      return cachedProbe;
-    }
-
-    // On localhost, default cleanly to Cloud Preview Snapshot until user clicks Re-probe
-    // or a previous Local Live connection succeeded (opt-in persisted in localStorage).
-    if (!force && !isLocalOptInEnabled()) {
-      cachedProbe = {
-        mode: 'CLOUD_PREVIEW',
-        checkedAtIso,
-        latencyMs: null,
-        endpoint,
-        reason: 'Cloud Preview Snapshot đang hoạt động mượt (0 lỗi :8791). Bấm "Thử kết nối :8791" khi chạy Local Harness.',
       };
       notifyListeners(cachedProbe);
       return cachedProbe;
@@ -125,7 +103,7 @@ export async function probeRuntimeMode(force = false): Promise<RuntimeProbeResul
         checkedAtIso,
         latencyMs: null,
         endpoint,
-        reason: 'Backend :8791 chưa bật — tự động vận hành mượt ở Cloud Preview Snapshot.',
+        reason: 'Backend :8791 chưa phản hồi — bấm Thử kết nối lại để đồng bộ Local Live.',
       };
     } finally {
       clearTimeout(timer);

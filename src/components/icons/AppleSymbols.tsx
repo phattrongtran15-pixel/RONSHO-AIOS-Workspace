@@ -688,8 +688,10 @@ export function renderAppleModuleIcon(moduleId: ModuleId, size = 16, className =
       return <SfPoint3Network size={size} className={className} />;
     case 'WS_BLOCKNOTE':
       return <SfNoteCanvas size={size} className={className} />;
-    case 'WS_TOPOLOGY_3D':
-      return <SfStack3D size={size} className={className} />;
+    case 'M22_WORKFLOWS':
+      return <SfPoint3Network size={size} className={className} />;
+    case 'M23_LIBRARY':
+      return <SfProjectFolder size={size} className={className} />;
     case 'SUB_CIRCUIT_PROBE':
       return <SfWaveformPulse size={size} className={className} />;
     case 'SUB_CODE_TOPOLOGY':

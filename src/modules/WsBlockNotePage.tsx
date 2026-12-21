@@ -44,7 +44,7 @@ export const WsBlockNotePage: React.FC = () => {
         </button>
       </div>
 
-      <div className="rounded-xl border border-[var(--border-strong)] overflow-hidden h-[calc(100vh-11rem)] min-h-[540px] bg-[#191919]">
+      <div className="rounded-xl border border-[var(--border-strong)] overflow-hidden h-[calc(100vh-11rem)] min-h-[540px] bg-[var(--viz-canvas)]">
         <Suspense
           fallback={
             <div className="h-full flex items-center justify-center text-[13px] text-[var(--text-muted)]">

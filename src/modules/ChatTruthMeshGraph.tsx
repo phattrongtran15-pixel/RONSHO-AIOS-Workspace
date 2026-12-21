@@ -30,15 +30,15 @@ interface Props {
 function nodeVisual(n: MeshNode): { stroke: string; glow: string; textCls: string } {
   const st = (n.state || '').toUpperCase();
   if (st === 'HOLD' || st === 'BLOCKED') {
-    return { stroke: '#f59e0b', glow: 'url(#glowAmber)', textCls: 'fill-amber-300' };
+    return { stroke: 'var(--data-amber)', glow: 'url(#glowAmber)', textCls: 'fill-amber-300' };
   }
   if (st === 'NEEDS_TRIAGE' || st === 'ROLLED_BACK' || n.is_issue || n.type_code === 'ISS') {
-    return { stroke: '#fb7185', glow: 'url(#glowRose)', textCls: 'fill-rose-300' };
+    return { stroke: 'var(--data-rose)', glow: 'url(#glowRose)', textCls: 'fill-rose-300' };
   }
   if (st === 'LIVE_VERIFIED' || st === 'ACCEPTED') {
-    return { stroke: '#10b981', glow: 'url(#glowEmerald)', textCls: 'fill-emerald-300' };
+    return { stroke: 'var(--data-emerald)', glow: 'url(#glowEmerald)', textCls: 'fill-emerald-300' };
   }
-  return { stroke: '#38bdf8', glow: 'url(#glowCyan)', textCls: 'fill-sky-300' };
+  return { stroke: 'var(--data-cyan)', glow: 'url(#glowCyan)', textCls: 'fill-sky-300' };
 }
 
 function shortLabel(n: MeshNode): string {
@@ -109,7 +109,7 @@ export const ChatTruthMeshGraph: React.FC<Props> = ({
   });
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-[#0b0d12] p-3">
+    <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--viz-canvas)] p-3">
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
         <div className="flex flex-wrap items-center gap-2">
           <strong className="text-white">Đồ thị Hội tụ Lưới:</strong>
@@ -144,20 +144,20 @@ export const ChatTruthMeshGraph: React.FC<Props> = ({
         <svg viewBox={`0 0 ${width} ${height}`} className="h-[440px] w-full min-w-[680px]">
           <defs>
             <radialGradient id="glowRose" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#fb7185" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="#fb7185" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--data-rose)" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="var(--data-rose)" stopOpacity="0" />
             </radialGradient>
             <radialGradient id="glowAmber" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--data-amber)" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="var(--data-amber)" stopOpacity="0" />
             </radialGradient>
             <radialGradient id="glowEmerald" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#10b981" stopOpacity="0.38" />
-              <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--data-emerald)" stopOpacity="0.38" />
+              <stop offset="100%" stopColor="var(--data-emerald)" stopOpacity="0" />
             </radialGradient>
             <radialGradient id="glowCyan" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.32" />
-              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--data-cyan)" stopOpacity="0.32" />
+              <stop offset="100%" stopColor="var(--data-cyan)" stopOpacity="0" />
             </radialGradient>
           </defs>
 
@@ -174,7 +174,7 @@ export const ChatTruthMeshGraph: React.FC<Props> = ({
                 y1={p1.y}
                 x2={p2.x}
                 y2={p2.y}
-                stroke={hi ? '#f97316' : '#8b5cf6'}
+                stroke={hi ? 'var(--accent-primary)' : 'var(--data-violet)'}
                 strokeOpacity={hi ? 0.9 : 0.28}
                 strokeWidth={hi ? 2.2 : 1.1}
                 strokeDasharray={lk.domino_type === 'CASCADES_TO' ? '4 3' : undefined}
@@ -200,8 +200,8 @@ export const ChatTruthMeshGraph: React.FC<Props> = ({
                 <circle r={r + 14} fill={vis.glow} />
                 <circle
                   r={r}
-                  fill="#0f172a"
-                  stroke={selected ? '#f97316' : vis.stroke}
+                  fill="var(--viz-node-bg)"
+                  stroke={selected ? 'var(--accent-primary)' : vis.stroke}
                   strokeWidth={selected ? 3.2 : 2.2}
                 />
                 <text y={-2} textAnchor="middle" className="fill-white font-mono text-[10px] font-bold select-none">

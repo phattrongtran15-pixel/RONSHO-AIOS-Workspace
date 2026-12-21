@@ -1,6 +1,7 @@
 import React from 'react';
-import { FolderGit2, GitBranch, MessageSquarePlus, Sparkles } from 'lucide-react';
-import type { AiExecutionMode, WsModelItem, WsProjectItem, WsSessionItem } from './aiWorkspaceTypes';
+import { Bot, FolderGit2, GitBranch, MessageSquarePlus } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
+import type { AgentModeId, AiExecutionMode, WsAgentModeSpec, WsModelItem, WsProjectItem, WsSessionItem } from './aiWorkspaceTypes';
 
 interface AiCommToolbarProps {
   online: boolean;
@@ -8,6 +9,9 @@ interface AiCommToolbarProps {
   killSwitchLocked: boolean;
   execMode: AiExecutionMode;
   onExecModeChange: (m: AiExecutionMode) => void;
+  agentMode: AgentModeId;
+  onAgentModeChange: (m: AgentModeId) => void;
+  agentModes: WsAgentModeSpec[];
   industryPackId: string;
   onIndustryChange: (id: string) => void;
   industryPacks: Array<{ pack_id: string; name_vi: string }>;
@@ -36,9 +40,22 @@ const EXEC_MODES: Array<{ id: AiExecutionMode; label: string }> = [
   { id: 'pipeline', label: 'Pipeline Chat' },
 ];
 
+const FALLBACK_AGENT_MODES: WsAgentModeSpec[] = [
+  { mode_id: 'auto', label_vi: 'Tự động theo Demand' },
+  { mode_id: 'ask', label_vi: 'Hỏi đáp nhanh (Ask)' },
+  { mode_id: 'plan', label_vi: 'Kiến trúc & Kế hoạch (Plan)' },
+  { mode_id: 'build', label_vi: 'Thi công Mã nguồn (Build)' },
+  { mode_id: 'debug', label_vi: 'Gỡ lỗi & Chẩn đoán (Debug)' },
+  { mode_id: 'test', label_vi: 'Kiểm định Độc lập (Test)' },
+  { mode_id: 'deep_research', label_vi: 'Nghiên cứu Sâu (Deep Research)' },
+  { mode_id: 'docs', label_vi: 'Soạn thảo Tài liệu (Docs)' },
+  { mode_id: 'learn', label_vi: 'Học tập & Giải thích (Learn)' },
+];
+
 export const AiCommToolbar: React.FC<AiCommToolbarProps> = (props) => {
   const currentWs = props.workspaces.find((w) => w.workspace_id === props.workspaceId) ?? props.workspaces[0];
   const branches = currentWs?.branches?.length ? currentWs.branches : [currentWs?.default_branch || 'master'];
+  const modeOptions = props.agentModes.length > 0 ? props.agentModes : FALLBACK_AGENT_MODES;
 
   const statusBadge = props.killSwitchLocked
     ? { text: '423 FROZEN', cls: 'border-[var(--status-danger)] text-[var(--status-danger)]' }
@@ -53,7 +70,7 @@ export const AiCommToolbar: React.FC<AiCommToolbarProps> = (props) => {
       data-testid="ai-comm-toolbar"
       className="p-2.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-2"
     >
-      {/* Row 1: Execution Modes (1 AI / Council 3 / Council 5 / Arena GP-07 / Pipeline) + Status */}
+      {/* Row 1: Execution Modes + Status + New Session */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Chế độ điều phối AI">
           {EXEC_MODES.map((m) => {
@@ -97,8 +114,8 @@ export const AiCommToolbar: React.FC<AiCommToolbarProps> = (props) => {
         </div>
       </div>
 
-      {/* Row 2: Project & Git Branch + Industry Auto + Orchestrator Auto (Quota Saver) + Session Selector */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-1.5">
+      {/* Row 2: Project + Branch + Agent Mode (Auto Demand + 8 Modes) + Industry + Model Auto-Pick + Session */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-1.5">
         <label className="flex items-center gap-1.5 px-2 h-8 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] min-w-0">
           <FolderGit2 className="w-3.5 h-3.5 text-[var(--accent-kicker)] shrink-0" />
           <select
@@ -136,8 +153,25 @@ export const AiCommToolbar: React.FC<AiCommToolbarProps> = (props) => {
           </select>
         </label>
 
+        <label className="flex items-center gap-1.5 px-2 h-8 bg-[var(--bg-canvas)] border border-[var(--accent-primary)] min-w-0">
+          <Bot className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+          <select
+            aria-label="Chọn Agent Mode"
+            data-testid="ai-comm-agent-mode-select"
+            value={props.agentMode}
+            onChange={(e) => props.onAgentModeChange(e.target.value)}
+            className="w-full bg-transparent text-[11.5px] font-semibold text-[var(--text-primary)] focus:outline-none truncate"
+          >
+            {modeOptions.map((am) => (
+              <option key={am.mode_id} value={am.mode_id} className="bg-[var(--bg-surface)]">
+                Mode: {am.label_vi || am.label || am.mode_id}
+              </option>
+            ))}
+          </select>
+        </label>
+
         <label className="flex items-center gap-1.5 px-2 h-8 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] min-w-0">
-          <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+          <RSIcon name="orchestration/smart-route" size={14} state="idle" className="shrink-0" />
           <select
             aria-label="Chọn Ngành tự động"
             data-testid="ai-comm-industry-select"
@@ -177,10 +211,10 @@ export const AiCommToolbar: React.FC<AiCommToolbarProps> = (props) => {
             onChange={(e) => props.onModelChange(e.target.value)}
             className="h-8 px-2 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] font-mono-tech text-[11px] text-[var(--text-primary)] truncate"
           >
-            <option value="auto" className="bg-[var(--bg-surface)]">Orchestrator Auto (Quota Saver)</option>
+            <option value="auto" className="bg-[var(--bg-surface)]">Auto-Pick 6-Slot (Vendor-Neutral)</option>
             {props.models.map((m) => (
               <option key={m.model_id} value={m.model_id} className="bg-[var(--bg-surface)]">
-                {m.provider} · {m.label || m.model_id}
+                {m.tier ? `[${m.tier}] ` : ''}{m.provider} · {m.label || m.model_id}
               </option>
             ))}
           </select>

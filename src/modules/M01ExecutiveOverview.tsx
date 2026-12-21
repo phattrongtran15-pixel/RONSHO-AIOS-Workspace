@@ -21,10 +21,9 @@ import {
   FileText,
   Layers,
   MessageSquareText,
-  PanelRightOpen,
   RefreshCw,
-  Sparkles,
 } from 'lucide-react';
+import { RSIcon } from '../components/icons/RSIcon';
 import { useControlCenter } from '../state/ControlCenterContext';
 import { useAiosAdapter } from '../state/AiosAdapterContext';
 import { useA2AProtocol } from '../state/A2AProtocolContext';
@@ -376,7 +375,7 @@ export const M01ExecutiveOverview: React.FC = () => {
         label: 'Giám sát Sức khỏe Hệ thống',
         value: `${onlineServices}/${snapshot.services.length} dịch vụ`,
         severity: (infraIssues > 0 ? 'critical' : 'nominal') as SignalSeverity,
-        hint: `${onlineSessionsCount} phiên AI · ${a2a.dlq.length} lỗi DLQ · ${matchedBlocks}/${snapshot.blocks.length} mô-đun lõi`,
+        hint: `${onlineSessionsCount} phiên · ${a2a.dlq.length} DLQ · ${matchedBlocks}/${snapshot.blocks.length} khối`,
         onOpen: () => navigate('M16_SELF_HEALTH'),
         aiContextTitle: 'KPI: Giám sát Sức khỏe Hệ thống',
         aiPrompt: `Báo cáo nhanh sức khỏe hệ thống: ${onlineServices}/${snapshot.services.length} dịch vụ hoạt động, ${degradedServices} dịch vụ lỗi, ${a2a.dlq.length} lỗi hàng đợi DLQ. Có điểm bất thường nào cần chú ý không?`,
@@ -387,7 +386,7 @@ export const M01ExecutiveOverview: React.FC = () => {
         label: 'Visual Routing Studio',
         value: `${REAL_SNAPSHOT_MODELS_43.length} model`,
         severity: 'nominal' as SignalSeverity,
-        hint: `4 Pool Cloud Free · Định tuyến 5 chặng · Sẵn sàng Split-View`,
+        hint: `4 Pool Free · 5 chặng · Split-View`,
         onOpen: () => navigate('WS_ROUTING_43'),
         aiContextTitle: 'KPI: Visual Routing Studio (43 Model)',
         aiPrompt: `Giải thích cấu trúc định tuyến 43 model trên 4 Pool Cloud Free và gợi ý model tối ưu nhất hiện tại cho tác vụ Reasoning & Coding.`,
@@ -551,16 +550,6 @@ export const M01ExecutiveOverview: React.FC = () => {
         severity: 'nominal',
       },
       {
-        id: 'WS_TOPOLOGY_3D',
-        code: 'AI-04',
-        domain: 'AI_SPACE',
-        title: '3D Topology',
-        metric: 'Three.js Lazy-load · 3 Thư mục OS',
-        detail: 'Mô phỏng liên kết Core & các phân khu trực quan thời gian thực',
-        status: 'Ổn định',
-        severity: 'nominal',
-      },
-      {
         id: 'M21_SYSTEM_ARSENAL',
         code: 'AI-05',
         domain: 'AI_SPACE',
@@ -659,10 +648,10 @@ export const M01ExecutiveOverview: React.FC = () => {
   return (
     <div
       data-testid="module-m01-executive"
-      className="w-full max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-7 py-4 pb-24 md:pb-10 space-y-4"
+      className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 md:pb-10 space-y-5"
     >
       {/* 1. EXECUTIVE HEADER + 3-SECOND SITUATIONAL COMMAND STRIP */}
-      <section className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
+      <section className="rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
         <div className="px-4 py-3.5 border-b border-[var(--border-hairline)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono-tech uppercase tracking-[0.08em] text-[var(--text-muted)]">
@@ -670,36 +659,34 @@ export const M01ExecutiveOverview: React.FC = () => {
               <span>·</span>
               <span>System Control</span>
               <span>·</span>
-              <span>3 Thư mục (28 Báo cáo)</span>
+              <span>3 Thư mục · 28 Báo cáo</span>
             </div>
             <h1 className="mt-1 text-[20px] sm:text-[22px] font-semibold tracking-tight text-[var(--text-primary)] leading-tight">
-              Tổng quan Điều hành Toàn hệ thống
+              Tổng quan Hệ thống
             </h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() =>
-                split.openWithContext({
-                  tab: 'chat',
-                  title: 'Tóm tắt Executive 3 Giây',
-                  prompt: `Tóm tắt tình trạng toàn hệ thống 3 Thư mục hiện tại: điểm sức khỏe ${signalEval.score}/100, ${signalEval.bottleneckCount} điểm nghẽn, Wave 4 & 5 đạt ${waveAvgPct}%. Nên ưu tiên xử lý việc gì trước?`,
-                })
-              }
-              data-testid="exec-ask-ai-summary"
-              className="h-8 px-3 rounded-lg border border-[var(--accent-primary)]/45 bg-[var(--accent-primary)]/10 hover:bg-[var(--accent-primary)]/20 text-[12px] font-semibold text-[var(--accent-kicker)] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            <select
+              aria-label="Lọc theo Thư mục"
+              data-testid="exec-domain-filter"
+              value={domainFilter}
+              onChange={(e) => setDomainFilter(e.target.value as ExecutiveDomainFilter)}
+              className="h-8 px-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] text-[12px] font-medium text-[var(--text-primary)] cursor-pointer transition-colors"
             >
-              <PanelRightOpen className="w-3.5 h-3.5" />
-              <span>Hỏi AI trong Split-View</span>
-            </button>
+              {DOMAIN_FILTER_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
             <button
               type="button"
               onClick={() => navigate('M11_REPORTS')}
               className="h-8 px-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] text-[12px] font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <FileText className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-              <span>Xuất báo cáo</span>
+              <span>Xuất</span>
             </button>
             <button
               type="button"
@@ -781,35 +768,6 @@ export const M01ExecutiveOverview: React.FC = () => {
               </span>
             </div>
           </div>
-
-          {/* Interactive 3-Folder Filter Bar */}
-          <div
-            role="tablist"
-            aria-label="Lọc theo Thư mục"
-            data-testid="exec-domain-filter"
-            className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] self-start xl:self-auto"
-          >
-            {DOMAIN_FILTER_OPTIONS.map((opt) => {
-              const active = domainFilter === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setDomainFilter(opt.id)}
-                  className={`h-7 px-2.5 rounded-md text-[11.5px] font-medium transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-semibold'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
-                  }`}
-                >
-                  <span className="hidden sm:inline">{opt.label}</span>
-                  <span className="sm:hidden">{opt.short}</span>
-                </button>
-              );
-            })}
-          </div>
         </div>
       </section>
 
@@ -818,7 +776,7 @@ export const M01ExecutiveOverview: React.FC = () => {
         aria-label="Chỉ số KPI điều hành"
         className={`grid grid-cols-1 sm:grid-cols-2 ${
           isSplitDocked ? '2xl:grid-cols-4' : 'lg:grid-cols-4'
-        } gap-3`}
+        } gap-4`}
       >
         {kpiCards.map((kpi) => {
           const spec = SIGNAL_SPECS[kpi.severity];
@@ -827,10 +785,10 @@ export const M01ExecutiveOverview: React.FC = () => {
             <div
               key={kpi.id}
               data-testid={kpi.id}
-              className={`rounded-xl border bg-[var(--bg-surface)] p-3.5 transition-all flex flex-col justify-between gap-2.5 ${
+              className={`rounded-[var(--radius-card)] border bg-[var(--bg-surface)] p-4 transition-all flex flex-col justify-between gap-3 ${
                 isDimmed
                   ? 'border-[var(--border-hairline)] opacity-55'
-                  : `${spec.borderClass} hover:border-[var(--accent-primary)]/60`
+                  : 'border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
@@ -877,7 +835,7 @@ export const M01ExecutiveOverview: React.FC = () => {
                   }
                   className="text-[11.5px] font-semibold text-[var(--accent-kicker)] hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <Sparkles className="w-3 h-3" />
+                  <RSIcon name="orchestration/smart-route" size={12} state="idle" />
                   <span>Hỏi AI</span>
                 </button>
               </div>
@@ -896,17 +854,15 @@ export const M01ExecutiveOverview: React.FC = () => {
         <div
           className={`${
             isSplitDocked ? '2xl:col-span-7' : 'lg:col-span-7'
-          } rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 flex flex-col`}
+          } rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 flex flex-col`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div>
-              <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
-                Độ sẵn sàng &amp; Quy mô Báo cáo theo 3 Thư mục
-              </h2>
-              <p className="text-[11.5px] text-[var(--text-muted)]">
-                Bấm vào cột Thư mục để lọc toàn trang · Cột: % Sẵn sàng · Đường cam: Số báo cáo chuẩn (8 / 5 / 15)
-              </p>
-            </div>
+          <div
+            title="Bấm vào cột Thư mục để lọc toàn trang · Cột: % Sẵn sàng · Đường cam: Số báo cáo"
+            className="flex flex-wrap items-center justify-between gap-2 mb-3"
+          >
+            <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+              Độ sẵn sàng 3 Thư mục
+            </h2>
             <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--text-muted)]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
@@ -917,7 +873,7 @@ export const M01ExecutiveOverview: React.FC = () => {
                 Theo dõi (&lt;98%)
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-0.5 bg-[#FF790F]" />
+                <span className="w-2.5 h-0.5 bg-[var(--accent-primary)]" />
                 Số báo cáo
               </span>
             </div>
@@ -1001,10 +957,10 @@ export const M01ExecutiveOverview: React.FC = () => {
                   type="monotone"
                   dataKey="reports"
                   name="Số báo cáo"
-                  stroke="#FF790F"
+                  stroke="var(--accent-primary)"
                   strokeWidth={2.5}
-                  dot={{ r: 4, fill: '#FF790F', stroke: 'var(--bg-surface)', strokeWidth: 1.5 }}
-                  activeDot={{ r: 6, fill: '#FF790F' }}
+                  dot={{ r: 4, fill: 'var(--accent-primary)', stroke: 'var(--bg-surface)', strokeWidth: 1.5 }}
+                  activeDot={{ r: 6, fill: 'var(--accent-primary)' }}
                 />
               </ComposedChart>
             </ResponsiveContainer>
@@ -1015,17 +971,15 @@ export const M01ExecutiveOverview: React.FC = () => {
         <div
           className={`${
             isSplitDocked ? '2xl:col-span-5' : 'lg:col-span-5'
-          } rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 flex flex-col`}
+          } rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 flex flex-col`}
         >
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <div>
-              <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
-                Radar Tín hiệu Hệ thống (3 Giây)
-              </h2>
-              <p className="text-[11.5px] text-[var(--text-muted)]">
-                Xanh: Ổn định · Vàng: Chờ duyệt · Đỏ: Lỗi / Nghẽn (bấm cột để hỏi AI)
-              </p>
-            </div>
+          <div
+            title="Xanh: Ổn định · Vàng: Chờ duyệt · Đỏ: Lỗi / Nghẽn (bấm cột để hỏi AI)"
+            className="flex items-center justify-between gap-2 mb-3"
+          >
+            <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+              Radar Tín hiệu (3 Giây)
+            </h2>
           </div>
 
           <div className="h-[220px] w-full">
@@ -1095,13 +1049,13 @@ export const M01ExecutiveOverview: React.FC = () => {
         <div
           className={`${
             isSplitDocked ? '2xl:col-span-7' : 'lg:col-span-7'
-          } rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4`}
+          } rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5`}
         >
           <div className="flex items-center justify-between gap-2 mb-3">
             <div className="flex items-center gap-2">
               <Layers className="w-4 h-4 text-[var(--accent-kicker)]" />
               <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
-                Tiến độ Triển khai Wave 4 & Wave 5
+                Tiến độ Wave 4 & Wave 5
               </h2>
             </div>
             <button
@@ -1109,7 +1063,7 @@ export const M01ExecutiveOverview: React.FC = () => {
               onClick={() => split.openWithContext({ tab: 'waves', title: 'Wave 4 & Wave 5' })}
               className="text-[11.5px] font-semibold text-[var(--accent-kicker)] hover:underline cursor-pointer"
             >
-              Mở bảng Wave ↗
+              Bảng Wave ↗
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1119,6 +1073,7 @@ export const M01ExecutiveOverview: React.FC = () => {
                 <button
                   key={w.id}
                   type="button"
+                  title={w.summary}
                   onClick={() => navigate(w.targetModule)}
                   className="text-left rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--accent-primary)]/50 p-3 transition-colors cursor-pointer group"
                 >
@@ -1130,11 +1085,8 @@ export const M01ExecutiveOverview: React.FC = () => {
                       {w.progressPct}% · {spec.shortVi}
                     </span>
                   </div>
-                  <div className="mt-1 text-[13px] font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-kicker)] transition-colors">
+                  <div className="mt-1 text-[13px] font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-kicker)] transition-colors truncate">
                     {w.title}
-                  </div>
-                  <div className="mt-1 text-[11.5px] text-[var(--text-secondary)] line-clamp-1">
-                    {w.summary}
                   </div>
                   <div className="mt-2.5 h-1.5 w-full rounded-full bg-[var(--border-hairline)] overflow-hidden">
                     <div
@@ -1152,15 +1104,15 @@ export const M01ExecutiveOverview: React.FC = () => {
         <div
           className={`${
             isSplitDocked ? '2xl:col-span-5' : 'lg:col-span-5'
-          } rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 flex flex-col justify-between`}
+          } rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 flex flex-col justify-between`}
         >
           <div className="flex items-center justify-between gap-2 mb-3">
             <div>
               <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
-                Vòng đời Công việc Hiệu lực (7 chặng)
+                Vòng đời Công việc (7 chặng)
               </h2>
               <p className="text-[11.5px] text-[var(--text-muted)]">
-                Đã loại trừ {workSplit.archivedExcluded.toLocaleString('vi-VN')} việc hủy/thay thế
+                Ẩn {workSplit.archivedExcluded.toLocaleString('vi-VN')} hủy
               </p>
             </div>
             <button
@@ -1213,16 +1165,14 @@ export const M01ExecutiveOverview: React.FC = () => {
       </section>
 
       {/* 6. P0 HOTSPOTS & BOTTLENECK QUEUE (WITH DIRECT AI SPLIT-VIEW TRIAGE) */}
-      <section className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
-              Điểm nóng & Quyết định Ưu tiên (P0)
-            </h2>
-            <p className="text-[11.5px] text-[var(--text-muted)]">
-              Bấm &ldquo;Xử lý AI&rdquo; để mở ngay khung Split-View cùng ngữ cảnh chi tiết mà không rời màn hình
-            </p>
-          </div>
+      <section className="rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
+        <div
+          title="Bấm Xử lý AI để mở Split-View cùng ngữ cảnh chi tiết"
+          className="px-4 py-3 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2"
+        >
+          <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+            Điểm nóng & Quyết định (P0)
+          </h2>
           <span
             className={`font-mono-tech text-[11.5px] font-semibold ${
               highlights.length > 0
@@ -1230,15 +1180,15 @@ export const M01ExecutiveOverview: React.FC = () => {
                 : 'text-emerald-500 dark:text-emerald-400'
             }`}
           >
-            {highlights.length > 0 ? `${highlights.length} điểm cần xử lý` : 'Ổn định · 0 điểm nóng'}
+            {highlights.length > 0 ? `${highlights.length} điểm nóng` : '0 điểm nóng'}
           </span>
         </div>
 
         <div className="p-3.5">
           {highlights.length === 0 ? (
-            <div className="py-4 px-4 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] flex items-center gap-2.5 text-[12.5px] text-[var(--text-secondary)]">
+            <div className="py-3.5 px-4 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] flex items-center gap-2.5 text-[12.5px] text-[var(--text-secondary)]">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span>Không có điểm nóng P0 hoặc lỗ hổng khẩn cấp — Toàn hệ thống 3 Thư mục ổn định.</span>
+              <span>0 điểm nóng P0 · Hệ thống ổn định.</span>
             </div>
           ) : (
             <div className="space-y-2">
@@ -1306,23 +1256,18 @@ export const M01ExecutiveOverview: React.FC = () => {
       </section>
 
       {/* 7. UNIFIED 3-FOLDER MODULE PULSE GRID */}
-      <section className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
+      <section className="rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
-              Nhịp đập Hệ sinh thái 3 Thư mục ({visiblePulseCards.length} báo cáo trọng yếu)
-            </h2>
-            <p className="text-[11.5px] text-[var(--text-muted)]">
-              Chuyển tức thì tới System Control (SYS-02 → SYS-08), Workspace AI (AI-01 → AI-05) hoặc More
-            </p>
-          </div>
+          <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">
+            Phân khu Trọng yếu ({visiblePulseCards.length})
+          </h2>
           {domainFilter !== 'ALL' && (
             <button
               type="button"
               onClick={() => setDomainFilter('ALL')}
               className="text-[11.5px] font-semibold text-[var(--accent-kicker)] hover:underline cursor-pointer"
             >
-              Hiện tất cả 3 Thư mục
+              Hiện tất cả
             </button>
           )}
         </div>
@@ -1341,6 +1286,7 @@ export const M01ExecutiveOverview: React.FC = () => {
               <button
                 key={card.id}
                 type="button"
+                title={card.detail}
                 onClick={() => navigate(card.id)}
                 className="text-left rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--accent-primary)]/60 hover:bg-[var(--bg-hover)]/60 p-3.5 transition-colors cursor-pointer group flex flex-col justify-between gap-2.5"
               >
@@ -1356,9 +1302,6 @@ export const M01ExecutiveOverview: React.FC = () => {
                   </div>
                   <div className="font-mono-tech text-[11.5px] text-[var(--text-primary)]/90 tabular-nums">
                     {card.metric}
-                  </div>
-                  <div className="text-[11.5px] text-[var(--text-muted)] leading-snug">
-                    {card.detail}
                   </div>
                 </div>
                 <div

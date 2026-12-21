@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Cpu, Layers, MessageSquareText, Play, RefreshCw, Sparkles } from 'lucide-react';
-import { SimulationModeBanner } from '../components/common/SimulationModeBanner';
-import { createSimulatedLlmAnalysis } from '../data/sandboxSimulationData';
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Cpu, Layers, MessageSquareText, Play, RefreshCw } from 'lucide-react';
+import { RSIcon } from '../components/icons/RSIcon';
 import { fmtNum, platformLabel } from './chatTruthHelpers';
 
 interface LlmProgress {
@@ -45,7 +44,7 @@ interface LlmPayload {
 
 const EV_BADGE: Record<string, string> = {
   BLOCKED: 'border-rose-500/60 bg-rose-500/20 text-rose-200',
-  ISSUE_OPEN: 'border-amber-500/60 bg-amber-500/20 text-amber-200',
+  ISSUE_OPEN: 'border-[var(--border-hairline)] bg-[var(--status-warn-bg)] text-[var(--status-warn)]',
   ISSUE_FIXED: 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200',
   DECISION: 'border-sky-500/50 bg-sky-500/15 text-sky-200',
   BUILD: 'border-violet-500/50 bg-violet-500/15 text-violet-200',
@@ -55,11 +54,11 @@ const EV_BADGE: Record<string, string> = {
 const KIND_BADGE: Record<string, string> = {
   SYSTEM: 'border-cyan-500/45 bg-cyan-500/15 text-cyan-200',
   TOOL: 'border-indigo-500/45 bg-indigo-500/15 text-indigo-200',
-  PROJECT: 'border-orange-500/45 bg-orange-500/15 text-orange-200',
+  PROJECT: 'border-[var(--border-hairline)] bg-[var(--accent-primary)]/15 text-[var(--accent-kicker)]',
   FILE: 'border-teal-500/45 bg-teal-500/15 text-teal-200',
   CONCEPT: 'border-fuchsia-500/45 bg-fuchsia-500/15 text-fuchsia-200',
   ISSUE: 'border-rose-500/45 bg-rose-500/15 text-rose-200',
-  DOMAIN: 'border-amber-500/45 bg-amber-500/15 text-amber-200',
+  DOMAIN: 'border-[var(--border-hairline)] bg-[var(--status-warn-bg)] text-[var(--status-warn)]',
   PERSON_ORG: 'border-emerald-500/45 bg-emerald-500/15 text-emerald-200',
 };
 
@@ -71,32 +70,9 @@ export const ChatTruthLlmTab: React.FC<{ searchQuery: string }> = ({ searchQuery
   const [loading, setLoading] = useState(false);
   const [starting, setStarting] = useState(false);
   const [resolving, setResolving] = useState(false);
-  const [isSimulated, setIsSimulated] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [data, setData] = useState<LlmPayload | null>(null);
   const reqRef = useRef(0);
-
-  const buildSimulatedLlm = useCallback((): LlmPayload => {
-    const base = createSimulatedLlmAnalysis(view);
-    const q = searchQuery.trim().toLowerCase();
-    const filtered = base.items.filter((it) => {
-      if (domain !== 'all' && String(it.domain || '') !== domain) return false;
-      if (view === 'issues') {
-        if (kind === 'OPEN_ONLY' && String(it.lifecycle_status || '') === 'AUTO_CLOSED') return false;
-        if (kind === 'AUTO_CLOSED' && String(it.lifecycle_status || '') !== 'AUTO_CLOSED') return false;
-        if (kind !== 'all' && kind !== 'OPEN_ONLY' && kind !== 'AUTO_CLOSED' && String(it.event_kind || '') !== kind) return false;
-      } else if (view === 'entities' && kind !== 'all' && String(it.kind || '') !== kind) {
-        return false;
-      }
-      if (q) {
-        const hay = JSON.stringify(it).toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-    return { ...base, items: filtered, total_matched: filtered.length, total_pages: 1 };
-  }, [view, domain, kind, searchQuery]);
 
   const load = useCallback(async (silent = false) => {
     const rid = ++reqRef.current;
@@ -105,70 +81,38 @@ export const ChatTruthLlmTab: React.FC<{ searchQuery: string }> = ({ searchQuery
     try {
       const qs = new URLSearchParams({ view, domain, kind, q: searchQuery, page: String(page), page_size: '40' });
       const res = await fetch(`/api/chat-truth/llm/query?${qs.toString()}`);
-      const contentType = res.headers.get('content-type') || '';
-      if (!res.ok || !contentType.includes('application/json')) {
-        if (rid === reqRef.current) {
-          setData(buildSimulatedLlm());
-          setIsSimulated(true);
-        }
-        return;
-      }
       const json = (await res.json()) as LlmPayload;
-      if (!json.ok) throw new Error(json.error || `HTTP ${res.status}`);
-      if (rid === reqRef.current) {
-        setData(json);
-        setIsSimulated(false);
-      }
-    } catch {
-      if (rid === reqRef.current) {
-        setData(buildSimulatedLlm());
-        setIsSimulated(true);
-        setErr(null);
-      }
+      if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
+      if (rid === reqRef.current) setData(json);
+    } catch (e) {
+      if (rid === reqRef.current) setErr(e instanceof Error ? e.message : String(e));
     } finally {
       if (!silent && rid === reqRef.current) setLoading(false);
     }
-  }, [view, domain, kind, searchQuery, page, buildSimulatedLlm]);
+  }, [view, domain, kind, searchQuery, page]);
 
   useEffect(() => { setPage(1); }, [view, domain, kind, searchQuery]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
-    if (!data?.progress?.running || isSimulated) return;
+    if (!data?.progress?.running) return;
     const t = setInterval(() => { void load(true); }, 15_000);
     return () => clearInterval(t);
-  }, [data?.progress?.running, isSimulated, load]);
-
-  const flashNotice = (msg: string) => {
-    setNotice(msg);
-    window.setTimeout(() => setNotice((curr) => (curr === msg ? null : curr)), 3500);
-  };
+  }, [data?.progress?.running, load]);
 
   const handleStartBg = async () => {
     setStarting(true);
     setErr(null);
     try {
-      if (isSimulated) {
-        await new Promise((resolve) => window.setTimeout(resolve, 150));
-        flashNotice('Đã mô phỏng chạy phân tích ngữ nghĩa toàn bộ kho hội thoại.');
-        return;
-      }
       const res = await fetch('/api/chat-truth/llm/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ limit: 5000, batch_size: 8, workers: 4 }),
       });
-      const contentType = res.headers.get('content-type') || '';
-      if (!res.ok || !contentType.includes('application/json')) {
-        setIsSimulated(true);
-        flashNotice('Đã mô phỏng chạy phân tích ngữ nghĩa toàn bộ kho hội thoại.');
-        return;
-      }
       const json = (await res.json()) as { ok?: boolean; error?: string };
-      if (!json.ok) throw new Error(json.error || `HTTP ${res.status}`);
+      if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
       await load();
-    } catch {
-      setIsSimulated(true);
-      flashNotice('Đã mô phỏng chạy phân tích ngữ nghĩa toàn bộ kho hội thoại.');
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
     } finally {
       setStarting(false);
     }
@@ -178,25 +122,11 @@ export const ChatTruthLlmTab: React.FC<{ searchQuery: string }> = ({ searchQuery
     setResolving(true);
     setErr(null);
     try {
-      if (isSimulated) {
-        await new Promise((resolve) => window.setTimeout(resolve, 150));
-        flashNotice('Đã gộp chủ thể trùng và đóng các sự cố đã xử lý (mô phỏng).');
-        return;
-      }
       const res = await fetch('/api/chat-truth/llm/resolve', { method: 'POST' });
-      const contentType = res.headers.get('content-type') || '';
-      if (!res.ok || !contentType.includes('application/json')) {
-        setIsSimulated(true);
-        flashNotice('Đã gộp chủ thể trùng và đóng các sự cố đã xử lý (mô phỏng).');
-        return;
-      }
       const json = (await res.json()) as { ok?: boolean; error?: string };
-      if (!json.ok) throw new Error(json.error || `HTTP ${res.status}`);
+      if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
       await load();
-    } catch {
-      setIsSimulated(true);
-      flashNotice('Đã gộp chủ thể trùng và đóng các sự cố đã xử lý (mô phỏng).');
-    }
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
     finally { setResolving(false); }
   };
 
@@ -209,26 +139,24 @@ export const ChatTruthLlmTab: React.FC<{ searchQuery: string }> = ({ searchQuery
 
   return (
     <div className="space-y-3">
-      {isSimulated && <SimulationModeBanner scopeLabel="Phân tích Ngữ nghĩa AI" />}
-      {notice && <div role="status" className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">{notice}</div>}
       {/* Live Progress Banner */}
       <div className="rounded-xl border border-violet-500/35 bg-[var(--bg-canvas)] p-3.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <Sparkles className="h-4 w-4 text-violet-300" />
-            <span className="text-xs font-bold text-white">Bộ máy Phân tích Ngữ nghĩa AI · Xử lý nền tự động</span>
+            <RSIcon name="orchestration/smart-route" size={16} state="idle" className="text-[var(--data-violet)]" />
+            <span className="text-xs font-bold text-white">Gen-3.1 Semantic Core · Trạm Phụ 4 luồng (0 quota chính · Tự chạy sau sync)</span>
             <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${p?.running ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300 animate-pulse' : 'border-slate-700 bg-slate-900 text-[var(--text-secondary)]'}`}>
-              {p?.running ? `ĐANG CHẠY NỀN · PID ${p.pid}` : isSimulated ? 'SẴN SÀNG (MÔ PHỎNG)' : (p?.state || 'CHỜ')}
+              {p?.running ? `ĐANG CHẠY NỀN · PID ${p.pid}` : (p?.state || 'IDLE')}
             </span>
           </div>
           <div className="flex items-center gap-2">
             {!p?.running && interpCount < safeTotal && (
               <button onClick={() => void handleStartBg()} disabled={starting} className="inline-flex items-center gap-1.5 rounded-lg bg-violet-500 hover:bg-violet-400 disabled:opacity-60 px-3 py-1.5 text-xs font-bold text-slate-950">
                 <Play className="h-3.5 w-3.5" />
-                {starting ? 'Đang khởi chạy...' : 'Chạy tiếp phân tích'}
+                {starting ? 'Đang khởi chạy...' : 'Chạy tiếp toàn kho'}
               </button>
             )}
-            <button onClick={() => void handleResolve()} disabled={resolving} className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-2.5 py-1.5 text-xs font-semibold text-emerald-200">{resolving ? 'Đang xử lý...' : 'Gộp & Đóng sự cố đã xử lý'}</button>
+            <button onClick={() => void handleResolve()} disabled={resolving} className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 px-2.5 py-1.5 text-xs font-semibold text-emerald-200">{resolving ? 'Đang gộp...' : 'Gộp & Khép (Gen-3.1)'}</button>
             <button onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-200">
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Làm mới
             </button>
@@ -236,8 +164,8 @@ export const ChatTruthLlmTab: React.FC<{ searchQuery: string }> = ({ searchQuery
         </div>
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-            <span>Tiến độ đọc &amp; phân tích: <strong className="text-[var(--text-primary)] font-mono">{fmtNum(interpCount)} / {fmtNum(safeTotal || 184)}</strong> phiên ({safePct}%)</span>
-            <span className="text-[var(--text-muted)]">Lưu điểm khôi phục tự động từng phiên</span>
+            <span>Tiến độ đọc &amp; diễn giải: <strong className="text-[var(--text-primary)] font-mono">{fmtNum(interpCount)} / {fmtNum(safeTotal || 2137)}</strong> phiên ({safePct}%)</span>
+            <span className="text-[var(--text-muted)]">Checkpoint tự động từng phiên · Tự làm mới 15s khi đang chạy</span>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
             <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-sky-400 transition-all duration-500" style={{ width: `${Math.min(100, Math.max(2, safePct))}%` }} />
@@ -248,36 +176,36 @@ export const ChatTruthLlmTab: React.FC<{ searchQuery: string }> = ({ searchQuery
       {/* 4 KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5">
-          <div className="text-[10px] uppercase text-[var(--text-muted)]">Chủ thể Ngữ nghĩa</div>
+          <div className="text-[10px] uppercase text-[var(--text-muted)]">Chủ thể ngữ nghĩa LLM</div>
           <div className="mt-0.5 font-mono text-lg font-bold text-cyan-300">{fmtNum(st?.unique_entities)}</div>
           <div className="text-[11px] text-emerald-400/90">Đã gộp {fmtNum(st?.merged_aliases)} tên trùng (từ {fmtNum(st?.raw_entities || st?.unique_entities)})</div>
         </div>
         <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5">
-          <div className="text-[10px] uppercase text-[var(--text-muted)]">Sự cố Đang mở</div>
+          <div className="text-[10px] uppercase text-[var(--text-muted)]">Sự cố mở thực tế</div>
           <div className="mt-0.5 font-mono text-lg font-bold text-amber-300">{fmtNum(st?.open_issues)}</div>
-          <div className="text-[11px] text-emerald-400/90">Đã tự đóng {fmtNum(st?.auto_closed_issues)} sự cố cũ (gốc {fmtNum(st?.raw_open_issues || st?.open_issues)})</div>
+          <div className="text-[11px] text-emerald-400/90">Đã tự khép {fmtNum(st?.auto_closed_issues)} sự cố cũ (gốc {fmtNum(st?.raw_open_issues || st?.open_issues)})</div>
         </div>
         <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5">
-          <div className="text-[10px] uppercase text-[var(--text-muted)]">Quyết định &amp; Triển khai</div>
+          <div className="text-[10px] uppercase text-[var(--text-muted)]">Quyết định &amp; Xây dựng</div>
           <div className="mt-0.5 font-mono text-lg font-bold text-emerald-300">{fmtNum((st?.decisions ?? 0) + (st?.builds ?? 0))}</div>
-          <div className="text-[11px] text-slate-500">{fmtNum(st?.decisions)} quyết định · {fmtNum(st?.builds)} bản dựng</div>
+          <div className="text-[11px] text-slate-500">{fmtNum(st?.decisions)} quyết định · {fmtNum(st?.builds)} build</div>
         </div>
         <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5">
-          <div className="text-[10px] uppercase text-[var(--text-muted)]">Tổng Sự kiện Phân tích</div>
+          <div className="text-[10px] uppercase text-[var(--text-muted)]">Tổng sự kiện LLM</div>
           <div className="mt-0.5 font-mono text-lg font-bold text-violet-300">{fmtNum(st?.total_events)}</div>
           <div className="text-[11px] text-slate-500">Từ {fmtNum(p?.interpreted)} phiên đã đọc</div>
         </div>
       </div>
 
-      {err && <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">Lỗi tải dữ liệu phân tích: {err}</div>}
+      {err && <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">Lỗi tải dữ liệu LLM: {err}</div>}
 
       {/* View Switcher & Filters */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-2.5">
         <div className="flex flex-wrap gap-1.5">
           {([
-            ['issues', 'Sự cố & Quyết định', AlertTriangle],
-            ['entities', 'Chủ thể Ngữ nghĩa', Cpu],
-            ['sessions', 'Phiên đã Phân tích', MessageSquareText],
+            ['issues', 'Sự cố & Quyết định (3s)', AlertTriangle],
+            ['entities', 'Chủ thể ngữ nghĩa', Cpu],
+            ['sessions', 'Phiên đã diễn giải', MessageSquareText],
           ] as const).map(([v, label, Icon]) => (
             <button key={v} onClick={() => { setView(v); setKind(v === 'issues' ? 'OPEN_ONLY' : 'all'); }} className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${view === v ? 'border-violet-500/60 bg-violet-500/20 text-violet-200' : 'border-[var(--border-hairline)] bg-slate-900 text-[var(--text-muted)] hover:text-white'}`}>
               <Icon className="h-3.5 w-3.5" /> {label}

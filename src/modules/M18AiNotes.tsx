@@ -13,10 +13,10 @@ import {
   PenTool,
   Plus,
   Search,
-  Sparkles,
   Star,
   Trash2,
 } from 'lucide-react';
+import { RSIcon } from '../components/icons/RSIcon';
 import {
   Bar,
   BarChart,
@@ -42,7 +42,7 @@ import { NoteCanvasBoard } from '../components/steward/NoteCanvasBoard';
 
 type NoteViewMode = 'document' | 'canvas' | 'split';
 
-const CHART_COLORS = ['#f97316', '#10b981', '#38bdf8', '#a855f7', '#f43f5e', '#f59e0b'];
+const CHART_COLORS = ['var(--accent-primary)', 'var(--data-emerald)', 'var(--data-cyan)', 'var(--data-violet)', 'var(--data-rose)', 'var(--data-amber)'];
 
 const BLOCK_MENU_ITEMS: Array<{ type: NoteBlockType; label: string; hint: string }> = [
   { type: 'h1', label: 'Tiêu đề 1 (H1)', hint: 'Mục lớn' },
@@ -330,7 +330,7 @@ export const M18AiNotes: React.FC = () => {
                 onClick={() => openCompanion('sidebar')}
                 className="h-8 px-2.5 rounded-[var(--ui-radius-xs)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[12px] font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <RSIcon name="orchestration/smart-route" size={14} state="idle" />
                 <span>Hỏi RON-SHO Assistant</span>
               </button>
 
@@ -519,19 +519,19 @@ export const M18AiNotes: React.FC = () => {
                                 <ResponsiveContainer width="100%" height="100%">
                                   {(blk.chartType || 'bar') === 'bar' ? (
                                     <BarChart data={blk.chartData ?? []}>
-                                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-                                      <XAxis dataKey="label" tick={{ fill: '#9ca3af', fontSize: 11 }} />
-                                      <YAxis tick={{ fill: '#9ca3af', fontSize: 11 }} />
+                                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border-hairline)" />
+                                      <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
+                                      <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
                                       <Tooltip />
-                                      <Bar dataKey="value" fill="#f97316" radius={[4, 4, 0, 0]} />
+                                      <Bar dataKey="value" fill="var(--accent-primary)" radius={[4, 4, 0, 0]} />
                                     </BarChart>
                                   ) : blk.chartType === 'line' ? (
                                     <LineChart data={blk.chartData ?? []}>
-                                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-                                      <XAxis dataKey="label" tick={{ fill: '#9ca3af', fontSize: 11 }} />
-                                      <YAxis tick={{ fill: '#9ca3af', fontSize: 11 }} />
+                                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border-hairline)" />
+                                      <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
+                                      <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
                                       <Tooltip />
-                                      <Line type="monotone" dataKey="value" stroke="#f97316" strokeWidth={2} />
+                                      <Line type="monotone" dataKey="value" stroke="var(--accent-primary)" strokeWidth={2} />
                                     </LineChart>
                                   ) : (
                                     <PieChart>

@@ -144,7 +144,7 @@ function LargeDonutCard({
   return (
     <div
       data-testid={testId}
-      className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 flex flex-col gap-3.5"
+      className="rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 flex flex-col gap-4"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
@@ -891,9 +891,9 @@ export const M09AssetControl: React.FC = () => {
         </div>
       </header>
 
-      <div className="max-w-[1440px] mx-auto px-4 md:px-7 py-4 space-y-4">
+      <div className="max-w-[1440px] mx-auto px-4 md:px-7 py-5 space-y-5">
         {loadErr && (
-          <div className="px-3.5 py-2.5 rounded-md border border-[#F87171]/45 bg-amber-500/10 text-[12px] text-[var(--data-coral)]">
+          <div className="px-3.5 py-2.5 rounded-md border border-[var(--border-hairline)] bg-[var(--status-danger-bg)] text-[12px] text-[var(--status-danger)]">
             Lỗi tải danh mục tài sản thống nhất: {loadErr}
           </div>
         )}
@@ -901,14 +901,14 @@ export const M09AssetControl: React.FC = () => {
         {/* BAND 1: 4 MISSION-ALIGNED KPI CARDS */}
         <section
           aria-label="Chỉ số 2 mục tiêu quản trị tài sản"
-          className="grid grid-cols-2 lg:grid-cols-4 gap-3"
+          className="grid grid-cols-2 lg:grid-cols-4 gap-4"
         >
           {kpiCards.map((c) => (
             <button
               key={c.key}
               type="button"
               onClick={c.onClick}
-              className={`text-left rounded-md border px-3.5 py-3 transition-colors cursor-pointer flex flex-col justify-between ${
+              className={`text-left rounded-[var(--radius-card)] border px-4 py-3.5 transition-colors cursor-pointer flex flex-col justify-between ${
                 c.active
                   ? 'border-[var(--accent-primary)] bg-[var(--bg-elevated)]'
                   : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]'
@@ -948,7 +948,7 @@ export const M09AssetControl: React.FC = () => {
         {/* BAND 2: 2 LARGE SYMMETRIC DONUT CHARTS + LIVE MACHINE CONCLUSIONS */}
         <section
           aria-label="Biểu đồ tròn kiểm toán vị trí và cấu thành hệ thống"
-          className="grid grid-cols-1 lg:grid-cols-2 gap-3"
+          className="grid grid-cols-1 lg:grid-cols-2 gap-4"
         >
           {/* LEFT (INDEPENDENT): B09 PLACEMENT AUDIT DONUT + ACTION CONCLUSION */}
           <LargeDonutCard

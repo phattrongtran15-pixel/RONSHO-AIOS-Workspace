@@ -73,8 +73,8 @@ function resolveAiHome(actor: string, platform = ''): { home: string; code: stri
     home = 'GEMINI';
     code = 'GEM';
   } else if (raw.includes('CLAUDE') || raw.includes('CLD')) {
-    home = 'LEGACY_OFF';
-    code = 'OFF';
+    home = 'CLAUDE';
+    code = 'CLD';
   } else if (raw.includes('CODEX') || raw.includes('CDX')) {
     home = 'CODEX';
     code = 'CDX';

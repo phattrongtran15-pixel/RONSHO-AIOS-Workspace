@@ -7,11 +7,11 @@ import {
   Plus,
   Radio,
   ShieldAlert,
-  Sparkles,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
+import { RSIcon } from '../components/icons/RSIcon';
 import { useControlCenter } from '../state/ControlCenterContext';
 import { useA2AProtocol } from '../state/A2AProtocolContext';
 import { useAiosAdapter } from '../state/AiosAdapterContext';
@@ -44,7 +44,7 @@ import { ProjectAssetsDossierPanel } from '../components/projects/ProjectAssetsD
 import type { WorkItem } from '../types/controlCenter';
 
 const LEAD_AGENTS = ['GEMINI_EXEC', 'ANTIGRAVITY_EXEC', 'KILO_EXEC', 'OPENCLAW_EXEC'] as const;
-const VERIFIER_AGENTS = ['KILO_EXEC', 'CODEX_EXEC', 'HERMES_AUDITOR'] as const;
+const VERIFIER_AGENTS = ['CODEX_EXEC', 'CLAUDE_VERIFIER', 'HERMES_AUDITOR'] as const;
 const SOP_TEMPLATES = ['OW01', 'OW04', 'OW07', 'OW12', 'OW18', 'OW23'] as const;
 
 const SAMPLE_IMPORT_JSON = JSON.stringify(
@@ -54,7 +54,7 @@ const SAMPLE_IMPORT_JSON = JSON.stringify(
     description: 'Dự án vận hành thực tế tích hợp cổng webhook và kiểm định tự động A2A.',
     repoOrPath: 'C:\\Projects\\crm-sync',
     leadAgent: 'GEMINI_EXEC',
-    verifierAgent: 'KILO_EXEC',
+    verifierAgent: 'CODEX_EXEC',
     sopTemplate: 'OW04',
     priority: 'P1',
     tasks: [
@@ -421,7 +421,7 @@ export const M15ProjectHub: React.FC = () => {
 
   const handleDeleteProject = (projectId: string) => {
     if (isLiveMode) {
-      setWriteBlockNotice('Ở chế độ LIVE (AIOS.db), việc xóa dự án gốc bị khóa để bảo toàn lịch sử kiểm toán.');
+      setWriteBlockNotice('Chế độ LIVE (AIOS.db) khóa xóa dự án gốc để bảo toàn lịch sử kiểm toán.');
       return;
     }
     if (!guardWrite(`Xóa Dự án ${projectId}`)) return;
@@ -783,8 +783,8 @@ export const M15ProjectHub: React.FC = () => {
               </h2>
               <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
                 {bi(
-                  'Khu vực này được giữ trống có chủ đích để anh đẩy từng dự án sống vào vận hành. Toàn bộ 170 Work nội bộ & 24 SOP của RON-SHO đã được quy hoạch về Miền 1 (System Control).',
-                  'This workspace is intentionally kept empty so you can onboard live projects cleanly. System works and 24 SOPs live in Domain 1 (System Control).'
+                  'Khu vực sẵn sàng cho các dự án sống. 170 Work nội bộ & 24 SOP nằm ở System Control.',
+                  'Ready for live projects. Internal system works and 24 SOPs live in System Control.'
                 )}
               </p>
             </div>
@@ -823,7 +823,7 @@ export const M15ProjectHub: React.FC = () => {
                   onClick={handleLoadSample}
                   className="h-9 px-3.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-transparent hover:bg-[var(--bg-hover)] text-[12.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                  <RSIcon name="orchestration/smart-route" size={14} state="idle" className="text-[var(--accent-primary)]" />
                   <span>{bi('Nạp 1 Dự án mẫu để thử', 'Load 1 Sample Project')}</span>
                 </button>
               )}

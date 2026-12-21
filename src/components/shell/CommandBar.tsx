@@ -107,25 +107,25 @@ export const CommandBar: React.FC = () => {
             </button>
           </div>
 
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[12.5px] min-w-0 truncate">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[12.5px] min-w-0 flex-1 overflow-hidden">
             <button
               type="button"
               onClick={() => navigate(domainMeta.defaultModuleId)}
-              className="text-[var(--text-muted)] hover:text-[var(--text-primary)] whitespace-nowrap cursor-pointer"
+              className="text-[var(--text-muted)] hover:text-[var(--text-primary)] whitespace-nowrap shrink-0 cursor-pointer"
             >
               {bi(domainMeta.labelVi, domainMeta.labelEn)}
             </button>
             <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
-            <span className="font-semibold text-[var(--text-primary)] truncate">
+            <span className="font-semibold text-[var(--text-primary)] truncate min-w-[72px]">
               {t(`mod.${activeModule}.short`)}
             </span>
             {selection && (
-              <>
+              <span className="hidden xl:inline-flex items-center gap-1.5 min-w-0">
                 <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                 <span className="font-mono-tech text-[11.5px] text-[var(--accent-kicker)] truncate">
                   {selection.id}
                 </span>
-              </>
+              </span>
             )}
           </nav>
         </div>
@@ -140,7 +140,7 @@ export const CommandBar: React.FC = () => {
         >
           <span className="flex items-center gap-2 truncate">
             <Search className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Tìm Thư mục, Báo cáo, Wave, 43 Models...</span>
+            <span className="truncate">Tìm báo cáo, lệnh...</span>
           </span>
           <kbd className="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-canvas)] border border-[var(--border-hairline)] shrink-0">
             Ctrl+K

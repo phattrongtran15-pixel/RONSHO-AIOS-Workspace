@@ -31,12 +31,12 @@ test('System Control folder contains exactly 8 canonical reports (SYS-01..SYS-08
   assert.ok(!sysModules.some((m) => m.id === 'M21_SYSTEM_ARSENAL'));
 
   const aiModules = getModulesByDomain('AI_WORKSPACE');
-  assert.equal(aiModules.length, 5);
+  assert.equal(aiModules.length, 4);
   assert.ok(aiModules.some((m) => m.id === 'M21_SYSTEM_ARSENAL' && m.reportCode === 'AI-05'));
 
   const moreModules = getModulesByDomain('PROJECTS');
   assert.equal(moreModules.length, 16);
-  assert.equal(CANONICAL_MODULE_TAXONOMY.length, 29);
+  assert.equal(CANONICAL_MODULE_TAXONOMY.length, 28);
 
   const sysDomain = WORKSPACE_DOMAINS.find((d) => d.id === 'REPORTS');
   assert.equal(sysDomain?.labelVi, 'System Control');
@@ -52,17 +52,17 @@ test('getCanonicalModuleIndex resolves every standalone report to its unique ind
     assert.ok(!seenIndices.has(idx), `Duplicate canonical index ${idx} for ${mod.id}`);
     seenIndices.add(idx);
   }
-  assert.equal(seenIndices.size, 29);
+  assert.equal(seenIndices.size, 28);
 });
 
-test('buildFolderChartSeries matches canonical 3-folder counts (8 / 5 / 16) and dims unselected folders', () => {
+test('buildFolderChartSeries matches canonical 3-folder counts (8 / 4 / 16) and dims unselected folders', () => {
   const allSeries = buildFolderChartSeries('ALL');
   assert.equal(allSeries.length, 3);
   assert.deepEqual(
     allSeries.map((s) => ({ folderId: s.folderId, reports: s.reports, labelVi: s.labelVi })),
     [
       { folderId: 'REPORTS', reports: 8, labelVi: 'System Control' },
-      { folderId: 'AI_WORKSPACE', reports: 5, labelVi: 'Workspace AI' },
+      { folderId: 'AI_WORKSPACE', reports: 4, labelVi: 'Workspace AI' },
       { folderId: 'PROJECTS', reports: 16, labelVi: 'More' },
     ]
   );

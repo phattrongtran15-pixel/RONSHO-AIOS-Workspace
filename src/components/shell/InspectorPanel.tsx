@@ -16,9 +16,9 @@ import {
   Link2,
   Pin,
   ShieldCheck,
-  Sparkles,
   X,
 } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 import { resolveInspectorDetail } from '../../data/adapter';
 import { useControlCenter } from '../../state/ControlCenterContext';
 import { useAiosAdapter } from '../../state/AiosAdapterContext';
@@ -1003,7 +1003,7 @@ export const InspectorPanel: React.FC = () => {
                   }}
                   className="h-8 px-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[11.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-[var(--accent-kicker)]" />
+                  <RSIcon name="orchestration/smart-route" size={14} state="idle" />
                   <span>Hỏi AI</span>
                 </button>
                 <button

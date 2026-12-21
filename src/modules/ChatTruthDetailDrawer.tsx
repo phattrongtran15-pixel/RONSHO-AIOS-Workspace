@@ -1,5 +1,6 @@
 import React from 'react';
-import { ArrowRight, Briefcase, GitBranch, Layers, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Briefcase, GitBranch, Layers, X } from 'lucide-react';
+import { RSIcon } from '../components/icons/RSIcon';
 import {
   dominoBadge,
   entityTypeBadge,
@@ -48,7 +49,7 @@ export const ChatTruthDetailDrawer: React.FC<Props> = ({
   const ent = detail?.entity;
 
   return (
-    <aside className="fixed top-0 right-0 z-40 flex h-full w-full max-w-[470px] flex-col border-l border-slate-700/90 bg-[#0e1117]/95 text-xs text-slate-200 shadow-2xl backdrop-blur-md">
+    <aside className="fixed top-0 right-0 z-40 flex h-full w-full max-w-[470px] flex-col border-l border-[var(--border-strong)] bg-[var(--viz-canvas)]/95 text-xs text-[var(--viz-ink)] shadow-2xl backdrop-blur-md">
       {/* Header */}
       <div className="flex items-start justify-between gap-3 border-b border-slate-800 px-4 py-3.5">
         <div className="min-w-0">
@@ -121,7 +122,7 @@ export const ChatTruthDetailDrawer: React.FC<Props> = ({
 
             <div>
               <div className="mb-2 flex items-center gap-1.5 font-semibold text-slate-300">
-                <Sparkles className="h-3.5 w-3.5 text-orange-400" />
+                <RSIcon name="orchestration/smart-route" size={14} state="idle" className="text-[var(--accent-primary)]" />
                 Thẻ sự kiện rút ra từ phiên này ({detail.events?.length ?? 0})
               </div>
               {(detail.events ?? []).length === 0 ? (
@@ -134,7 +135,7 @@ export const ChatTruthDetailDrawer: React.FC<Props> = ({
                     <div
                       key={String(item.cev_id)}
                       onClick={() => onOpenEvent(String(item.cev_id))}
-                      className="cursor-pointer rounded-lg border border-slate-800 bg-slate-900/60 p-2.5 hover:border-orange-500/45"
+                      className="cursor-pointer rounded-lg border border-slate-800 bg-slate-900/60 p-2.5 hover:border-[var(--accent-primary)]"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono text-[11px] font-bold text-sky-300">{String(item.canonical_entity)}</span>
@@ -272,7 +273,7 @@ export const ChatTruthDetailDrawer: React.FC<Props> = ({
               {Boolean(ev.superseded_by) && (
                 <button
                   onClick={() => onOpenEvent(String(ev.superseded_by))}
-                  className="inline-flex items-center gap-1 rounded-md border border-orange-500/40 bg-orange-500/10 px-2.5 py-1 text-[11px] font-semibold text-orange-200 hover:bg-orange-500/20"
+                  className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--status-warn-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-kicker)] hover:opacity-90"
                 >
                   Nhảy tới bản mới thay thế ({String(ev.superseded_by)}) <ArrowRight className="h-3 w-3" />
                 </button>
@@ -310,7 +311,7 @@ export const ChatTruthDetailDrawer: React.FC<Props> = ({
                       <div
                         key={i}
                         onClick={() => onOpenEvent(String(it.peer_cev_id))}
-                        className="cursor-pointer rounded-lg border border-slate-800 bg-slate-900/50 p-2.5 hover:border-orange-500/40"
+                        className="cursor-pointer rounded-lg border border-slate-800 bg-slate-900/50 p-2.5 hover:border-[var(--accent-primary)]"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${b.cls}`}>

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Flame, GitBranch, Lightbulb, Link2, Scale, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, Flame, GitBranch, Lightbulb, Link2, Scale, X } from 'lucide-react';
+import { RSIcon } from '../components/icons/RSIcon';
 import { fmtNum } from './chatTruthHelpers';
 
 import { TopoSquare, TopoEdge, TopoIdea, TopoStmt, TopoProps, NODE_COLORS, SHORT_LABEL, computeLayout } from './chatTruthTopologyLayout';
@@ -103,7 +104,7 @@ export const ChatTruthTopologyMap: React.FC<TopoProps> = ({ cores, edges, ideas,
       <div className="rounded-xl border border-slate-800 bg-slate-950/90 p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+            <RSIcon name="orchestration/smart-route" size={14} state="idle" className="text-[var(--data-violet)]" />
             <span><strong className="text-slate-200">Bản đồ Mạch sống (Hub-and-Spoke)</strong> · Rê/bấm vào nút để Soi Mạch · Bấm vào số trên sợi dây để xem phiên chat chung</span>
           </div>
           <div className="flex items-center gap-3 font-mono text-[10px]">
@@ -122,8 +123,8 @@ export const ChatTruthTopologyMap: React.FC<TopoProps> = ({ cores, edges, ideas,
                 <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
               </filter>
             </defs>
-            <circle cx={480} cy={280} r={165} fill="none" stroke="#1e293b" strokeDasharray="4 6" strokeWidth={1} />
-            <ellipse cx={480} cy={280} rx={380} ry={225} fill="none" stroke="#1e293b" strokeDasharray="2 6" strokeWidth={1} />
+            <circle cx={480} cy={280} r={165} fill="none" stroke="var(--viz-grid)" strokeDasharray="4 6" strokeWidth={1} />
+            <ellipse cx={480} cy={280} rx={380} ry={225} fill="none" stroke="var(--viz-grid)" strokeDasharray="2 6" strokeWidth={1} />
 
             {edges.map((e) => {
               const p1 = pos[e.src], p2 = pos[e.dst];
@@ -131,7 +132,7 @@ export const ChatTruthTopologyMap: React.FC<TopoProps> = ({ cores, edges, ideas,
               const s1 = coreMap[e.src]?.status, s2 = coreMap[e.dst]?.status;
               const bothBlocked = s1 === 'BLOCKED' && s2 === 'BLOCKED';
               const anyIssue = s1 === 'BLOCKED' || s2 === 'BLOCKED' || s1 === 'ISSUE_OPEN' || s2 === 'ISSUE_OPEN';
-              const stroke = bothBlocked ? '#fb7185' : anyIssue ? '#f59e0b' : '#34d399';
+              const stroke = bothBlocked ? 'var(--data-rose)' : anyIssue ? 'var(--data-amber)' : 'var(--data-emerald)';
               const isEdgeActive = selectedEdge && selectedEdge.src === e.src && selectedEdge.dst === e.dst;
               const isSpotlight = !focusId || e.src === focusId || e.dst === focusId || isEdgeActive;
               const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
@@ -149,13 +150,13 @@ export const ChatTruthTopologyMap: React.FC<TopoProps> = ({ cores, edges, ideas,
                   <path
                     d={`M ${p1.x} ${p1.y} Q ${qx} ${qy} ${p2.x} ${p2.y}`}
                     fill="none"
-                    stroke={isEdgeActive ? '#c4b5fd' : stroke}
+                    stroke={isEdgeActive ? 'var(--data-violet)' : stroke}
                     strokeWidth={isEdgeActive ? sw + 2 : sw}
                     strokeDasharray={bothBlocked ? '8 5' : undefined}
                     filter={bothBlocked || isEdgeActive ? 'url(#glowRed)' : undefined}
                   />
-                  <circle cx={lx} cy={ly} r={10} fill="#020617" stroke={isEdgeActive ? '#c4b5fd' : stroke} strokeWidth={1.3} />
-                  <text x={lx} y={ly + 3.5} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#f8fafc" fontFamily="monospace">
+                  <circle cx={lx} cy={ly} r={10} fill="var(--viz-canvas)" stroke={isEdgeActive ? 'var(--data-violet)' : stroke} strokeWidth={1.3} />
+                  <text x={lx} y={ly + 3.5} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="var(--viz-ink)" fontFamily="monospace">
                     {e.weight}
                   </text>
                 </g>
@@ -180,18 +181,18 @@ export const ChatTruthTopologyMap: React.FC<TopoProps> = ({ cores, edges, ideas,
                   onClick={() => { setSelectedEdge(null); setSelectedId(isSelected ? null : sq.square_id); }}
                 >
                   {(isSelected || isEdgeEnd || sq.square_id === 'B07') && (
-                    <circle r={p.r + 7} fill="none" stroke={isSelected || isEdgeEnd ? '#a78bfa' : st.stroke} strokeWidth={1.5} strokeOpacity={0.65} strokeDasharray="3 3" />
+                    <circle r={p.r + 7} fill="none" stroke={isSelected || isEdgeEnd ? 'var(--data-violet)' : st.stroke} strokeWidth={1.5} strokeOpacity={0.65} strokeDasharray="3 3" />
                   )}
-                  <circle r={p.r} fill={st.fill} stroke={isSelected ? '#c4b5fd' : st.stroke} strokeWidth={isSelected ? 3 : 2.2} />
-                  <text y={-2} textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#ffffff" fontFamily="monospace">{sq.square_id}</text>
+                  <circle r={p.r} fill={st.fill} stroke={isSelected ? 'var(--data-violet)' : st.stroke} strokeWidth={isSelected ? 3 : 2.2} />
+                  <text y={-2} textAnchor="middle" fontSize="11.5" fontWeight="800" fill="var(--viz-ink)" fontFamily="monospace">{sq.square_id}</text>
                   <text y={11} textAnchor="middle" fontSize="8.5" fill={st.text}>{sq.mentions_count}c</text>
                   {sq.open_issues_count > 0 && (
                     <g transform={`translate(${p.r - 4},${-p.r + 4})`}>
-                      <circle r={10} fill="#e11d48" stroke="#020617" strokeWidth={1.5} />
-                      <text y={3.5} textAnchor="middle" fontSize="9" fontWeight="800" fill="#fff" fontFamily="monospace">{sq.open_issues_count}</text>
+                      <circle r={10} fill="var(--data-rose)" stroke="var(--viz-canvas)" strokeWidth={1.5} />
+                      <text y={3.5} textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--viz-ink)" fontFamily="monospace">{sq.open_issues_count}</text>
                     </g>
                   )}
-                  <text y={p.r + 14} textAnchor="middle" fontSize="10" fontWeight="600" fill="#e2e8f0">
+                  <text y={p.r + 14} textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--viz-ink-muted)">
                     {SHORT_LABEL[sq.square_id] || sq.title.slice(0, 16)}
                   </text>
                 </g>

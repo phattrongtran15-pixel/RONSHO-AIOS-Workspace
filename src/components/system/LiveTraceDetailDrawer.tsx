@@ -1,6 +1,5 @@
 import React from 'react';
 import { Copy, Filter, RotateCcw } from 'lucide-react';
-import { normalizeCanonicalTraceRecord, resolveCanonicalAiPlatform } from './traceSchemaContract';
 
 export interface TraceAnomaly {
   code: string;
@@ -64,7 +63,18 @@ export interface TraceRecord {
 }
 
 export function resolvePlatform(it: TraceRecord): string {
-  return resolveCanonicalAiPlatform(it as unknown as Record<string, unknown>);
+  const raw = String(it.ai_platform || it.client_source || it.actor_id || '').toUpperCase();
+  if (raw.includes('ANTIGRAVITY') || raw.includes('AGY')) return 'ANTIGRAVITY';
+  if (raw.includes('CHATGPT') || raw.includes('GPT') || raw.includes('OPENAI')) return 'GPT';
+  if (raw.includes('GEMINI')) return 'GEMINI';
+  if (raw.includes('CODEX')) return 'CODEX';
+  if (raw.includes('CLAUDE')) return 'CLAUDE';
+  if (raw.includes('KILO')) return 'KILO';
+  if (raw.includes('OPENCLAW') || raw.includes('SHERRY')) return 'OPENCLAW';
+  if (raw.includes('OPENCODE')) return 'OPENCODE';
+  if (raw.includes('GOOSE')) return 'GOOSE';
+  if (raw.includes('HERMES')) return 'HERMES';
+  return raw || 'CLOUD';
 }
 
 export function extractTarget(it: TraceRecord): string {
@@ -218,20 +228,19 @@ const UnifiedDiffBox: React.FC<{ diffText?: string }> = ({ diffText }) => {
 };
 
 export const LiveTraceDetailDrawer: React.FC<LiveTraceDetailDrawerProps> = ({
-  item: rawItem,
+  item: it,
   zones,
   onCopy,
   onFilterWork,
   onInspectWork,
   onRollback,
 }) => {
-  const it = normalizeCanonicalTraceRecord(rawItem as unknown as Record<string, unknown>) as unknown as TraceRecord;
   const plat = resolvePlatform(it);
   const env = String(it.env || 'CLI').toUpperCase();
   const act = String(it.action_type || 'OPS').toUpperCase();
-  const actorId = it.platform_chat_id || '';
+  const actorId = it.actor_id || it.platform_chat_id || '';
   const chatName = it.chat_name || it.platform_chat_title || '';
-  const idAi = it.id_ai || 'UNBOUND';
+  const idAi = it.id_ai || it.session_id || 'UNBOUND';
   const ronActor = it.ronsho_actor || '—';
   const auth = it.authority || 'READ_ONLY';
   const tgt = extractTarget(it);
@@ -302,15 +311,15 @@ export const LiveTraceDetailDrawer: React.FC<LiveTraceDetailDrawerProps> = ({
             <span className="text-[var(--text-muted)]">ENV</span>
             <span className="text-[var(--text-primary)] font-semibold">{env}</span>
 
-            <span className="text-[var(--text-muted)]">THREAD / MSG</span>
+            <span className="text-[var(--text-muted)]">ACTOR ID</span>
             <span className="flex items-center gap-1.5 flex-wrap break-all">
-              <span className={actorId ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}>
-                {actorId || '— (Local CLI)'}
+              <span className={actorId ? 'text-[var(--text-primary)]' : 'text-amber-400 font-semibold'}>
+                {actorId || 'UNKNOWN'}
               </span>
               {actorId && (
                 <button
                   type="button"
-                  onClick={() => onCopy(actorId, 'Thread / Msg ID')}
+                  onClick={() => onCopy(actorId, 'Actor ID')}
                   className="px-1.5 py-0.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--accent-primary)] text-[9.5px] inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Copy className="w-2.5 h-2.5" />

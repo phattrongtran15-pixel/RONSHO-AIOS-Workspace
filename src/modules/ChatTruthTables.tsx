@@ -186,7 +186,7 @@ export const ChatTruthTables: React.FC<Props> = ({ tab, streamView, items, onOpe
               key={String(r.cev_id)}
               onClick={() => onOpenDetail('event', String(r.cev_id))}
               className={`cursor-pointer rounded-xl border p-3.5 transition space-y-2 ${
-                active ? 'border-emerald-500/40 bg-emerald-500/5 hover:border-emerald-400/70' : 'border-slate-800 bg-slate-900/50 hover:border-orange-500/40'
+                active ? 'border-emerald-500/40 bg-emerald-500/5 hover:border-emerald-400/70' : 'border-slate-800 bg-slate-900/50 hover:border-[var(--accent-primary)]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">

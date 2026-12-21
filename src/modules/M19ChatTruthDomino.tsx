@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Activity, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Database, History, Info, LayoutGrid, Network, RefreshCw, Search, Sparkles, Table2, X } from 'lucide-react';
+import { Activity, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Database, History, Info, LayoutGrid, Network, RefreshCw, Search, Table2, X } from 'lucide-react';
+import { RSIcon } from '../components/icons/RSIcon';
+const SmartRouteIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <RSIcon name="orchestration/smart-route" size={14} state="idle" className={className} />
+);
 import { TAB_GUIDE, type EntityTypeFacet, type SubTab, fmtNum, platformLabel } from './chatTruthHelpers';
 import { ChatTruthDetailDrawer, type DetailPayload } from './ChatTruthDetailDrawer';
 import { ChatTruthMeshGraph, type MeshLink, type MeshNode } from './ChatTruthMeshGraph';
@@ -65,7 +69,8 @@ export const M19ChatTruthDomino: React.FC = () => {
     setError(null);
     try {
       const qs = new URLSearchParams({
-        tab, q: queryText, platform, entity, type: entityType, scope: coreOnly ? 'core' : 'all', relation, truth, sort,
+        tab, q: queryText, platform, entity, type: entityType,
+        scope: coreOnly ? 'core' : 'all', relation, truth, sort,
         page: String(page), page_size: '50',
       });
       const res = await fetch(`/api/chat-truth/query?${qs.toString()}`);
@@ -136,24 +141,24 @@ export const M19ChatTruthDomino: React.FC = () => {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-violet-500/20 border border-violet-500/40 px-2 py-0.5 text-[11px] font-semibold text-violet-200">
-              MORE · PHÂN TÍCH TRI THỨC HỘI THOẠI
+              PRJ-04 · CHAT-TO-TRUTH · TRI THỨC NGỮ NGHĨA
             </span>
             <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
-              CHỈ ĐỌC · GỘP CHỦ THỂ · TỰ ĐÓNG SỰ CỐ · ĐỒNG BỘ TỰ ĐỘNG
+              GP-04 READ-ONLY · GỘP CHỦ THỂ · TỰ KHÉP SỰ CỐ · GEN-3.2 AUTO-SYNC
             </span>
           </div>
-          <h1 className="mt-1.5 text-lg font-bold text-[var(--text-primary)]">Phân tích Tri thức Hội thoại</h1>
+          <h1 className="mt-1.5 text-lg font-bold text-[var(--text-primary)]">Chat-to-Truth · Khai khoáng Tri thức Ngữ nghĩa</h1>
           <p className="text-xs text-[var(--text-muted)]">
-            Hệ thống phân tích ngữ nghĩa đọc kho lịch sử hội thoại, tự động gộp chủ thể trùng lặp và khép các sự cố đã được xử lý.
+            LLM Trạm Phụ trích xuất tri thức, gộp chủ thể trùng và tự đồng bộ kho chat.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => { const next = !showLegacy; setShowLegacy(next); if (!next) setTab('chessboard'); }}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${showLegacy ? 'border-orange-500/60 bg-orange-500/15 text-orange-200' : 'border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'}`}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${showLegacy ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/15 text-[var(--accent-kicker)]' : 'border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'}`}
           >
             <History className="h-3.5 w-3.5" />
-            {showLegacy ? 'Ẩn kho Phân tích Regex (cũ)' : 'Mở kho Phân tích Regex (cũ)'}
+            {showLegacy ? 'Ẩn kho Regex v2 cũ' : 'Mở kho Regex v2 (cũ)'}
           </button>
           <ChatTruthExportBar mode="chat" />
         </div>
@@ -163,7 +168,7 @@ export const M19ChatTruthDomino: React.FC = () => {
       {error && <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-200">Lỗi: {error}</div>}
       {showLegacy && (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-500/25 bg-orange-950/15 px-3.5 py-2 text-xs text-orange-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--status-warn-bg)] px-3.5 py-2 text-xs text-[var(--status-warn)]">
             <span>Kho Regex v2 cũ (chỉ tham khảo · đã thay thế bằng Gen-3.1 LLM).</span>
             <div className="flex items-center gap-2">
               <select value={scanLimit} onChange={(e) => setScanLimit(e.target.value)} className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-slate-200">
@@ -184,14 +189,14 @@ export const M19ChatTruthDomino: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
             {([
-              ['chessboard', 'Bản đồ Chủ đề & Mô-đun', LayoutGrid],
-              ['llm', 'Phân tích Ngữ nghĩa AI', Sparkles],
+              ['chessboard', 'Bàn cờ Sự thật (Gen-4.0)', LayoutGrid],
+              ['llm', 'Diễn giải LLM (Gen-3.1)', SmartRouteIcon],
               ...(showLegacy ? [
-                ['sessions', 'Phiên hội thoại (Regex)', Database],
-                ['truth', 'Trạng thái Hiện hành', CheckCircle2],
-                ['dictionary', 'Từ điển Thực thể', BookOpen],
-                ['stream', 'Dòng Sự kiện Liên đới', Activity],
-                ['audit', 'Nhật ký Thay đổi', History],
+                ['sessions', 'Phiên chat (Regex)', Database],
+                ['truth', 'Hiện trạng (Regex)', CheckCircle2],
+                ['dictionary', 'Từ điển 3 chiều', BookOpen],
+                ['stream', 'Domino (Regex)', Activity],
+                ['audit', 'Nhật ký Diff', History],
               ] as const : []),
             ] as const).map(([id, label, Icon]) => (
               <button
@@ -199,7 +204,7 @@ export const M19ChatTruthDomino: React.FC = () => {
                 onClick={() => { setTab(id); setPage(1); }}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                   tab === id
-                    ? 'border-orange-500/60 bg-orange-500/15 text-orange-200'
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/15 text-[var(--accent-kicker)]'
                     : 'border-[var(--border-hairline)] bg-slate-900/70 text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { RefreshCw, ShieldAlert } from 'lucide-react';
+import { RefreshCw, ShieldCheck } from 'lucide-react';
 import { useAiosAdapter } from '../state/AiosAdapterContext';
 import { useControlCenter } from '../state/ControlCenterContext';
 import { useA2AProtocol } from '../state/A2AProtocolContext';
@@ -11,200 +11,307 @@ import {
   SelfHealthHotspotsList,
   SelfHealthProbesTable,
 } from '../components/system/SelfHealthProbesTable';
-import { SystemHealthOverviewMatrix } from '../components/system/SystemHealthOverviewMatrix';
-import { buildSystemHealthModel, type HealthRadarTab } from '../components/system/systemHealthModel';
+import { SignalBarChart, type SignalBarDatum } from '../components/ui/studioPrimitives';
 import { CircuitProbePanel } from './CircuitProbePanel';
 
+type RadarTab = 'PROBES' | 'CIRCUIT_PROBE' | 'FLEET_LOCKS' | 'A2A_INCIDENTS' | 'BRIDGE_TELEMETRY';
+
+interface RadarDatum extends SignalBarDatum {
+  tab: RadarTab;
+}
+
 export const M16SelfHealthContract: React.FC = () => {
-  const { diagnosticReport, config, connectionBadge, runFullSelfCheck, isProbing } = useAiosAdapter();
+  const { diagnosticReport, config, runFullSelfCheck, isProbing } = useAiosAdapter();
   const { snapshot, selectEntity, refreshSnapshot, isRefreshing } = useControlCenter();
   const { dataset: a2a, retryDlq } = useA2AProtocol();
-
-  const [activeTab, setActiveTab] = useState<HealthRadarTab>(() => {
+  const [activeTab, setActiveTab] = useState<RadarTab>(() => {
     try {
       const v = sessionStorage.getItem('ronsho_radar_initial_tab');
       if (v) {
         sessionStorage.removeItem('ronsho_radar_initial_tab');
-        if (['BRIDGE_TELEMETRY', 'PROBES', 'FLEET_LOCKS', 'CIRCUIT_PROBE', 'A2A_INCIDENTS'].includes(v)) {
-          return v as HealthRadarTab;
+        if (
+          ['PROBES', 'CIRCUIT_PROBE', 'FLEET_LOCKS', 'A2A_INCIDENTS', 'BRIDGE_TELEMETRY'].includes(v)
+        ) {
+          return v as RadarTab;
         }
       }
     } catch {
       /* ignore */
     }
-    // Tab 1 default: Core SRE Telemetry (Latency, Uptime, Kill Switch, AI Efficiency)
-    return 'BRIDGE_TELEMETRY';
+    return 'PROBES';
   });
 
   const probes = diagnosticReport.button_probes ?? [];
-
-  const healthModel = useMemo(
+  const realSampleCount = diagnosticReport.real_sample_count ?? 0;
+  const mockSimulatedCount = diagnosticReport.mock_simulated_count ?? 0;
+  const hasRealSamples = realSampleCount > 0;
+  const brokenProbes = useMemo(
+    () => probes.filter((p) => p.health === 'SICK' || p.health === 'DEGRADED'),
+    [probes]
+  );
+  const onlineServices = snapshot.services.filter((s) => s.semanticStatus === 'ONLINE').length;
+  const degradedServices = useMemo(
     () =>
-      buildSystemHealthModel({
-        services: snapshot.services,
-        incidents: snapshot.incidents,
-        sessions: snapshot.sessions,
-        locks: snapshot.locks,
-        buttonProbes: probes,
-        tasks: a2a.tasks,
-        dlq: a2a.dlq,
-        isBridgeReachable: diagnosticReport.bridge_reachable,
-      }),
-    [snapshot.services, snapshot.incidents, snapshot.sessions, snapshot.locks, probes, a2a.tasks, a2a.dlq, diagnosticReport.bridge_reachable]
+      snapshot.services.filter(
+        (s) => s.semanticStatus === 'DEGRADED' || s.semanticStatus === 'ERROR_404'
+      ),
+    [snapshot.services]
+  );
+  const openIncidents = useMemo(
+    () => snapshot.incidents.filter((i) => i.status !== 'MITIGATED'),
+    [snapshot.incidents]
+  );
+  const sessions = snapshot.sessions;
+  const onlineSessions = sessions.filter((s) => s.status === 'ONLINE').length;
+  const degradedSessions = useMemo(
+    () => sessions.filter((s) => s.status === 'DEGRADED' || !s.bindingVerified),
+    [sessions]
+  );
+  const locks = snapshot.locks;
+  const activeLocks = locks.filter((l) => l.status === 'ACTIVE').length;
+  const conflictLocks = useMemo(
+    () => locks.filter((l) => l.status === 'CONFLICT_REJECTED'),
+    [locks]
+  );
+  const dlqItems = a2a.dlq;
+  const infraIssueCount = openIncidents.length + degradedServices.length;
+
+  const chartData = useMemo<RadarDatum[]>(
+    () => [
+      {
+        name: '5-Trụ thật',
+        count: hasRealSamples ? diagnosticReport.healthy_count : 0,
+        color: 'var(--status-ok)',
+        tab: 'PROBES',
+      },
+      {
+        name: 'Mô phỏng',
+        count: mockSimulatedCount,
+        color: 'var(--status-unknown)',
+        tab: 'PROBES',
+      },
+      {
+        name: '5-Trụ lỗi',
+        count: brokenProbes.length,
+        color: 'var(--status-warn)',
+        tab: 'PROBES',
+      },
+      {
+        name: 'Sự cố / Cổng',
+        count: infraIssueCount,
+        color: 'var(--status-danger)',
+        tab: 'BRIDGE_TELEMETRY',
+      },
+      {
+        name: 'AI Online',
+        count: onlineSessions,
+        color: 'var(--data-cyan)',
+        tab: 'FLEET_LOCKS',
+      },
+      {
+        name: 'A2A DLQ',
+        count: dlqItems.length,
+        color: 'var(--accent-kicker)',
+        tab: 'A2A_INCIDENTS',
+      },
+    ],
+    [
+      hasRealSamples,
+      diagnosticReport.healthy_count,
+      mockSimulatedCount,
+      brokenProbes.length,
+      infraIssueCount,
+      onlineSessions,
+      dlqItems.length,
+    ]
   );
 
-  const { kpis, layers, diagnosis, alerts, alertCounts } = healthModel;
+  const totalAlerts =
+    brokenProbes.length +
+    openIncidents.length +
+    degradedServices.length +
+    degradedSessions.length +
+    conflictLocks.length +
+    dlqItems.length;
 
-  const apiValueDisplay =
-    kpis.apiSimulated === kpis.apiTotal && kpis.apiTotal > 0
-      ? `${kpis.apiTotal} mô phỏng`
-      : `${kpis.apiHealthy}/${kpis.apiTotal} đạt`;
-
-  const apiHintDisplay =
-    kpis.apiSimulated === kpis.apiTotal && kpis.apiTotal > 0
-      ? 'Chưa nối Bridge · Tách riêng mẫu mô phỏng'
-      : `${config.mode} · ${connectionBadge} · ${kpis.apiBroken} lỗi/khóa`;
+  const pillarValueDisplay = hasRealSamples
+    ? `${diagnosticReport.healthy_count}/${realSampleCount}`
+    : 'Chưa có mẫu';
+  const pillarHintDisplay = hasRealSamples
+    ? `${config.mode} · ${mockSimulatedCount} mô phỏng tách riêng`
+    : `0 mẫu thật · ${mockSimulatedCount} mô phỏng tách riêng`;
 
   return (
     <SystemThreeBandPage
       testId="module-m16-self-health"
       code="SYS-05"
-      topModel="System Control"
-      title="Giám sát Sức khỏe Hệ thống"
-      subtitle="Giám sát 4 lớp độc lập: Dịch vụ nền & Uptime, Hợp đồng API/Nút bấm, Phiên AI & Khóa tệp, Sự cố & Hàng đợi lỗi (DLQ)."
+      topModel="Control System"
+      title="Giám sát Hệ thống"
+      subtitle="5 trụ sức khỏe, cổng dịch vụ, khóa tệp FCFS và hàng đợi A2A DLQ."
       headerActions={
         <>
           <button
             type="button"
             onClick={() => void refreshSnapshot()}
             disabled={isRefreshing}
-            className="h-8 px-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[12px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            className="h-8 px-3 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-transparent hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
-            <span>Làm mới trạng thái</span>
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} strokeWidth={1.75} />
+            <span>Quét cổng</span>
           </button>
           <button
             type="button"
             onClick={() => void runFullSelfCheck()}
             disabled={isProbing}
-            className="h-8 px-3 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            className="h-8 px-3.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] hover:brightness-105 text-[12px] font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap disabled:opacity-50"
           >
-            <ShieldAlert className={`w-3.5 h-3.5 ${isProbing ? 'animate-pulse' : ''}`} />
-            <span>Chạy kiểm tra sức khỏe</span>
+            <ShieldCheck className={`w-3.5 h-3.5 ${isProbing ? 'animate-pulse' : ''}`} strokeWidth={1.85} />
+            <span>Kiểm định 5-Trụ</span>
           </button>
         </>
       }
       kpis={[
         {
-          label: 'Dịch vụ Trực tuyến (Services)',
-          value: `${kpis.onlineServices}/${kpis.totalServices}`,
-          tone:
-            kpis.onlineServices === kpis.totalServices
-              ? 'success'
-              : kpis.serviceUptimePct < 70
-                ? 'critical'
-                : 'warning',
-          hint: `Độ ổn định ${kpis.serviceUptimePct}% · ${kpis.totalServices - kpis.onlineServices} dịch vụ gián đoạn`,
-          active: activeTab === 'BRIDGE_TELEMETRY',
-          onClick: () => setActiveTab('BRIDGE_TELEMETRY'),
-        },
-        {
-          label: 'Hợp đồng API & Nút bấm',
-          value: apiValueDisplay,
-          tone:
-            kpis.apiSimulated === kpis.apiTotal
-              ? 'neutral'
-              : kpis.apiBroken > 0
+          label: 'Sức khỏe 5-Trụ (Mẫu thật)',
+          value: pillarValueDisplay,
+          tone: !hasRealSamples
+            ? 'neutral'
+            : diagnosticReport.sick_count > 0
+              ? 'critical'
+              : diagnosticReport.degraded_count > 0
                 ? 'warning'
-                : 'success',
-          hint: apiHintDisplay,
+                : 'nominal',
+          hint: pillarHintDisplay,
           active: activeTab === 'PROBES',
           onClick: () => setActiveTab('PROBES'),
         },
         {
-          label: 'Phiên AI & Khóa Tệp',
-          value: `${kpis.onlineSessions}/${kpis.totalSessions} phiên`,
-          tone: kpis.conflictLocks > 0 ? 'critical' : kpis.degradedSessions > 0 ? 'warning' : 'nominal',
-          hint: `${kpis.activeLocks} khóa đang giữ · ${kpis.conflictLocks} xung đột`,
+          label: 'Sự cố & Cổng lỗi',
+          value: infraIssueCount,
+          tone: infraIssueCount > 0 ? 'critical' : 'nominal',
+          hint: `${onlineServices}/${snapshot.services.length} cổng đang online`,
+          active: activeTab === 'BRIDGE_TELEMETRY',
+          onClick: () => setActiveTab('BRIDGE_TELEMETRY'),
+        },
+        {
+          label: 'Đội AI & Khóa FCFS',
+          value: `${onlineSessions} AI`,
+          tone:
+            conflictLocks.length > 0 || degradedSessions.length > 0 ? 'warning' : 'nominal',
+          hint: `${activeLocks} khóa active · ${conflictLocks.length} xung đột`,
           active: activeTab === 'FLEET_LOCKS',
           onClick: () => setActiveTab('FLEET_LOCKS'),
         },
         {
-          label: 'Sự cố Mở & Hàng đợi DLQ',
-          value: `${kpis.openIncidents} sự cố · ${kpis.dlqCount} DLQ`,
-          tone: kpis.p0Incidents > 0 || kpis.dlqCount > 0 ? 'critical' : kpis.openIncidents > 0 ? 'warning' : 'success',
-          hint: `${kpis.p0Incidents} mức P0 · ${a2a.agents.length} tác nhân theo dõi nhịp tim`,
+          label: 'Hàng đợi A2A DLQ',
+          value: dlqItems.length,
+          tone: dlqItems.length > 0 ? 'critical' : 'nominal',
+          hint: `${a2a.agents.length} agents · ${a2a.tasks.length} tasks`,
           active: activeTab === 'A2A_INCIDENTS',
           onClick: () => setActiveTab('A2A_INCIDENTS'),
         },
       ]}
       radarChart={
-        <SystemHealthOverviewMatrix
-          layers={layers}
-          diagnosis={diagnosis}
-          activeTab={activeTab}
-          onSelectTab={setActiveTab}
-        />
+        <div className="space-y-3" data-testid="sys05-signal-radar">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div className="flex flex-wrap items-baseline gap-2">
+              <h2 className="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                Radar tín hiệu 3 giây
+              </h2>
+              <span className="text-[12px] text-[var(--text-muted)]">
+                Tách riêng mẫu thật và mô phỏng
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[11.5px] font-mono-tech text-[var(--text-muted)] tabular-nums">
+              <span>Mẫu thật: {realSampleCount}</span>
+              <span aria-hidden="true">·</span>
+              <span>Mô phỏng: {mockSimulatedCount}</span>
+              <span aria-hidden="true">·</span>
+              <span>Tổng cảnh báo: {totalAlerts}</span>
+            </div>
+          </div>
+
+          <SignalBarChart
+            data={chartData}
+            height={196}
+            onBarClick={(datum) => {
+              const found = chartData.find((d) => d.name === datum.name);
+              if (found) setActiveTab(found.tab);
+            }}
+          />
+        </div>
       }
-      reviewTitle="Cảnh báo & Sự cố Cần xử lý ngay"
-      reviewCount={alertCounts.all}
-      reviewEmptyText="Toàn bộ dịch vụ nền, điểm kiểm tra API, phiên AI, khóa tệp và hàng đợi DLQ đều đang ổn định."
+      reviewTitle="Điểm nóng cảnh báo & sự cố cần xử lý"
+      reviewCount={totalAlerts}
+      reviewEmptyText="Toàn bộ 5-Trụ, cổng Runtime, đội AI, khóa FCFS và hàng đợi A2A đều ổn định."
       reviewContent={
         <SelfHealthHotspotsList
-          alerts={alerts}
-          alertCounts={alertCounts}
+          openIncidents={openIncidents}
+          degradedServices={degradedServices}
+          dlqItems={dlqItems}
+          brokenProbes={brokenProbes}
+          degradedSessions={degradedSessions}
+          conflictLocks={conflictLocks}
           onSelect={(sel) => selectEntity(sel, true)}
           onRetryDlq={(id) => void retryDlq(id)}
-          onJumpTab={setActiveTab}
         />
       }
-      detailTitle="Chi tiết Giám sát Vận hành"
+      detailTitle="Sổ giám sát Radar chi tiết"
       detailActions={
         <div
           role="tablist"
-          aria-label="Chi tiết Giám sát Vận hành"
-          className="inline-flex flex-wrap rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5 text-[11.5px]"
+          aria-label="Sổ giám sát Radar chi tiết"
+          className="flex items-center gap-1 whitespace-nowrap"
         >
-          {([
-            ['BRIDGE_TELEMETRY', 'Độ trễ, Uptime & Hiệu suất'],
-            ['PROBES', `Kiểm tra API & Nút bấm (${probes.length})`],
-            ['FLEET_LOCKS', `Phiên AI & Khóa Tệp (${snapshot.sessions.length + snapshot.locks.length})`],
-            ['CIRCUIT_PROBE', 'Kiểm thử Chủ động (Probes)'],
-            ['A2A_INCIDENTS', `Sự cố & Nhịp tim (${kpis.openIncidents + a2a.dlq.length})`],
-          ] as [HealthRadarTab, string][]).map(([id, lbl]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === id}
-              onClick={() => setActiveTab(id)}
-              className={`px-2.5 py-1 rounded-md cursor-pointer transition-colors whitespace-nowrap ${
-                activeTab === id
-                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-semibold'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {lbl}
-            </button>
-          ))}
+          {(
+            [
+              ['PROBES', `5-Trụ (${probes.length})`],
+              ['FLEET_LOCKS', `AI & Khóa tệp (${sessions.length + locks.length})`],
+              ['A2A_INCIDENTS', `A2A & Sự cố (${a2a.agents.length + snapshot.incidents.length})`],
+              ['BRIDGE_TELEMETRY', '4-Hop · Gatus · OEE'],
+              ['CIRCUIT_PROBE', 'Bơm xung Mạch sống'],
+            ] as [RadarTab, string][]
+          ).map(([id, lbl]) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(id)}
+                className={`relative px-3 pb-3 pt-1 text-[12px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'text-[var(--text-primary)] font-semibold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] font-medium'
+                }`}
+              >
+                {lbl}
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0 left-2 right-2 h-[2px] rounded-full bg-[var(--accent-primary)]"
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
       }
       detailContent={
-        activeTab === 'BRIDGE_TELEMETRY' ? (
+        activeTab === 'CIRCUIT_PROBE' ? (
+          <CircuitProbePanel />
+        ) : activeTab === 'BRIDGE_TELEMETRY' ? (
           <RadarBridgeTelemetry />
-        ) : activeTab === 'PROBES' ? (
-          <SelfHealthProbesTable report={diagnosticReport} probes={probes} />
         ) : activeTab === 'FLEET_LOCKS' ? (
           <RadarSessionsLocksPanel />
-        ) : activeTab === 'CIRCUIT_PROBE' ? (
-          <CircuitProbePanel />
+        ) : activeTab === 'PROBES' ? (
+          <SelfHealthProbesTable report={diagnosticReport} probes={probes} />
         ) : (
           <SelfHealthA2aIncidentsPane
             agents={a2a.agents}
             incidents={snapshot.incidents}
-            dlqItems={a2a.dlq}
             onInspectIncident={(id) => selectEntity({ type: 'INCIDENT', id }, true)}
-            onRetryDlq={(id) => void retryDlq(id)}
           />
         )
       }

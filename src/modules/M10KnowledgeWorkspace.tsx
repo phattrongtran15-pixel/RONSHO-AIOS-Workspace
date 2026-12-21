@@ -335,8 +335,8 @@ export const M10KnowledgeWorkspace: React.FC = () => {
                             data-testid={`sop-result-${ow.workflowId}`}
                             className={`p-2 rounded-[var(--ui-radius-xs)] border text-[11px] leading-snug flex items-start gap-1.5 ${
                               sopRuns[ow.workflowId].status === 'READY'
-                                ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-600 dark:text-emerald-300'
-                                : 'bg-amber-500/10 border-amber-500/40 text-amber-700 dark:text-amber-300'
+                                ? 'bg-[var(--status-ok-bg)] border-[var(--border-hairline)] text-[var(--status-ok)]'
+                                : 'bg-[var(--status-warn-bg)] border-[var(--border-hairline)] text-[var(--status-warn)]'
                             }`}
                           >
                             <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" />
@@ -425,8 +425,8 @@ export const M10KnowledgeWorkspace: React.FC = () => {
                   <Layers className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
                   <span>
                     {bi(
-                      'Không ghi đè baseline RS-DESIGN-0.4.1 và không tự công nhận ACCEPTED. Quyền nghiệm thu thuộc về Ron.',
-                      'Preserves baseline RS-DESIGN-0.4.1 and never self-certifies ACCEPTED. Final acceptance belongs to Ron.'
+                      'Giữ nguyên baseline RS-DESIGN-0.4.1. Quyền chốt ACCEPTED thuộc duy nhất anh Ron.',
+                      'Preserves baseline RS-DESIGN-0.4.1. Final ACCEPTED authority belongs to Ron.'
                     )}
                   </span>
                 </div>

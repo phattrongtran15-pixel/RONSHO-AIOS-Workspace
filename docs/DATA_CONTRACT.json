@@ -1,0 +1,56 @@
+{
+  "version": "3.0",
+  "schema": "RONSHO_CONTROL_CENTER_DATA_CONTRACT_V3",
+  "architectureLayers": [
+    "Presentation",
+    "3-Domain Shell",
+    "Component",
+    "State",
+    "Adapter TruthGuard",
+    "Live Upstreams (:8001 & :8791)"
+  ],
+  "modes": {
+    "MOCK": "Audited fixture labeled MOCK_SIMULATED (real_sample_count=0 -> NO_DATA · —).",
+    "IMPORTED": "Client-side parsed JSON snapshot uploaded or pasted by operator.",
+    "LIVE": "Direct HTTP/SSE integration with RON-SHO Bridge :8001 (AIOS.db WAL) and Workspace :8791 (/api/v1/workspace/*)."
+  },
+  "liveUpstreams": [
+    {
+      "source": "control-center:3000",
+      "method": "GET",
+      "path": "/api/system/automation-control?refresh=1"
+    },
+    {
+      "source": "workspace:8791 (proxied via :3000)",
+      "method": "GET",
+      "path": "/api/v1/workspace/bootstrap"
+    },
+    {
+      "source": "workspace:8791 (proxied via :3000)",
+      "method": "GET",
+      "path": "/api/v1/workspace/capabilities"
+    },
+    {
+      "source": "workspace:8791 (proxied via :3000)",
+      "method": "POST",
+      "path": "/api/v1/workspace/sessions/{id}/runs"
+    },
+    {
+      "source": "bridge:8001",
+      "method": "GET",
+      "path": "/health"
+    },
+    {
+      "source": "bridge:8001",
+      "method": "GET",
+      "path": "/api/v2/aios-adapter/overview"
+    }
+  ],
+  "invariants": [
+    "Never coerce null, missing, or UNKNOWN into 0.",
+    "Never count MOCK_SIMULATED probes into real healthy_count; 0 real samples -> NO_DATA (—).",
+    "Never hardcode LIVE on System Arsenal; transition to STALE (with lastGoodReadUtc) or QUERY_ERROR and lock Run buttons.",
+    "Never auto-promote DONE -> VERIFIED -> ACCEPTED; ACCEPTED belongs exclusively to Ron T4.",
+    "Settings MR-02 enforces Policy > Session > Project > User > Default across 22 items."
+  ]
+}

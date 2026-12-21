@@ -67,7 +67,7 @@ export const ChatTruthIssueRadar: React.FC<Props> = ({
           </button>
           <button
             onClick={() => onQuickFilter('holds')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/45 bg-amber-500/15 hover:bg-amber-500/25 px-2.5 py-1 font-semibold text-amber-200 transition"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--status-warn-bg)] hover:opacity-90 px-2.5 py-1 font-semibold text-[var(--status-warn)] transition"
           >
             <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
             Đang chặn (HOLD): <span className="font-mono font-bold">{fmtNum(counts.holds)}</span>
@@ -100,7 +100,7 @@ export const ChatTruthIssueRadar: React.FC<Props> = ({
                 onClick={() => onSelectEntity(a.canonical_entity)}
                 className={`group text-left rounded-lg border p-2.5 transition ${
                   isHold
-                    ? 'border-amber-500/40 bg-amber-500/10 hover:border-amber-400/70'
+                    ? 'border-[var(--border-hairline)] bg-[var(--status-warn-bg)] hover:border-[var(--border-strong)]'
                     : 'border-rose-500/35 bg-rose-500/10 hover:border-rose-400/70'
                 }`}
               >

@@ -27,7 +27,8 @@ export const M03WorkDispatch: React.FC = () => {
   const [wipLimits, setWipLimits] = useState<Record<StationKey, number | null>>(loadWipLimits);
   const [collapsedCols, setCollapsedCols] = useState<Record<StationKey, boolean>>(() => loadBoolMap('ron_kanban_collapsed_v3', { ship: true }));
   const [hiddenCols, setHiddenCols] = useState<Record<StationKey, boolean>>(() => loadBoolMap('ron_kanban_hidden_v3'));
-  const [autoHideEmpty, setAutoHideEmpty] = useState<boolean>(() => window.localStorage.getItem('ron_kanban_autohide_empty_v3') === '1');
+  const [autoHideEmpty, setAutoHideEmpty] = useState<boolean>(() => window.localStorage.getItem('ron_kanban_autohide_empty_v3') !== '0');
+  const [forceOpenCols, setForceOpenCols] = useState<Record<string, boolean>>({});
   const [cardDensity, setCardDensity] = useState<CardDensity>(() => { const d = window.localStorage.getItem('ron_kanban_density_v3'); return d === 'compact' || d === 'full' ? d : 'standard'; });
   const [q, setQ] = useState('');
   const [preset, setPreset] = useState<WorkPresetKey>('ALL');
@@ -40,7 +41,7 @@ export const M03WorkDispatch: React.FC = () => {
   const [dragState, setDragState] = useState<{ wid: string; from: StationKey } | null>(null);
   const [dropTarget, setDropTarget] = useState<StationKey | null>(null);
   const notify = useCallback((msg: string) => { setToastMsg(msg); window.setTimeout(() => setToastMsg((cur) => (cur === msg ? null : cur)), 3200); }, []);
-  const loadBoard = useCallback(async (silent = false) => { if (!silent) setLoading(true); try { const res = await fetchShiftBoard(); setBoard(res); setError(null); } catch (err) { const msg = err instanceof Error ? err.message : 'Không kết nối được Bridge :8001'; if (msg === 'BRIDGE_OFFLINE_HTML') { setBoard(null); setError(null); } else { setError(msg); } } finally { if (!silent) setLoading(false); } }, []);
+  const loadBoard = useCallback(async (silent = false) => { if (!silent) setLoading(true); try { const res = await fetchShiftBoard(); setBoard(res); setError(null); } catch (err) { setError(err instanceof Error ? err.message : 'Không kết nối được Bridge :8001'); } finally { if (!silent) setLoading(false); } }, []);
   useEffect(() => { void loadBoard(false); }, [loadBoard]);
   useEffect(() => { if (!liveSync) return; const t = window.setInterval(() => void loadBoard(true), 15000); return () => window.clearInterval(t); }, [liveSync, loadBoard]);
   const workBriefMap = useMemo(() => { const m = new Map<string, WorkItem>(); (snapshot.works ?? []).forEach((w) => m.set(w.id, w)); return m; }, [snapshot.works]);
@@ -293,7 +294,7 @@ export const M03WorkDispatch: React.FC = () => {
     setDragState(null);
     if (from === target) return;
     if (from === 'block') {
-      notify('Cột BLOCK đang khóa kéo thả! Mở Inspector để gỡ Blocker hoặc dùng nút Gỡ & Chạy tiếp.');
+      notify('Cột BLOCK đang khóa kéo thả. Mở Inspector hoặc bấm Gỡ & Chạy tiếp.');
       return;
     }
     if (target === 'ship') {
@@ -392,7 +393,7 @@ export const M03WorkDispatch: React.FC = () => {
         <div
           className={`shrink-0 px-3 py-1.5 rounded-lg border text-[11.5px] font-medium ${
             error
-              ? 'border-red-500/40 bg-red-500/10 text-red-400'
+              ? 'border-[var(--border-hairline)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]'
               : 'border-[var(--accent-primary)]/40 bg-[var(--accent-primary)]/10 text-[var(--text-primary)]'
           }`}
         >
@@ -436,17 +437,30 @@ export const M03WorkDispatch: React.FC = () => {
           <div className="flex-1 min-h-0 flex gap-2.5 md:overflow-x-auto md:overflow-y-hidden pb-1">
           {STATIONS.map((st) => {
             const colItems = grouped[st.key];
-            if ((hiddenCols[st.key] || (autoHideEmpty && colItems.length === 0)) && mobileStation !== st.key) return null;
+            if (hiddenCols[st.key] && mobileStation !== st.key) return null;
             const lim = wipLimits[st.key];
             const overWip = lim !== null && colItems.length > lim;
-            const isCollapsed = Boolean(collapsedCols[st.key]) && mobileStation !== st.key;
+            const isAutoCollapsed = autoHideEmpty && colItems.length === 0 && !forceOpenCols[st.key];
+            const isCollapsed = (Boolean(collapsedCols[st.key]) || isAutoCollapsed) && mobileStation !== st.key;
             const selSet = selectedByCol[st.key];
             const isDropOver = dropTarget === st.key;
             if (isCollapsed) {
               return (
-                <div key={st.key} onClick={() => toggleCollapseCol(st.key)} onDragOver={(e) => { e.preventDefault(); setDropTarget(st.key); }} onDragLeave={() => setDropTarget(null)} onDrop={() => void handleDropOnCol(st.key)} title={`Bấm để mở cột ${st.label}`} className={`hidden md:flex flex-none w-11 h-full rounded-xl border bg-[var(--bg-surface)] cursor-pointer flex-col items-center py-3 gap-3 hover:border-[var(--accent-primary)] transition-colors ${isDropOver ? 'border-2 border-dashed border-[var(--accent-primary)]' : 'border-[var(--border-hairline)]'}`} style={{ borderTopWidth: 3, borderTopColor: st.accentHex }}>
-                  <span className="font-mono-tech text-[15px] font-extrabold" style={{ color: st.accentHex }}>{colItems.length}</span>
-                  <span className="text-[11px] font-bold text-[var(--text-secondary)] tracking-wider" style={{ writingMode: 'vertical-rl' }}>{st.label} (Mở)</span>
+                <div
+                  key={st.key}
+                  onClick={() => {
+                    if (isAutoCollapsed) setForceOpenCols((p) => ({ ...p, [st.key]: true }));
+                    else toggleCollapseCol(st.key);
+                  }}
+                  onDragOver={(e) => { e.preventDefault(); setDropTarget(st.key); }}
+                  onDragLeave={() => setDropTarget(null)}
+                  onDrop={() => void handleDropOnCol(st.key)}
+                  title={`Bấm để mở cột ${st.label}`}
+                  className={`hidden md:flex flex-none w-11 h-full rounded-[var(--radius-card)] border bg-[var(--bg-surface)] cursor-pointer flex-col items-center py-3 gap-2.5 hover:border-[var(--border-strong)] transition-colors ${isDropOver ? 'border-2 border-dashed border-[var(--accent-primary)]' : 'border-[var(--border-hairline)]'}`}
+                >
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: st.accentHex }} />
+                  <span className="font-mono-tech text-[13px] font-bold text-[var(--text-primary)]">{colItems.length}</span>
+                  <span className="text-[10.5px] font-medium text-[var(--text-muted)] tracking-wide" style={{ writingMode: 'vertical-rl' }}>{st.shortLabel}</span>
                 </div>
               );
             }
@@ -460,28 +474,30 @@ export const M03WorkDispatch: React.FC = () => {
                 }}
                 onDragLeave={() => setDropTarget(null)}
                 onDrop={() => void handleDropOnCol(st.key)}
-                className={`${mobileStation === st.key ? 'flex w-full' : 'hidden'} md:flex flex-none md:w-[280px] md:h-full rounded-xl border bg-[var(--bg-surface)] flex-col overflow-hidden transition-colors ${
+                className={`${mobileStation === st.key ? 'flex w-full' : 'hidden'} md:flex flex-none md:w-[292px] md:h-full rounded-[var(--radius-card)] border bg-[var(--bg-surface)] flex-col overflow-hidden transition-colors ${
                   isDropOver
                     ? dragState?.from === 'block'
-                      ? 'border-2 border-dashed border-red-500'
+                      ? 'border-2 border-dashed border-[var(--status-danger)]'
                       : 'border-2 border-dashed border-[var(--accent-primary)]'
                     : 'border-[var(--border-hairline)]'
                 }`}
               >
-                {/* STATION HEADER (2-ROW COMPACT COUNT + WIP) */}
+                {/* STATION HEADER (CALM 7PX DOT + COUNT + WIP) */}
                 <div
-                  className={`shrink-0 px-2.5 py-2 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2 ${
-                    overWip ? (st.key === 'block' ? 'bg-red-500/10' : 'bg-amber-500/10') : 'bg-[var(--bg-elevated)]/60'
+                  className={`shrink-0 px-3 py-2.5 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2 ${
+                    overWip
+                      ? st.key === 'block'
+                        ? 'bg-[var(--status-danger-bg)]'
+                        : 'bg-[var(--status-warn-bg)]'
+                      : 'bg-[var(--bg-surface)]'
                   }`}
-                  style={{ borderTopWidth: 3, borderTopColor: st.accentHex }}
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-mono-tech text-[22px] font-extrabold leading-none" style={{ color: st.accentHex }}>
-                      {colItems.length}
-                    </span>
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: st.accentHex }} />
                     <div className="min-w-0">
-                      <div className="text-[11.5px] font-bold text-[var(--text-primary)] leading-tight truncate">
-                        {st.label}
+                      <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--text-primary)] leading-tight truncate">
+                        <span className="truncate">{st.label}</span>
+                        <span className="font-mono-tech text-[11px] font-bold text-[var(--text-muted)]">({colItems.length})</span>
                       </div>
                       <div className="text-[10px] text-[var(--text-muted)] leading-tight truncate">{st.sub}</div>
                     </div>
@@ -491,111 +507,83 @@ export const M03WorkDispatch: React.FC = () => {
                       type="button"
                       onClick={(e) => handleEditWip(st.key, e)}
                       data-compact-touch="true" title="Bấm để chỉnh giới hạn WIP"
-                      className={`px-1.5 py-0.5 rounded-full font-mono-tech text-[10px] font-bold border cursor-pointer ${
+                      className={`px-1.5 py-0.5 rounded-full font-mono-tech text-[10px] font-semibold border cursor-pointer ${
                         overWip
-                          ? 'bg-red-600 text-white border-red-600'
-                          : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)] border-[var(--border-hairline)]'
+                          ? 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger)]/40'
+                          : 'bg-[var(--bg-canvas)] text-[var(--text-muted)] border-[var(--border-hairline)]'
                       }`}
                     >
-                      {lim !== null ? `${colItems.length}/${lim}` : `WIP ${colItems.length}`}
+                      {lim !== null ? `${colItems.length}/${lim}` : `${colItems.length}`}
                     </button>
-                    <button type="button" data-compact-touch="true" onClick={() => toggleCollapseCol(st.key)} title="Thu gọn cột này thành thanh dọc" className="hidden md:inline-flex px-1.5 py-0.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--accent-primary)] text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer">Thu</button>
+                    <button
+                      type="button"
+                      data-compact-touch="true"
+                      onClick={() => {
+                        if (colItems.length === 0 && autoHideEmpty && forceOpenCols[st.key]) {
+                          setForceOpenCols((p) => ({ ...p, [st.key]: false }));
+                        } else {
+                          toggleCollapseCol(st.key);
+                        }
+                      }}
+                      title="Thu gọn cột này thành thanh dọc"
+                      className="hidden md:inline-flex px-1.5 py-0.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      Thu
+                    </button>
                   </div>
                 </div>
 
-                {/* STATION BULK ACTION BAR */}
-                <div className="shrink-0 px-2.5 py-1.5 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/60 space-y-1.5">
-                  <div className="flex items-center justify-between text-[10.5px]">
-                    <label className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-secondary)] cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={colItems.length > 0 && selSet.size === colItems.length}
-                        onChange={(e) => handleToggleCol(st.key, e.target.checked)}
-                      />
-                      Chọn cột ({colItems.length})
-                    </label>
-                    <span className="font-mono-tech font-bold text-[var(--accent-kicker)]">
-                      Đã chọn: {selSet.size}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {st.key === 'demand' && (
-                      <button
-                        type="button" data-compact-touch="true"
-                        onClick={() => void handleColBulk('demand', 'RESUME')}
-                        className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 text-[10px] font-bold cursor-pointer"
-                      >
-                        Bắt đầu
-                      </button>
-                    )}
-                    {st.key === 'in_process' && (
-                      <button
-                        type="button" data-compact-touch="true"
-                        onClick={() => void handleColBulk('in_process', 'HOLD')}
-                        className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/35 text-[10px] font-bold cursor-pointer"
-                      >
-                        Tạm hoãn
-                      </button>
-                    )}
-                    {(st.key === 'block' || st.key === 'hold') && (
-                      <button
-                        type="button" data-compact-touch="true"
-                        onClick={() => void handleColBulk(st.key, 'RESUME')}
-                        className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 text-[10px] font-bold cursor-pointer"
-                      >
-                        {st.key === 'block' ? 'Gỡ & Chạy tiếp' : 'Chạy tiếp'}
-                      </button>
-                    )}
-                    {st.key === 'done' && (
-                      <>
-                        <button
-                          type="button" data-compact-touch="true"
-                          onClick={() => void handleColBulk('done', 'PUSH_VERIFIER')}
-                          className="px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/35 text-[10px] font-bold cursor-pointer"
-                        >
-                          Đẩy kiểm định
-                        </button>
-                        <button
-                          type="button" data-compact-touch="true"
-                          onClick={() => void handleColBulk('done', 'ACCEPT_OVERRIDE')}
-                          className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 text-[10px] font-bold cursor-pointer"
-                        >
-                          Duyệt nhanh
-                        </button>
-                      </>
-                    )}
-                    {(st.key === 'verify' || st.key === 'accept') && (
-                      <>
-                        <button
-                          type="button" data-compact-touch="true"
-                          onClick={() => void handleColBulk(st.key, 'ACCEPT')}
-                          className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 text-[10px] font-bold cursor-pointer"
-                        >
-                          Phê duyệt
-                        </button>
-                        <button
-                          type="button" data-compact-touch="true"
-                          onClick={() => void handleColBulk(st.key, 'REWORK')}
-                          className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/35 text-[10px] font-bold cursor-pointer"
-                        >
-                          Làm lại
-                        </button>
-                      </>
-                    )}
-                    {st.key !== 'ship' && st.key !== 'done' && st.key !== 'verify' && st.key !== 'accept' && (
-                      <button
-                        type="button" data-compact-touch="true"
-                        onClick={() => void handleColBulk(st.key, 'CANCEL_ARCHIVE')}
-                        className="px-2 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-500/30 text-[10px] font-bold cursor-pointer"
-                      >
-                        Đóng / Hủy
-                      </button>
+                {/* PROGRESSIVE BULK SELECTION (ONLY SHOW COLORED ACTIONS WHEN >=1 CARD SELECTED) */}
+                {colItems.length > 0 && (
+                  <div className="shrink-0 px-3 py-1.5 border-b border-[var(--border-hairline)]/70 bg-[var(--bg-canvas)]/40 space-y-1.5">
+                    <div className="flex items-center justify-between text-[10.5px]">
+                      <label className="inline-flex items-center gap-1.5 font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={selSet.size === colItems.length}
+                          onChange={(e) => handleToggleCol(st.key, e.target.checked)}
+                        />
+                        Chọn cột ({colItems.length})
+                      </label>
+                      {selSet.size > 0 && (
+                        <span className="font-mono-tech font-bold text-[var(--accent-kicker)]">
+                          Đã chọn: {selSet.size}
+                        </span>
+                      )}
+                    </div>
+                    {selSet.size > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {st.key === 'demand' && (
+                          <button type="button" data-compact-touch="true" onClick={() => void handleColBulk('demand', 'RESUME')} className="px-2 py-0.5 rounded bg-[var(--status-ok-bg)] text-[var(--status-ok)] border border-[var(--border-hairline)] text-[10px] font-semibold cursor-pointer">Bắt đầu</button>
+                        )}
+                        {st.key === 'in_process' && (
+                          <button type="button" data-compact-touch="true" onClick={() => void handleColBulk('in_process', 'HOLD')} className="px-2 py-0.5 rounded bg-[var(--status-warn-bg)] text-[var(--status-warn)] border border-[var(--border-hairline)] text-[10px] font-semibold cursor-pointer">Tạm hoãn</button>
+                        )}
+                        {(st.key === 'block' || st.key === 'hold') && (
+                          <button type="button" data-compact-touch="true" onClick={() => void handleColBulk(st.key, 'RESUME')} className="px-2 py-0.5 rounded bg-[var(--status-ok-bg)] text-[var(--status-ok)] border border-[var(--border-hairline)] text-[10px] font-semibold cursor-pointer">{st.key === 'block' ? 'Gỡ & Chạy tiếp' : 'Chạy tiếp'}</button>
+                        )}
+                        {st.key === 'done' && (
+                          <>
+                            <button type="button" data-compact-touch="true" onClick={() => void handleColBulk('done', 'PUSH_VERIFIER')} className="px-2 py-0.5 rounded bg-[var(--status-info-bg)] text-[var(--status-info)] border border-[var(--border-hairline)] text-[10px] font-semibold cursor-pointer">Đẩy kiểm định</button>
+                            <button type="button" data-compact-touch="true" onClick={() => void handleColBulk('done', 'ACCEPT_OVERRIDE')} className="px-2 py-0.5 rounded bg-[var(--status-ok-bg)] text-[var(--status-ok)] border border-[var(--border-hairline)] text-[10px] font-semibold cursor-pointer">Duyệt nhanh</button>
+                          </>
+                        )}
+                        {(st.key === 'verify' || st.key === 'accept') && (
+                          <>
+                            <button type="button" data-compact-touch="true" onClick={() => void handleColBulk(st.key, 'ACCEPT')} className="px-2 py-0.5 rounded bg-[var(--status-ok-bg)] text-[var(--status-ok)] border border-[var(--border-hairline)] text-[10px] font-semibold cursor-pointer">Phê duyệt</button>
+                            <button type="button" data-compact-touch="true" onClick={() => void handleColBulk(st.key, 'REWORK')} className="px-2 py-0.5 rounded bg-[var(--status-warn-bg)] text-[var(--status-warn)] border border-[var(--border-hairline)] text-[10px] font-semibold cursor-pointer">Làm lại</button>
+                          </>
+                        )}
+                        {st.key !== 'ship' && st.key !== 'done' && st.key !== 'verify' && st.key !== 'accept' && (
+                          <button type="button" data-compact-touch="true" onClick={() => void handleColBulk(st.key, 'CANCEL_ARCHIVE')} className="px-2 py-0.5 rounded bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--border-hairline)] text-[10px] font-semibold cursor-pointer">Đóng / Hủy</button>
+                        )}
+                      </div>
                     )}
                   </div>
-                </div>
+                )}
 
-                {/* CARDS LIST (INDEPENDENT VERTICAL SCROLL, DARK SWISS SCROLLBAR) */}
-                <div className="flex-1 min-h-0 overflow-y-auto p-2 space-y-2">
+                {/* CARDS LIST */}
+                <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2.5">
                   {colItems.length === 0 ? (
                     <div className="py-8 text-center text-[11px] text-[var(--text-muted)]">Trống</div>
                   ) : (
@@ -618,11 +606,11 @@ export const M03WorkDispatch: React.FC = () => {
                             setDropTarget(null);
                           }}
                           onClick={() => handleInspect(w.work_id)}
-                          className={`rounded-lg border p-2.5 bg-[var(--bg-canvas)] hover:border-[var(--accent-primary)] cursor-pointer transition-all space-y-1.5 ${
+                          className={`rounded-[var(--radius-sm)] border p-3 bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] cursor-pointer transition-colors space-y-2 ${
                             isSel
                               ? 'border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]'
                               : 'border-[var(--border-hairline)]'
-                          } ${isLocked ? 'border-l-4 border-l-red-500' : ''}`}
+                          } ${isLocked ? 'border-l-2 border-l-[var(--status-danger)]' : ''}`}
                         >
                           <div className="flex items-start gap-2">
                             <input
@@ -639,33 +627,53 @@ export const M03WorkDispatch: React.FC = () => {
                                 )
                               }
                             />
-                            <div className="text-[11.5px] font-semibold text-[var(--text-primary)] leading-snug line-clamp-2" title={w.displayTitle}>
+                            <div className="text-[12px] font-semibold text-[var(--text-primary)] leading-snug line-clamp-2" title={w.displayTitle}>
                               {w.displayTitle}
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-1">
-                            <span className={`px-1.5 py-0.5 rounded border font-mono-tech text-[9px] font-bold ${w.quadrantCode === 'Q1' ? 'border-red-500/45 bg-red-500/15 text-red-300' : w.quadrantCode === 'Q2' ? 'border-amber-500/45 bg-amber-500/15 text-amber-300' : w.quadrantCode === 'Q3' ? 'border-sky-500/40 bg-sky-500/15 text-sky-300' : 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300'}`}>{w.quadrantLabel}</span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] font-mono-tech text-[9.5px] font-medium text-[var(--text-secondary)]">
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                  w.quadrantCode === 'Q1'
+                                    ? 'bg-[var(--status-danger)]'
+                                    : w.quadrantCode === 'Q2'
+                                      ? 'bg-[var(--status-warn)]'
+                                      : w.quadrantCode === 'Q3'
+                                        ? 'bg-[var(--data-cyan)]'
+                                        : 'bg-[var(--status-ok)]'
+                                }`}
+                              />
+                              <span>{w.quadrantLabel}</span>
+                            </span>
                             <TimelineBadge item={w} />
-                            {w.isOverdueWarning && !w.cleanBlocker && (<span className="px-1.5 py-0.5 rounded border border-red-500/40 bg-red-500/12 font-mono-tech text-[9px] font-bold text-red-400">Quá hạn &gt;24h</span>)}
+                            {w.isOverdueWarning && !w.cleanBlocker && (
+                              <span className="px-1.5 py-0.5 rounded border border-[var(--border-hairline)] bg-[var(--status-danger-bg)] font-mono-tech text-[9px] font-medium text-[var(--status-danger)]">
+                                Quá hạn &gt;24h
+                              </span>
+                            )}
                           </div>
 
                           {cardDensity !== 'compact' && <LeadtimeBar item={w} />}
                           {cardDensity !== 'compact' && (
                             <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-[var(--text-muted)] font-mono-tech">
-                              <span className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-secondary)]">{w.categoryLabel}</span>
+                              <span className="px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)]">{w.categoryLabel}</span>
                               <span className="truncate">{w.ownerNormalized}</span>
                               <span>· {w.age_label}</span>
                             </div>
                           )}
                           {w.cleanBlocker && (
-                            <div className="px-2 py-1 rounded bg-red-500/12 border border-red-500/35 text-[10px] font-mono-tech font-semibold text-red-400 break-words" title={w.cleanBlocker}>
-                              {w.cleanBlocker.slice(0, cardDensity === 'full' ? 180 : 90)}
+                            <div
+                              className="px-2 py-1 rounded-[var(--radius-xs)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[10px] font-mono-tech text-[var(--status-warn)] truncate"
+                              title={w.cleanBlocker}
+                            >
+                              {w.cleanBlocker}
                             </div>
                           )}
                           {cardDensity !== 'compact' && w.keyPointNote && (
-                            <div className="px-2 py-1 rounded bg-emerald-500/8 border border-emerald-500/25 text-[10px] text-[var(--text-secondary)] leading-snug break-words" title={w.keyPointNote}>
-                              {w.keyPointNote.slice(0, cardDensity === 'full' ? 220 : 100)}
+                            <div className="px-2 py-1 rounded-[var(--radius-xs)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[10px] text-[var(--text-secondary)] line-clamp-1" title={w.keyPointNote}>
+                              {w.keyPointNote}
                             </div>
                           )}
 

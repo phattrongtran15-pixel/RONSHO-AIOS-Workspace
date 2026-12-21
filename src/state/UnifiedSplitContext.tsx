@@ -4,7 +4,7 @@ import {
   type SnapshotChatMessage,
 } from '../fixtures/realSnapshot';
 
-export type SplitWorkspaceTab = 'chat' | 'blocknote' | 'routing' | 'topology' | 'waves';
+export type SplitWorkspaceTab = 'chat' | 'blocknote' | 'routing' | 'waves';
 export type SplitPresentationMode = 'split' | 'drawer';
 
 export interface SplitContextPayload {

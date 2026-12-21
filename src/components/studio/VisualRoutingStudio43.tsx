@@ -229,25 +229,18 @@ export const VisualRoutingStudio43: React.FC<VisualRoutingStudio43Props> = ({
               Chọn năng lực mục tiêu để xem chuỗi Primary → Dự phòng 3 tầng tự động điều chỉnh tức thì.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)]">
-            {CAPABILITIES.map((cap) => {
-              const active = capabilityFilter === cap;
-              return (
-                <button
-                  key={cap}
-                  type="button"
-                  onClick={() => setCapabilityFilter(cap)}
-                  className={`px-2.5 py-1 rounded-md text-[11.5px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                    active
-                      ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-semibold'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  {cap === 'ALL' ? 'Mọi năng lực' : cap}
-                </button>
-              );
-            })}
-          </div>
+          <select
+            aria-label="Lọc theo năng lực model"
+            value={capabilityFilter}
+            onChange={(e) => setCapabilityFilter(e.target.value as typeof capabilityFilter)}
+            className="h-8 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[12px] font-medium text-[var(--text-primary)] cursor-pointer outline-none"
+          >
+            {CAPABILITIES.map((cap) => (
+              <option key={cap} value={cap}>
+                {cap === 'ALL' ? 'Mọi năng lực' : cap}
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* 5 Visual Flow Stations */}
@@ -498,23 +491,19 @@ export const VisualRoutingStudio43: React.FC<VisualRoutingStudio43Props> = ({
             />
           </div>
 
-          {/* Tier Segmented Filter */}
-          <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)]">
+          {/* Tier Dropdown Filter */}
+          <select
+            aria-label="Lọc theo hạng model"
+            value={tierFilter}
+            onChange={(e) => setTierFilter(e.target.value as typeof tierFilter)}
+            className="h-8 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[12px] text-[var(--text-primary)] cursor-pointer outline-none"
+          >
             {TIERS.map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setTierFilter(t)}
-                className={`px-2 py-1 rounded-md font-mono-tech text-[11px] font-medium cursor-pointer transition-colors ${
-                  tierFilter === t
-                    ? 'bg-[var(--filter-active-bg)] text-[var(--filter-active-ink)] font-semibold'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
+              <option key={t} value={t}>
                 {t === 'ALL' ? 'Mọi Hạng' : `Hạng ${t}`}
-              </button>
+              </option>
             ))}
-          </div>
+          </select>
 
           {/* Status Select */}
           <select

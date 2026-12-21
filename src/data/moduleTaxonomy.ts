@@ -303,19 +303,6 @@ export const CANONICAL_MODULE_TAXONOMY: readonly ModuleTaxonomyEntry[] = [
     shortLabel: 'Trình soạn thảo Tài liệu',
     description: 'Trình soạn thảo tài liệu khối BlockNote tích hợp trợ lý AI biên tập trực tiếp.',
   },
-  {
-    id: 'WS_TOPOLOGY_3D',
-    code: 'AI4',
-    domainId: 'AI-04',
-    workspaceDomain: 'AI_WORKSPACE',
-    reportCode: 'AI-04',
-    clusterId: 'AI_CHAT',
-    groupKey: 'group.ai_chat',
-    group: 'Workspace AI',
-    label: 'Sơ đồ Mạng lưới 3D',
-    shortLabel: 'Sơ đồ Mạng lưới 3D',
-    description: 'Không gian trực quan hóa 3D cấu trúc kết nối hệ thống và các nút vận hành bằng Three.js.',
-  },
 
   // ── MORE · EXTENDED & DIAGNOSTIC REPORTS ──
   {
@@ -545,8 +532,9 @@ export function getModuleWorkspaceDomain(moduleId: ModuleId): WorkspaceDomainId 
     moduleId === 'M17_AI_STEWARD' ||
     moduleId === 'WS_ROUTING_43' ||
     moduleId === 'WS_BLOCKNOTE' ||
-    moduleId === 'WS_TOPOLOGY_3D' ||
-    moduleId === 'M21_SYSTEM_ARSENAL'
+    moduleId === 'M21_SYSTEM_ARSENAL' ||
+    moduleId === 'M22_WORKFLOWS' ||
+    moduleId === 'M23_LIBRARY'
   ) {
     return 'AI_WORKSPACE';
   }

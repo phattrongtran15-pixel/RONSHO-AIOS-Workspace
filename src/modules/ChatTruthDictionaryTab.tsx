@@ -41,7 +41,7 @@ const SYNC_BADGE: Record<string, { cls: string; label: string }> = {
 
 const LIFE_BADGE: Record<string, { cls: string; label: string }> = {
   ACTIVE: { cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300', label: 'Hiệu lực' },
-  CONFLICT: { cls: 'border-amber-500/55 bg-amber-500/15 text-amber-200', label: 'Xung đột' },
+  CONFLICT: { cls: 'border-[var(--border-hairline)] bg-[var(--status-warn-bg)] text-[var(--status-warn)]', label: 'Xung đột' },
   SUPERSEDED: { cls: 'border-slate-700 bg-slate-900 text-slate-400', label: 'Đã bị đè' },
   MERGED: { cls: 'border-violet-500/40 bg-violet-500/15 text-violet-300', label: 'Đã gộp' },
   DEPRECATED: { cls: 'border-slate-700 bg-slate-900 text-slate-500', label: 'Đã bỏ' },
@@ -174,7 +174,7 @@ export const ChatTruthDictionaryTab: React.FC<{ searchQuery: string }> = ({ sear
             ['MERGED', `Đã gộp (${counts.MERGED ?? 0})`],
             ['ALL', 'Tất cả'],
           ] as const).map(([k, lbl]) => (
-            <button key={k} onClick={() => setLifeFilter(k)} className={`rounded-lg border px-2.5 py-1 font-medium transition ${lifeFilter === k ? 'border-orange-500/60 bg-orange-500/15 text-orange-200' : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-white'}`}>{lbl}</button>
+            <button key={k} onClick={() => setLifeFilter(k)} className={`rounded-lg border px-2.5 py-1 font-medium transition ${lifeFilter === k ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/15 text-[var(--accent-kicker)]' : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-white'}`}>{lbl}</button>
           ))}
           <select value={syncFilter} onChange={(e) => setSyncFilter(e.target.value)} className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200">
             <option value="ALL">Mọi đối chiếu thực tế</option>
@@ -214,7 +214,7 @@ export const ChatTruthDictionaryTab: React.FC<{ searchQuery: string }> = ({ sear
       )}
 
       {showForm && (
-        <div className="rounded-xl border border-orange-500/35 bg-slate-950/90 p-3.5 space-y-2.5 text-xs">
+        <div className="rounded-xl border border-[var(--border-strong)] bg-slate-950/90 p-3.5 space-y-2.5 text-xs">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-orange-200">Chốt sự thật 3 chiều (Thực thể × Thuộc tính × Phạm vi)</span>
             <button onClick={() => setShowForm(false)} className="text-slate-400 hover:text-white"><X className="h-4 w-4" /></button>
@@ -316,10 +316,10 @@ export const ChatTruthDictionaryTab: React.FC<{ searchQuery: string }> = ({ sear
                   <td className="px-3 py-2.5 align-top text-right whitespace-nowrap space-x-1">
                     {it.lifecycle_status === 'ACTIVE' && (
                       <>
-                        <button onClick={() => openPrefill(it, 'SUPERSEDE')} className="rounded border border-slate-700 hover:border-orange-500/60 px-2 py-0.5 text-[11px] text-slate-300 hover:text-orange-200">Đè</button>
+                        <button onClick={() => openPrefill(it, 'SUPERSEDE')} className="rounded border border-slate-700 hover:border-[var(--accent-primary)] px-2 py-0.5 text-[11px] text-slate-300 hover:text-[var(--accent-kicker)]">Đè</button>
                         <button onClick={() => openPrefill(it, 'FORK')} className="rounded border border-slate-700 hover:border-violet-500/60 px-2 py-0.5 text-[11px] text-slate-300 hover:text-violet-200">Tách nhánh</button>
                         {it.pinned_by_sovereign === 0 && (
-                          <button disabled={submitting} onClick={() => void handlePropose({ canonical_entity: it.canonical_entity, attribute_key: it.attribute_key, scope_key: it.scope_key, value_summary: it.value_summary, pinned_by_sovereign: true, authority_tier: 1, actor_id: 'RON_USER' }, `Đã ghim cứng ${it.canonical_entity}`)} className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-200 hover:bg-amber-500/20">Ghim</button>
+                          <button disabled={submitting} onClick={() => void handlePropose({ canonical_entity: it.canonical_entity, attribute_key: it.attribute_key, scope_key: it.scope_key, value_summary: it.value_summary, pinned_by_sovereign: true, authority_tier: 1, actor_id: 'RON_USER' }, `Đã ghim cứng ${it.canonical_entity}`)} className="rounded border border-[var(--border-hairline)] bg-[var(--status-warn-bg)] px-2 py-0.5 text-[11px] text-[var(--status-warn)] hover:opacity-90">Ghim</button>
                         )}
                       </>
                     )}

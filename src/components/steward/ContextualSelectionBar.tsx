@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, FileSearch, Pin, Sparkles } from 'lucide-react';
+import { CheckCircle2, FileSearch, Pin } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 import { useSteward } from '../../state/StewardContext';
 import { useControlCenter, getModuleMeta } from '../../state/ControlCenterContext';
 
@@ -103,7 +104,7 @@ export const ContextualSelectionBar: React.FC = () => {
         onClick={() => runAction('ASK', 'Giải thích rõ nội dung sau')}
         className="h-7 px-2.5 rounded-[var(--ui-radius-xs)] text-[11.5px] font-semibold text-[var(--accent-primary-ink)] bg-[var(--accent-primary)] hover:opacity-90 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
       >
-        <Sparkles className="w-3 h-3" />
+        <RSIcon name="orchestration/smart-route" size={12} state="idle" />
         <span>Hỏi AI</span>
       </button>
       <button

@@ -4,6 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createArchifyRouter } from './server/archifyBridge.ts';
 import { createMultiPortLiveProxy } from './server/liveApiProxy.ts';
+import { createSwarmLeanRouter } from './server/swarmLeanBridge.ts';
+import { createCanary10CoreRouter } from './server/canaryBridge.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,6 +21,10 @@ async function startServer() {
 
   // 1. Local Archify AST & Architecture Rule Engine
   app.use('/api/archify', express.json({ limit: '4mb' }), createArchifyRouter(workspaceRoot));
+
+  // 1b. Live Swarm Cockpit + A2A Lean Core 14 Read-Only Bridge
+  app.use('/api/swarm-lean', createSwarmLeanRouter());
+  app.use('/api/canary/10-core', createCanary10CoreRouter(BRIDGE_URL));
 
   // 2. 3-Port Live Data Proxy (:8001 MCP Bridge + :3000 Control Center + :8791 Workspace API)
   app.use(

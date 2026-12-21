@@ -1,8 +1,18 @@
 /**
- * Real Backend Client for Domain 2 AI Workspace (:3000 -> /api/v1/workspace/* on :8791).
+ * Real Backend Client for Domain 2 AI Workspace (:3001 / :3000 -> /api/v1/workspace/* on :8791).
  * Honors Sovereign Kill-Switch HTTP 423 (TC-06), No-AI Detection (TC-04), and Run Cancel (TC-07).
  */
-import type { WsChatMessage, WsModelItem, WsProjectItem, WsSessionItem } from './aiWorkspaceTypes';
+import type {
+  WsAgentModeSpec,
+  WsChatMessage,
+  WsKeySignalSummary,
+  WsModeQueueItem,
+  WsModelItem,
+  WsPingModelResult,
+  WsProjectItem,
+  WsSessionItem,
+  WsSessionPinInfo,
+} from './aiWorkspaceTypes';
 
 export interface WsBootstrapResult {
   online: boolean;
@@ -16,9 +26,25 @@ export interface WsBootstrapResult {
 
 export interface WsBrainOverviewPayload {
   ok: boolean;
-  key_pool?: { total_keys?: number; ready_keys?: number; providers_ready?: Record<string, boolean> };
-  model_cards?: Array<{ card_key: string; provider: string; model_id: string; role_group: string; enabled?: boolean }>;
-  modes?: Array<{ mode_id: string; name_vi: string; summary_vi?: string; thinking_budget?: string; system_prompt?: string }>;
+  key_pool?: WsKeySignalSummary;
+  key_signal?: WsKeySignalSummary;
+  tier_breakdown?: Record<string, number>;
+  radar_schedule?: { interval_hours?: number; last_radar_utc?: string; next_radar_utc?: string };
+  model_cards?: Array<{
+    card_key: string;
+    provider: string;
+    model_id: string;
+    display_name?: string;
+    tier?: string;
+    context_window?: string;
+    role_group: string;
+    enabled?: boolean;
+    specialty?: Record<string, unknown>;
+  }>;
+  modes?: Array<{ mode_id: string; name_vi?: string; label_vi?: string; summary_vi?: string; thinking_budget?: string }>;
+  agent_modes?: WsAgentModeSpec[];
+  mode_queues?: Record<string, WsModeQueueItem[]>;
+  session_pin?: WsSessionPinInfo | null;
   industry_packs?: Array<{ pack_id: string; name_vi: string; disc_code?: string; enabled?: boolean }>;
   ld_summary?: { total_turns?: number; win_count?: number; loss_count?: number; error_count?: number };
   operating_pipeline?: { steps?: Array<{ step_id?: string; title?: string; role?: string }> };
@@ -56,6 +82,14 @@ export async function fetchWsJson<T>(url: string, init?: RequestInit): Promise<T
 
 export async function loadWorkspaceBootstrap(): Promise<WsBootstrapResult> {
   const ks = await probeKillSwitch423();
+  const fallbackWs: WsProjectItem = {
+    workspace_id: 'System_AIOS',
+    name: 'System_AIOS',
+    repo_path: '<WORKSPACE_ROOT>',
+    default_branch: 'master',
+    branches: ['master', 'forge/200r'],
+    is_git: true,
+  };
   try {
     const [boot, health] = await Promise.all([
       fetchWsJson<{ workspaces?: WsProjectItem[]; models?: WsModelItem[]; active_epoch?: string }>('/api/v1/workspace/bootstrap'),
@@ -67,9 +101,7 @@ export async function loadWorkspaceBootstrap(): Promise<WsBootstrapResult> {
       online: true,
       killSwitchLocked: ks,
       noAiAvailable: !anyProviderReady,
-      workspaces: Array.isArray(boot.workspaces) && boot.workspaces.length > 0
-        ? boot.workspaces
-        : [{ workspace_id: 'System_AIOS', name: 'System_AIOS', repo_path: '<WORKSPACE_ROOT>', default_branch: 'master', branches: ['master'], is_git: true }],
+      workspaces: Array.isArray(boot.workspaces) && boot.workspaces.length > 0 ? boot.workspaces : [fallbackWs],
       models: Array.isArray(boot.models) ? boot.models : [],
       activeEpoch: boot.active_epoch || 'EPOCH-5',
       errorDetail: null,
@@ -79,12 +111,58 @@ export async function loadWorkspaceBootstrap(): Promise<WsBootstrapResult> {
       online: false,
       killSwitchLocked: ks,
       noAiAvailable: true,
-      workspaces: [{ workspace_id: 'System_AIOS', name: 'System_AIOS', repo_path: '<WORKSPACE_ROOT>', default_branch: 'master', branches: ['master'], is_git: true }],
+      workspaces: [fallbackWs],
       models: [],
       activeEpoch: 'OFFLINE',
       errorDetail: err instanceof Error ? err.message : String(err),
     };
   }
+}
+
+export async function fetchStewardBrainOverview(sessionId?: string | null): Promise<WsBrainOverviewPayload> {
+  const qs = sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : '';
+  return fetchWsJson<WsBrainOverviewPayload>(`/api/v1/workspace/brain/overview${qs}`);
+}
+
+export async function runKeySignalCheck(): Promise<WsKeySignalSummary> {
+  return fetchWsJson<WsKeySignalSummary>('/api/v1/workspace/brain/key-check', {
+    method: 'POST',
+    body: JSON.stringify({ allow_network: true }),
+  });
+}
+
+export async function runRadar6hScan(): Promise<Record<string, unknown>> {
+  return fetchWsJson<Record<string, unknown>>('/api/v1/workspace/brain/radar-6h', {
+    method: 'POST',
+    body: JSON.stringify({ force: true, allow_network: true }),
+  });
+}
+
+export async function pingStewardModel(input: { model_id?: string; provider?: string; mode_id?: string }): Promise<WsPingModelResult> {
+  return fetchWsJson<WsPingModelResult>('/api/v1/workspace/brain/ping-model', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function fetchSessionPin(sessionId: string): Promise<WsSessionPinInfo | null> {
+  if (!sessionId) return null;
+  const res = await fetchWsJson<{ ok?: boolean; pin?: WsSessionPinInfo }>(`/api/v1/workspace/brain/session-pin?session_id=${encodeURIComponent(sessionId)}`);
+  return res.pin ?? null;
+}
+
+export async function updateSessionPin(input: {
+  session_id: string;
+  pin_locked: boolean;
+  provider?: string;
+  model_id?: string;
+  clear_model?: boolean;
+}): Promise<WsSessionPinInfo> {
+  const res = await fetchWsJson<{ ok?: boolean; pin: WsSessionPinInfo }>('/api/v1/workspace/brain/session-pin', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+  return res.pin;
 }
 
 export async function listWsSessions(workspaceId?: string): Promise<WsSessionItem[]> {
@@ -117,9 +195,7 @@ export async function deleteWsSession(sessionId: string): Promise<void> {
 }
 
 export async function listWsMessages(sessionId: string): Promise<WsChatMessage[]> {
-  const raw = await fetchWsJson<WsChatMessage[] | { messages?: WsChatMessage[] }>(
-    `/api/v1/workspace/sessions/${encodeURIComponent(sessionId)}/messages`
-  );
+  const raw = await fetchWsJson<WsChatMessage[] | { messages?: WsChatMessage[] }>(`/api/v1/workspace/sessions/${encodeURIComponent(sessionId)}/messages`);
   return Array.isArray(raw) ? raw : Array.isArray(raw.messages) ? raw.messages : [];
 }
 

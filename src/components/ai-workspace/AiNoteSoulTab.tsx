@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Brain, FileText, RefreshCw, Save, Sparkles } from 'lucide-react';
+import { FileText, RefreshCw, Save } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 import { M18AiNotes } from '../../modules/M18AiNotes';
 import { fetchWsJson, type WsBrainOverviewPayload } from './aiWorkspaceApi';
 
@@ -74,8 +75,8 @@ export const AiNoteSoulTab: React.FC = () => {
         <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Phân khu Note, Soul & 8 Modes">
           {([
             ['NOTES_CANVAS', 'Ghi chú & Canvas (M18)', <FileText key="n" className="w-3.5 h-3.5" />],
-            ['SOUL_5_LAYERS', 'Bản sắc & Trí nhớ 5 Tầng (Soul / Memory)', <Brain key="s" className="w-3.5 h-3.5" />],
-            ['THINKING_8_MODES', '8 Mode & Khung Tư duy (:8791)', <Sparkles key="m" className="w-3.5 h-3.5" />],
+            ['SOUL_5_LAYERS', 'Bản sắc & Trí nhớ 5 Tầng (Soul / Memory)', <RSIcon key="s" name="knowledge/memory-vault" size={14} state="idle" />],
+            ['THINKING_8_MODES', '8 Mode & Khung Tư duy (:8791)', <RSIcon key="m" name="orchestration/smart-route" size={14} state="idle" />],
           ] as Array<[NoteSubView, string, React.ReactNode]>).map(([id, label, icon]) => (
             <button
               key={id}

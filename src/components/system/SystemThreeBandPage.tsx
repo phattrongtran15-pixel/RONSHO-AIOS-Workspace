@@ -1,5 +1,13 @@
 import React from 'react';
 import { CheckCircle2 } from 'lucide-react';
+import {
+  MetricStrip,
+  PageHeader,
+  SectionPanel,
+  StatusPill,
+  type MetricItem,
+  type SemanticTone,
+} from '../ui/studioPrimitives';
 
 export interface KpiCardItem {
   label: string;
@@ -30,32 +38,18 @@ interface SystemThreeBandPageProps {
   detailContent?: React.ReactNode;
 }
 
-const TONE_VALUE_CLASS: Record<NonNullable<KpiCardItem['tone']>, string> = {
-  neutral: 'text-[var(--text-primary)]',
-  info: 'text-sky-400',
-  success: 'text-emerald-400',
-  nominal: 'text-[var(--accent-kicker)]',
-  warning: 'text-amber-400',
-  critical: 'text-[var(--data-coral)]',
-};
-
-const TONE_BORDER_CLASS: Record<NonNullable<KpiCardItem['tone']>, string> = {
-  neutral: 'border-[var(--border-strong)]',
-  info: 'border-sky-500/45',
-  success: 'border-emerald-500/45',
-  nominal: 'border-[var(--accent-primary)]/40',
-  warning: 'border-amber-500/45',
-  critical: 'border-[var(--data-coral)]/50',
-};
+function mapLegacyTone(tone?: KpiCardItem['tone']): SemanticTone {
+  if (tone === 'success' || tone === 'nominal') return 'healthy';
+  if (tone === 'warning') return 'warning';
+  if (tone === 'critical') return 'critical';
+  if (tone === 'info') return 'info';
+  return 'neutral';
+}
 
 /**
- * Standardized Unified Vertical Grid Layout (1 : 2 : 2 : 6 : 6 : 6 · 1U = 48px):
- * - Band 1 (1U = 48px): Top CommandBar (rendered in App shell, flush with Sidebar header)
- * - Band 2 (2U = 96px): Page Identity Header + Actions (non-overlapping, flush with Sidebar Band 2)
- * - Band 3 (2U = 96px): 4 KPI Cards Strip (flush with Sidebar Band 3)
- * - Band 4 (6U = 288px): Visual Intelligence Radar / Charts (flush with Sidebar Band 4)
- * - Band 5 (6U = 288px): Review & Decision Queue (STRICT fixed height + internal scroll; never jumps)
- * - Band 6 (6U = 288px): Detail Ledger (fixed height + internal scroll; consistent cadence)
+ * Global System Control Page Archetype — built 100% from OpenBot shared UI primitives.
+ * Automatically upgrades all System Control modules (M01, M03, M04, M09, M16, M20, etc.)
+ * with borderless tonal surfaces, zero truncation, and generous bottom safe clearance.
  */
 export const SystemThreeBandPage: React.FC<SystemThreeBandPageProps> = ({
   testId,
@@ -76,203 +70,90 @@ export const SystemThreeBandPage: React.FC<SystemThreeBandPageProps> = ({
   detailActions,
   detailContent,
 }) => {
+  const metricItems: MetricItem[] = kpis.map((k) => ({
+    id: k.label,
+    label: k.label,
+    value: k.value,
+    hint: k.hint,
+    tone: mapLegacyTone(k.tone),
+    active: k.active,
+    onClick: k.onClick,
+  }));
+
   return (
-    <div data-testid={testId} className="w-full pb-20 md:pb-0">
-      {/* BAND 2 (STICKY PAGE HEADLINE — stays locked below CommandBar when scrolling) */}
-      <header
-        data-testid="system-page-header"
-        data-grid-band="2"
-        data-grid-units="2"
-        className="w-full md:sticky md:top-12 md:z-20 md:h-[76px] md:min-h-[76px] md:max-h-[76px] border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/95 backdrop-blur-md flex items-center"
-      >
-        <div className="w-full max-w-[1440px] mx-auto px-0 md:px-6 lg:px-8 py-2 md:py-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-[10.5px] sm:text-[11px] font-mono-tech uppercase tracking-[0.08em] text-[var(--text-muted)]">
-              <span className="px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--accent-kicker)] font-bold whitespace-nowrap shrink-0">
-                {code}
-              </span>
-              <span className="truncate">{topModel}</span>
-            </div>
-            <h1 className="mt-0.5 text-[15px] sm:text-[20px] font-semibold tracking-tight text-[var(--text-primary)] leading-tight truncate">
-              {title}
-            </h1>
-            <p className="mt-0.5 text-[11.5px] sm:text-[12px] text-[var(--text-secondary)] leading-snug line-clamp-1">
-              {subtitle}
-            </p>
-          </div>
-          {headerActions && <div className="flex items-center gap-2 shrink-0">{headerActions}</div>}
-        </div>
-      </header>
+    <div
+      data-testid={testId}
+      className="w-full bg-[var(--bg-canvas)] text-[var(--text-primary)] pb-28 md:pb-24"
+    >
+      <div className="w-full max-w-[1400px] mx-auto px-4 md:px-7 pt-5 space-y-5">
+        <PageHeader
+          code={code}
+          domain={topModel}
+          title={title}
+          subtitle={subtitle}
+          actions={headerActions}
+        />
 
-      {/* BAND 3 (2U = 96px on lg+ single-row; auto-height on mobile/md when KPIs wrap to 2 rows) */}
-      <section
-        aria-label="Key Metrics"
-        data-testid="system-band-3"
-        data-grid-band="3"
-        data-grid-units="2"
-        className="w-full lg:h-[96px] lg:min-h-[96px] lg:max-h-[96px] border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] flex items-center"
-      >
-        <div className="w-full max-w-[1440px] mx-auto px-0 md:px-6 lg:px-8 py-2.5 lg:py-2 lg:h-full">
-          <div
-            className={`grid grid-cols-2 gap-2 sm:gap-2.5 lg:h-full ${
-              kpis.length >= 6
-                ? 'sm:grid-cols-3 lg:grid-cols-6'
-                : kpis.length >= 5
-                  ? 'lg:grid-cols-5'
-                  : 'lg:grid-cols-4'
-            }`}
-          >
-            {kpis.map((kpi) => {
-              const tone = kpi.tone ?? 'neutral';
-              const interactiveClass = kpi.onClick
-                ? 'cursor-pointer active:scale-[0.98] hover:bg-[var(--bg-hover)]/60 hover:border-[var(--accent-primary)]/60 transition-all text-left'
-                : '';
-              const activeClass = kpi.active ? 'ring-1 ring-[var(--accent-primary)]' : '';
-              const content = (
-                <>
-                  <div className="flex items-center justify-between gap-1.5">
-                    <div className="text-[11px] text-[var(--text-muted)] truncate leading-tight">
-                      {kpi.label}
-                    </div>
-                    {kpi.onClick && (
-                      <span className="text-[9.5px] font-mono-tech text-[var(--text-muted)] opacity-75 shrink-0">
-                        Lọc ↗
-                      </span>
-                    )}
-                  </div>
-                  <div
-                    className={`mt-0.5 text-[17px] sm:text-[22px] font-semibold tabular-nums leading-tight ${TONE_VALUE_CLASS[tone]}`}
-                  >
-                    {kpi.value}
-                  </div>
-                  {kpi.hint && (
-                    <div className="mt-0.5 text-[10.5px] text-[var(--text-secondary)] truncate leading-tight">
-                      {kpi.hint}
-                    </div>
-                  )}
-                </>
-              );
+        <MetricStrip items={metricItems} ariaLabel="Chỉ số trọng yếu" testId="system-band-3" />
 
-              if (kpi.onClick) {
-                return (
-                  <button
-                    key={kpi.label}
-                    type="button"
-                    onClick={kpi.onClick}
-                    className={`interactive-surface relative overflow-hidden rounded-xl border bg-[var(--bg-surface)] px-3 py-2 sm:px-3.5 lg:h-full flex flex-col justify-center ${TONE_BORDER_CLASS[tone]} ${interactiveClass} ${activeClass}`}
-                  >
-                    {content}
-                  </button>
-                );
-              }
+        {radarChart && (
+          <SectionPanel testId="system-band-4" ariaLabel="Radar tín hiệu 3 giây">
+            {radarChart}
+          </SectionPanel>
+        )}
 
-              return (
-                <div
-                  key={kpi.label}
-                  className={`interactive-surface relative overflow-hidden rounded-xl border bg-[var(--bg-surface)] px-3 py-2 sm:px-3.5 lg:h-full flex flex-col justify-center ${TONE_BORDER_CLASS[tone]} ${activeClass}`}
-                >
-                  {content}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* BAND 4 (min 6U = 288px on lg+; expands cleanly so Recharts axes & telemetry cards never clip) */}
-      {radarChart && (
-        <section
-          aria-label="3-Second Issue Radar"
-          data-testid="system-band-4"
-          data-grid-band="4"
-          data-grid-units="6"
-          className="w-full lg:min-h-[288px] border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] flex flex-col"
-        >
-          <div className="w-full max-w-[1440px] mx-auto px-0 md:px-6 lg:px-8 py-2.5 flex-1 min-h-0 flex flex-col">
-            <div className="border-glow-surface relative flex-1 min-h-0 overflow-visible rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2.5 sm:p-3">
-              {radarChart}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {belowRadarContent && (<section aria-label="Work Issuance Ledger" data-testid="system-band-4b" className="w-full border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"><div className="w-full max-w-[1440px] mx-auto px-0 md:px-6 lg:px-8 py-2.5">{belowRadarContent}</div></section>)}
-
-      {/* BAND 5 · REVIEW & DECISION ZONE (Collapses to 42px strip when reviewCount === 0 per C-06) */}
-      {!hideReviewBand && (
-        reviewCount === 0 || !reviewContent ? (
-          <section
-            aria-label="Review and Decision Zone"
-            data-testid="system-band-5"
-            data-grid-band="5"
-            data-band-collapsed="true"
-            className="w-full border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-1.5"
-          >
-            <div className="w-full max-w-[1440px] mx-auto px-0 md:px-6 lg:px-8">
-              <div className="h-[42px] min-h-[42px] max-h-[42px] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2 min-w-0">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <h2 className="text-[12.5px] font-semibold text-[var(--text-primary)] shrink-0">{reviewTitle}</h2>
-                  <span className="hidden sm:inline text-[12px] text-[var(--text-secondary)] truncate">— {reviewEmptyText}</span>
-                </div>
-                <span className="px-2 py-0.5 rounded-full font-mono-tech text-[10.5px] font-semibold shrink-0 bg-emerald-500/15 text-emerald-400">
-                  Ổn định (0)
-                </span>
-              </div>
-            </div>
+        {belowRadarContent && (
+          <section aria-label="Bảng theo dõi phụ" data-testid="system-band-4b">
+            {belowRadarContent}
           </section>
-        ) : (
-          <section
-            aria-label="Review and Decision Zone"
-            data-testid="system-band-5"
-            data-grid-band="5"
-            data-grid-units="6"
-            data-band-collapsed="false"
-            className="w-full md:h-[288px] md:min-h-[288px] md:max-h-[288px] border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] flex flex-col"
-          >
-            <div className="w-full max-w-[1440px] mx-auto px-0 md:px-6 lg:px-8 py-2.5 flex-1 min-h-0 flex flex-col">
-              <div className="border-glow-surface relative flex-1 min-h-0 flex flex-col overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)]">
-                <div className="shrink-0 px-4 py-2.5 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2 bg-[var(--bg-surface)]">
-                  <h2 className="text-[13.5px] font-semibold text-[var(--text-primary)] truncate">
-                    {reviewTitle}
-                  </h2>
-                  <span className="px-2 py-0.5 rounded-full font-mono-tech text-[11px] font-semibold shrink-0 bg-[var(--data-coral)]/15 text-[var(--data-coral)]">
-                    {reviewCount} cần xử lý
-                  </span>
-                </div>
-                <div className="flex-1 min-h-0 overflow-y-auto px-4 py-2.5">{reviewContent}</div>
-              </div>
-            </div>
-          </section>
-        )
-      )}
+        )}
 
-      {/* BAND 6 · DETAIL LEDGER (Full viewport height below sticky CommandBar + sticky Page Headline) */}
-      {detailContent && (
-        <section
-          aria-label="Detail Ledger"
-          data-testid="system-band-6"
-          data-grid-band="6"
-          data-grid-units="6"
-          className="w-full md:h-[max(620px,calc(100dvh-7.75rem))] md:min-h-[600px] border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] flex flex-col"
-        >
-          <div className="w-full max-w-[1440px] mx-auto px-0 md:px-6 lg:px-8 py-2.5 flex-1 min-h-0 flex flex-col">
-            <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-              {detailTitle && (
-                <div className="shrink-0 px-4 py-2 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2 bg-[var(--bg-surface)]">
-                  <h2 className="text-[13.5px] font-semibold text-[var(--text-primary)] truncate">
-                    {detailTitle}
-                  </h2>
-                  {detailActions && <div className="w-full sm:w-auto flex items-center gap-2">{detailActions}</div>}
+        {!hideReviewBand && (
+          <SectionPanel
+            testId="system-band-5"
+            title={reviewTitle}
+            noPadding
+            rightSlot={
+              <StatusPill tone={reviewCount > 0 ? 'critical' : 'healthy'} dot>
+                {reviewCount > 0 ? `${reviewCount} cần xử lý` : 'Ổn định'}
+              </StatusPill>
+            }
+          >
+            <div className="max-h-[340px] overflow-y-auto">
+              {reviewCount === 0 || !reviewContent ? (
+                <div className="px-5 py-8 flex items-center justify-center gap-2.5 text-[13px] text-[var(--text-secondary)]">
+                  <CheckCircle2 className="w-4 h-4 text-[var(--status-ok)] shrink-0" />
+                  <span>{reviewEmptyText}</span>
                 </div>
+              ) : (
+                reviewContent
               )}
-              <div className="flex-1 min-h-0 overflow-y-auto px-3 py-2 flex flex-col">
-                {detailContent}
-              </div>
             </div>
-          </div>
-        </section>
-      )}
+          </SectionPanel>
+        )}
+
+        {detailContent && (
+          <section
+            aria-label="Sổ giám sát chi tiết"
+            data-testid="system-band-6"
+            className="rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden"
+          >
+            {detailTitle && (
+              <div className="px-4 sm:px-5 pt-3 border-b border-[var(--border-hairline)] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+                <h2 className="text-[13.5px] font-semibold text-[var(--text-primary)] pb-2 lg:pb-3 shrink-0">
+                  {detailTitle}
+                </h2>
+                {detailActions && (
+                  <div className="min-w-0 max-w-full overflow-x-auto no-scrollbar">
+                    {detailActions}
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="p-4 sm:p-5">{detailContent}</div>
+          </section>
+        )}
+      </div>
     </div>
   );
 };

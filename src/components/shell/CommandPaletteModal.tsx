@@ -6,9 +6,9 @@ import {
   FileText,
   Layers,
   Search,
-  Sparkles,
   X,
 } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 import { useControlCenter } from '../../state/ControlCenterContext';
 import { useUnifiedSplit } from '../../state/UnifiedSplitContext';
 import {
@@ -96,7 +96,7 @@ export const CommandPaletteModal: React.FC = () => {
       case 'modules':
         return <Layers className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />;
       case 'waves':
-        return <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" />;
+        return <RSIcon name="orchestration/smart-route" size={14} state="idle" className="shrink-0" />;
       case 'models':
         return <Cpu className="w-3.5 h-3.5 text-sky-400 shrink-0" />;
       case 'docs':

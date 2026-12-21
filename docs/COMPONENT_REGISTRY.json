@@ -1,0 +1,105 @@
+{
+  "version": "3.0",
+  "brand": "RON AIOS · MISSION-GOVERNED CAPABILITY OPERATING SYSTEM",
+  "zeroIframe": true,
+  "maxSlocPerNewFile": 300,
+  "components": [
+    {
+      "name": "Unified3DomainShellBar",
+      "file": "src/components/shell/Unified3DomainShellBar.tsx",
+      "domain": "GLOBAL_SHELL",
+      "behaviors": [
+        "3-Domain switcher",
+        "11 canonical tab shortcuts",
+        "MR-02 Unified Settings entry"
+      ]
+    },
+    {
+      "name": "DesignContractShowcase",
+      "file": "src/components/shell/settings/DesignContractShowcase.tsx",
+      "domain": "MR-02_SETTINGS",
+      "behaviors": [
+        "Live CSS variables reader",
+        "Copy AI Contract",
+        "13 Test Contract table",
+        "Wraps DesignGatePanel"
+      ]
+    },
+    {
+      "name": "M16SelfHealthContract",
+      "file": "src/modules/M16SelfHealthContract.tsx",
+      "domain": "DOMAIN_1_SYS",
+      "behaviors": [
+        "Separates real probes vs MOCK_SIMULATED",
+        "NO_DATA on 0 real probes",
+        "Connectivity/Permission/Outcome split"
+      ]
+    },
+    {
+      "name": "M21SystemArsenal",
+      "file": "src/modules/M21SystemArsenal.tsx",
+      "domain": "DOMAIN_1_SYS_SC03B",
+      "behaviors": [
+        "Dynamic LIVE/STALE/QUERY_ERROR badge",
+        "Locks Playground Run when not LIVE",
+        "Isolates single-tool errors"
+      ]
+    },
+    {
+      "name": "M17AiSteward",
+      "file": "src/modules/M17AiSteward.tsx",
+      "domain": "DOMAIN_2_AI",
+      "behaviors": [
+        "3-Tab AI Workspace (AI Communication, Note & Soul 5-Layer, More 9 cards)",
+        "ErrorBoundary isolation"
+      ]
+    },
+    {
+      "name": "AiCommTab",
+      "file": "src/components/ai-workspace/AiCommTab.tsx",
+      "domain": "DOMAIN_2_AI",
+      "behaviors": [
+        "SSE multi-provider chat",
+        "1 AI / Council 3 / Council 5 / Arena GP-07 / Pipeline",
+        "Run cancel & retry"
+      ]
+    },
+    {
+      "name": "AiNoteSoulTab",
+      "file": "src/components/ai-workspace/AiNoteSoulTab.tsx",
+      "domain": "DOMAIN_2_AI",
+      "behaviors": [
+        "M18AiNotes + 5-Layer Soul/Memory + 8 Thinking Modes"
+      ]
+    },
+    {
+      "name": "AiMoreToolsTab",
+      "file": "src/components/ai-workspace/AiMoreToolsTab.tsx",
+      "domain": "DOMAIN_2_AI",
+      "behaviors": [
+        "9 expansion cards",
+        "Pin/Unpin directly to Domain 2 Sidebar across reload"
+      ]
+    },
+    {
+      "name": "UncategorizedInboxCard",
+      "file": "src/components/projects/UncategorizedInboxCard.tsx",
+      "domain": "DOMAIN_3_PRJ",
+      "behaviors": [
+        "Zero-Orphan Uncategorized Works & Sessions",
+        "1-click reopen into Domain 2"
+      ]
+    },
+    {
+      "name": "ProjectAssetsDossierPanel",
+      "file": "src/components/projects/ProjectAssetsDossierPanel.tsx",
+      "domain": "DOMAIN_3_PRJ",
+      "behaviors": [
+        "Linked Assets & Versions",
+        "GP-07 Receipts",
+        "Lessons Learned",
+        "Cross-Domain Work/Session Reopen"
+      ]
+    }
+  ]
+}
