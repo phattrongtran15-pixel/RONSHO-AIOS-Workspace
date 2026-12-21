@@ -11,6 +11,7 @@ import {
 } from '../components/architecture/CoreBlocksAndContractsPanel';
 import { GEN2_MODULES } from '../components/architecture/archSpecData';
 import { fetchCanary10Core, type CanaryStepItem } from './TenCoreCanaryPanel';
+import { Gen3BaselineSealPanel } from '../components/gen3/Gen3BaselineSealPanel';
 
 type Sys07ViewMode = 'LIVING_AND_CONTRACTS' | 'CODE_TOPOLOGY' | 'BIN_HYGIENE';
 
@@ -214,6 +215,7 @@ export const M08LivingArchitecture: React.FC = () => {
         {viewMode === 'LIVING_AND_CONTRACTS' && (
           <div className="space-y-4">
             <LivingArchWorkbenchV2 />
+            <Gen3BaselineSealPanel />
             <CoreBlocksAndContractsPanel
               blocks={blocks}
               canaryByBlock={canaryByBlock}

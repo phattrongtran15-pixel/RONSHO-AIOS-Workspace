@@ -1,6 +1,20 @@
+import fs from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import type { NextFunction, Request, Response } from 'express';
+
+const BRIDGE_TOKEN_PATH = 'C:\\Users\\phatt\\AppData\\Local\\RONAIOS\\ronaios_api_token.txt';
+
+function readBridgeToken(): string | null {
+  const envTok = process.env.RON_BRIDGE_TOKEN?.trim();
+  if (envTok) return envTok;
+  try {
+    const fileTok = fs.readFileSync(BRIDGE_TOKEN_PATH, 'utf8').trim();
+    return fileTok || null;
+  } catch {
+    return null;
+  }
+}
 
 export interface MultiPortProxyUpstreams {
   bridgeUrl: string;
@@ -93,6 +107,10 @@ export function createMultiPortLiveProxy(upstreams: MultiPortProxyUpstreams, loc
     }
 
     const headers: http.OutgoingHttpHeaders = { ...req.headers, host: target.host };
+    if (matchesPathPrefix(req.originalUrl, '/a2a') && req.method !== 'GET' && !headers['x-ron-bridge-token']) {
+      const token = readBridgeToken();
+      if (token) headers['x-ron-bridge-token'] = token;
+    }
     const proxyReq = transport.request(
       {
         protocol: target.protocol,

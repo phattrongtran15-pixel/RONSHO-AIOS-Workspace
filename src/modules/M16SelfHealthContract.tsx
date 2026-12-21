@@ -13,8 +13,42 @@ import {
 } from '../components/system/SelfHealthProbesTable';
 import { SignalBarChart, type SignalBarDatum } from '../components/ui/studioPrimitives';
 import { CircuitProbePanel } from './CircuitProbePanel';
+import { Sys08ParentCardsPanel } from '../components/gen3/Sys08ParentCardsPanel';
+import { CircuitPanelMatrix } from '../components/gen3/CircuitPanelMatrix';
 
-type RadarTab = 'PROBES' | 'CIRCUIT_PROBE' | 'FLEET_LOCKS' | 'A2A_INCIDENTS' | 'BRIDGE_TELEMETRY';
+type TopHealthView = 'CIRCUIT_MATRIX' | 'SYS08_CARDS' | 'HEALTH_5PILLAR';
+
+type RadarTab =
+  | 'PROBES'
+  | 'CIRCUIT_PROBE'
+  | 'FLEET_LOCKS'
+  | 'A2A_INCIDENTS'
+  | 'BRIDGE_TELEMETRY';
+
+const HEALTH_SUB_TABS: readonly RadarTab[] = [
+  'PROBES',
+  'CIRCUIT_PROBE',
+  'FLEET_LOCKS',
+  'A2A_INCIDENTS',
+  'BRIDGE_TELEMETRY',
+];
+
+function readInitialM16Target(): { top: TopHealthView; sub: RadarTab } {
+  try {
+    const v = sessionStorage.getItem('ronsho_radar_initial_tab');
+    if (v) {
+      sessionStorage.removeItem('ronsho_radar_initial_tab');
+      if (v === 'SYS08_CARDS') return { top: 'SYS08_CARDS', sub: 'PROBES' };
+      if (v === 'CIRCUIT_MATRIX') return { top: 'CIRCUIT_MATRIX', sub: 'PROBES' };
+      if (HEALTH_SUB_TABS.includes(v as RadarTab)) {
+        return { top: 'HEALTH_5PILLAR', sub: v as RadarTab };
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return { top: 'CIRCUIT_MATRIX', sub: 'PROBES' };
+}
 
 interface RadarDatum extends SignalBarDatum {
   tab: RadarTab;
@@ -24,22 +58,9 @@ export const M16SelfHealthContract: React.FC = () => {
   const { diagnosticReport, config, runFullSelfCheck, isProbing } = useAiosAdapter();
   const { snapshot, selectEntity, refreshSnapshot, isRefreshing } = useControlCenter();
   const { dataset: a2a, retryDlq } = useA2AProtocol();
-  const [activeTab, setActiveTab] = useState<RadarTab>(() => {
-    try {
-      const v = sessionStorage.getItem('ronsho_radar_initial_tab');
-      if (v) {
-        sessionStorage.removeItem('ronsho_radar_initial_tab');
-        if (
-          ['PROBES', 'CIRCUIT_PROBE', 'FLEET_LOCKS', 'A2A_INCIDENTS', 'BRIDGE_TELEMETRY'].includes(v)
-        ) {
-          return v as RadarTab;
-        }
-      }
-    } catch {
-      /* ignore */
-    }
-    return 'PROBES';
-  });
+  const [initialTarget] = useState(() => readInitialM16Target());
+  const [topView, setTopView] = useState<TopHealthView>(initialTarget.top);
+  const [activeTab, setActiveTab] = useState<RadarTab>(initialTarget.sub);
 
   const probes = diagnosticReport.button_probes ?? [];
   const realSampleCount = diagnosticReport.real_sample_count ?? 0;
@@ -141,13 +162,82 @@ export const M16SelfHealthContract: React.FC = () => {
     ? `${config.mode} · ${mockSimulatedCount} mô phỏng tách riêng`
     : `0 mẫu thật · ${mockSimulatedCount} mô phỏng tách riêng`;
 
+  const topSwitcher = (
+    <div className="w-full max-w-[1400px] mx-auto px-4 md:px-7 pt-4">
+      <div className="rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="min-w-0 flex items-center gap-2">
+          <span className="font-mono-tech text-[10.5px] font-bold uppercase tracking-[0.06em] text-[var(--accent-kicker)]">
+            SYS-05
+          </span>
+          <span className="text-[var(--text-muted)]">·</span>
+          <span className="text-[13px] font-semibold text-[var(--text-primary)] truncate">
+            Giám sát Hệ thống, Cầu Dao 1-1 &amp; 9 Điểm SYS-08
+          </span>
+        </div>
+        <div
+          role="tablist"
+          aria-label="Phân khu Giám sát Hệ thống"
+          className="flex items-center gap-1 overflow-x-auto whitespace-nowrap max-w-full"
+        >
+          {(
+            [
+              ['CIRCUIT_MATRIX', 'Cầu Dao 1-1 (54)'],
+              ['SYS08_CARDS', '9 Điểm SYS-08 (5)'],
+              ['HEALTH_5PILLAR', 'Sức khỏe 5-Trụ & Radar'],
+            ] as [TopHealthView, string][]
+          ).map(([id, label]) => {
+            const active = topView === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTopView(id)}
+                className={`relative h-8 px-3 rounded-[var(--radius-sm)] text-[12px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-semibold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] font-medium'
+                }`}
+              >
+                {label}
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0.5 left-2.5 right-2.5 h-[2px] rounded-full bg-[var(--accent-primary)]"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+
+  if (topView !== 'HEALTH_5PILLAR') {
+    return (
+      <div
+        data-testid="module-m16-self-health"
+        className="w-full bg-[var(--bg-canvas)] text-[var(--text-primary)] pb-28 md:pb-24"
+      >
+        {topSwitcher}
+        <div className="w-full max-w-[1400px] mx-auto px-4 md:px-7 pt-4">
+          {topView === 'CIRCUIT_MATRIX' ? <CircuitPanelMatrix /> : <Sys08ParentCardsPanel />}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <SystemThreeBandPage
-      testId="module-m16-self-health"
-      code="SYS-05"
-      topModel="Control System"
-      title="Giám sát Hệ thống"
-      subtitle="5 trụ sức khỏe, cổng dịch vụ, khóa tệp FCFS và hàng đợi A2A DLQ."
+    <div data-testid="module-m16-self-health" className="w-full bg-[var(--bg-canvas)]">
+      {topSwitcher}
+      <SystemThreeBandPage
+        testId="module-m16-5pillar-band"
+        code="SYS-05"
+        topModel="Control System"
+        title="Giám sát Hệ thống"
+        subtitle="5 trụ sức khỏe, cổng dịch vụ, khóa tệp FCFS và hàng đợi A2A DLQ."
       headerActions={
         <>
           <button
@@ -261,7 +351,7 @@ export const M16SelfHealthContract: React.FC = () => {
         <div
           role="tablist"
           aria-label="Sổ giám sát Radar chi tiết"
-          className="flex items-center gap-1 whitespace-nowrap"
+          className="flex items-center gap-1 overflow-x-auto whitespace-nowrap max-w-full"
         >
           {(
             [
@@ -316,5 +406,6 @@ export const M16SelfHealthContract: React.FC = () => {
         )
       }
     />
+    </div>
   );
 };

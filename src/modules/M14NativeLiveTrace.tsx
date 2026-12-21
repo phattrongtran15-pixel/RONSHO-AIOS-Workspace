@@ -32,6 +32,8 @@ import {
 import { LiveTraceWorkloadHub, type WorkloadReviewMode } from '../components/system/LiveTraceWorkloadHub';
 import { LiveA2APanel } from '../components/ops/LiveA2APanel';
 import { Sys08TouchpointMatrixPanel } from '../components/ops/Sys08TouchpointMatrixPanel';
+import { A2aFailoverRadarPanel } from '../components/gen3/A2aFailoverRadarPanel';
+import { SwarmCockpitPanel } from '../components/system/SwarmCockpitPanel';
 import {
   TenCoreCanaryPanel,
   fetchCanary10Core,
@@ -122,8 +124,22 @@ export const M14NativeLiveTrace: React.FC = () => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Unified 4-Tab Mode (3 Workload Views + 14-Column Detail Feed) & Compact Filter Drawer
-  const [tabMode, setTabMode] = useState<WorkloadReviewMode | 'FEED'>('WORK_SPLIT');
+  // Unified Top Tabs (3 Workload Views + 14-Col Feed + A2A/Swarm/Policy Views)
+  type M14TopTabMode = WorkloadReviewMode | 'FEED' | 'A2A_FAILOVER' | 'SWARM_COCKPIT' | 'POLICY_SYS08';
+  const [tabMode, setTabMode] = useState<M14TopTabMode>(() => {
+    try {
+      const v = sessionStorage.getItem('ronsho_m14_initial_tab');
+      if (v) {
+        sessionStorage.removeItem('ronsho_m14_initial_tab');
+        if (['WORK_SPLIT', 'WORK_GANTT', 'LAYERS_3', 'FEED', 'A2A_FAILOVER', 'SWARM_COCKPIT', 'POLICY_SYS08'].includes(v)) {
+          return v as M14TopTabMode;
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+    return 'WORK_SPLIT';
+  });
   const [filtersOpen, setFiltersOpen] = useState<boolean>(false);
   const [platFilter, setPlatFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
@@ -559,59 +575,95 @@ export const M14NativeLiveTrace: React.FC = () => {
               </div>
             </div>
 
-            {/* 4 UNIFIED TABS (HIDDEN ON MOBILE — REPLACED BY COMPACT DROPDOWN; INLINE ON DESKTOP) */}
-            <div className="hidden sm:inline-flex items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5 gap-0.5 font-mono-tech text-[10px] font-bold w-auto">
+            {/* 7 UNIFIED TOP TABS (SCROLLABLE 1-LINE ON DESKTOP; COMPACT DROPDOWN ON MOBILE) */}
+            <div className="hidden sm:inline-flex items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5 gap-0.5 font-mono-tech text-[10px] font-bold w-auto overflow-x-auto whitespace-nowrap max-w-full">
               <button
                 type="button"
                 data-compact-touch="true"
                 onClick={() => setTabMode('WORK_SPLIT')}
-                className={`h-6 px-1.5 sm:px-2 rounded inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
+                className={`h-6 px-1.5 sm:px-2 rounded inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                   tabMode === 'WORK_SPLIT'
                     ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <FolderKanban className="w-3 h-3 hidden sm:inline shrink-0" />
-                <span className="truncate">Theo Job</span>
+                <span>Theo Job</span>
               </button>
               <button
                 type="button"
                 data-compact-touch="true"
                 onClick={() => setTabMode('WORK_GANTT')}
-                className={`h-6 px-1.5 sm:px-2 rounded inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
+                className={`h-6 px-1.5 sm:px-2 rounded inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                   tabMode === 'WORK_GANTT'
                     ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <CalendarRange className="w-3 h-3 hidden sm:inline shrink-0" />
-                <span className="truncate">Gantt</span>
+                <span>Gantt</span>
               </button>
               <button
                 type="button"
                 data-compact-touch="true"
                 onClick={() => setTabMode('LAYERS_3')}
-                className={`h-6 px-1.5 sm:px-2 rounded inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
+                className={`h-6 px-1.5 sm:px-2 rounded inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                   tabMode === 'LAYERS_3'
                     ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <Layers className="w-3 h-3 hidden sm:inline shrink-0" />
-                <span className="truncate">3 Lớp AI</span>
+                <span>3 Lớp AI</span>
               </button>
               <button
                 type="button"
                 data-compact-touch="true"
                 onClick={() => setTabMode('FEED')}
-                className={`h-6 px-1.5 sm:px-2 rounded inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
+                className={`h-6 px-1.5 sm:px-2 rounded inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                   tabMode === 'FEED'
                     ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <List className="w-3 h-3 hidden sm:inline shrink-0" />
-                <span className="truncate">Log 14 cột</span>
+                <span>Log 14 cột</span>
+              </button>
+              <button
+                type="button"
+                data-compact-touch="true"
+                onClick={() => setTabMode('A2A_FAILOVER')}
+                className={`h-6 px-1.5 sm:px-2 rounded inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                  tabMode === 'A2A_FAILOVER'
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <span>A2A Failover</span>
+              </button>
+              <button
+                type="button"
+                data-compact-touch="true"
+                onClick={() => setTabMode('SWARM_COCKPIT')}
+                className={`h-6 px-1.5 sm:px-2 rounded inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                  tabMode === 'SWARM_COCKPIT'
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <span>Swarm Cockpit</span>
+              </button>
+              <button
+                type="button"
+                data-compact-touch="true"
+                onClick={() => setTabMode('POLICY_SYS08')}
+                className={`h-6 px-1.5 sm:px-2 rounded inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                  tabMode === 'POLICY_SYS08'
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <span>0-AI &amp; SYS-08</span>
               </button>
             </div>
 
@@ -718,7 +770,7 @@ export const M14NativeLiveTrace: React.FC = () => {
             <input type="search" data-compact-touch="true" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm tool, file, Chat, WRK..." className="w-full h-7 sm:h-6 pl-6 pr-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]" />
           </div>
           <div className="grid grid-cols-3 gap-1.5 w-full sm:hidden">
-            <select aria-label="Chọn góc nhìn" data-compact-touch="true" value={tabMode} onChange={(e) => setTabMode(e.target.value as 'WORK_SPLIT' | 'WORK_GANTT' | 'LAYERS_3' | 'FEED')} className="w-full h-7 px-1.5 rounded border border-[var(--accent-primary)]/50 bg-[var(--accent-primary)]/10 font-mono-tech text-[10px] font-bold text-[var(--accent-kicker)] cursor-pointer truncate"><option value="WORK_SPLIT">Xem: Theo Job</option><option value="WORK_GANTT">Xem: Gantt</option><option value="LAYERS_3">Xem: 3 Lớp AI</option><option value="FEED">Xem: Log 14 cột</option></select>
+            <select aria-label="Chọn góc nhìn" data-compact-touch="true" value={tabMode} onChange={(e) => setTabMode(e.target.value as M14TopTabMode)} className="w-full h-7 px-1.5 rounded border border-[var(--accent-primary)]/50 bg-[var(--accent-primary)]/10 font-mono-tech text-[10px] font-bold text-[var(--accent-kicker)] cursor-pointer truncate"><option value="WORK_SPLIT">Xem: Theo Job</option><option value="WORK_GANTT">Xem: Gantt</option><option value="LAYERS_3">Xem: 3 Lớp AI</option><option value="FEED">Xem: Log 14 cột</option><option value="A2A_FAILOVER">Xem: A2A Failover</option><option value="SWARM_COCKPIT">Xem: Swarm Cockpit</option><option value="POLICY_SYS08">Xem: 0-AI &amp; SYS-08</option></select>
             <select aria-label="Lọc theo AI" data-compact-touch="true" value={platFilter} onChange={(e) => setPlatFilter(e.target.value)} className={`w-full h-7 px-1.5 rounded border font-mono-tech text-[10px] font-bold cursor-pointer truncate ${platFilter !== 'ALL' ? 'border-[var(--accent-primary)]/60 bg-[var(--accent-primary)]/12 text-[var(--accent-kicker)]' : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)]'}`}>{PLATFORMS.map((p) => { const cnt = stats.platCounts[p.key] || 0; return (<option key={p.key} value={p.key}>{p.key === 'ALL' ? `AI: Tất cả (${cnt})` : `${p.label} (${cnt})`}</option>); })}</select>
             <select aria-label="Lọc theo trạng thái" data-compact-touch="true" value={onlyAnomalies ? 'ANOMALIES' : statusFilter} onChange={(e) => { const v = e.target.value; if (v === 'ANOMALIES') { setStatusFilter('ALL'); setOnlyAnomalies(true); } else { setOnlyAnomalies(false); setStatusFilter(v as 'ALL' | 'RUNNING' | 'ERROR' | 'BLOCKED'); } }} className={`w-full h-7 px-1.5 rounded border font-mono-tech text-[10px] font-bold cursor-pointer truncate ${onlyAnomalies || statusFilter !== 'ALL' ? 'border-[var(--border-hairline)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]' : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)]'}`}><option value="ALL">TT: Tất cả ({stats.ok})</option><option value="RUNNING">TT: Chạy ({stats.run})</option><option value="ERROR">TT: Lỗi ({stats.errOnly})</option><option value="BLOCKED">TT: Chặn ({stats.blkOnly})</option><option value="ANOMALIES">TT: Cảnh báo (!{stats.anomTotal})</option></select>
           </div>
@@ -876,8 +928,21 @@ export const M14NativeLiveTrace: React.FC = () => {
         </div>
       )}
 
-      {/* CONTROL WORKLOAD (3 REVIEW MODES: WORK SPLIT / WORK GANTT / 3 LAYERS) vs 14-COLUMN TRACE TABLE */}
-      {tabMode !== 'FEED' ? (
+      {/* TOP-LEVEL VIEW ROUTER: A2A/SWARM/POLICY vs WORKLOAD HUB vs 14-COL TRACE TABLE */}
+      {tabMode === 'A2A_FAILOVER' ? (
+        <div className="flex-1 min-h-0 overflow-y-auto pb-16">
+          <A2aFailoverRadarPanel />
+        </div>
+      ) : tabMode === 'SWARM_COCKPIT' ? (
+        <div className="flex-1 min-h-0 overflow-y-auto pb-16">
+          <SwarmCockpitPanel />
+        </div>
+      ) : tabMode === 'POLICY_SYS08' ? (
+        <div className="flex-1 min-h-0 overflow-y-auto pb-16 space-y-4">
+          <LiveA2APanel mode="RULES" />
+          <Sys08TouchpointMatrixPanel />
+        </div>
+      ) : tabMode !== 'FEED' ? (
         <LiveTraceWorkloadHub
           items={filteredForOverall}
           reviewMode={tabMode}
@@ -1159,11 +1224,6 @@ export const M14NativeLiveTrace: React.FC = () => {
         </div>
       </div>
       )}
-
-      <div className="space-y-4 pt-2">
-        <LiveA2APanel mode="RULES" />
-        <Sys08TouchpointMatrixPanel />
-      </div>
     </section>
   );
 };

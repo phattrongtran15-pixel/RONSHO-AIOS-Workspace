@@ -16,6 +16,9 @@ import { SystemThreeBandPage, type KpiCardItem } from '../components/system/Syst
 import { formatNullableRatio, stateBadgeClass, stateLabelVi, type AutomationSnapshotPayload, type SheetTab } from '../components/automation/automationTypes';
 import { WorkerCenterPanel } from '../components/automation/WorkerCenterPanel';
 import { AutomationDetailSheets } from '../components/automation/AutomationDetailSheets';
+import { Gen3LiveAutomationPanel } from '../components/gen3/Gen3LiveAutomationPanel';
+
+type ExtendedSheetTab = SheetTab | 'GEN3_LIVE';
 import {
   RECHARTS_AXIS_TICK,
   RECHARTS_GRID_STROKE,
@@ -32,12 +35,45 @@ export const M20AutomationControl: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isStaticFallback, setIsStaticFallback] = useState(false);
-  const [activeTab, setActiveTab] = useState<SheetTab>('WORKERS');
+  const [activeTab, setActiveTab] = useState<ExtendedSheetTab>('GEN3_LIVE');
+  const [gen3Auto, setGen3Auto] = useState<{
+    total: number;
+    auto: number;
+    manual: number;
+    pct: number;
+    light?: string;
+  } | null>(null);
   const [triggerFilter, setTriggerFilter] = useState<string>('ALL');
   const [routeQuery, setRouteQuery] = useState('');
   const loadSnapshot = useCallback(async (forceRefresh = false) => {
     if (forceRefresh) setRefreshing(true); else setLoading(true);
     setError(null);
+    const loadGen3Live = async () => {
+      try {
+        const r = await fetch('/a2a/automations/live-status', { cache: 'no-store' });
+        const ct = r.headers.get('content-type') || '';
+        if (!r.ok || !ct.includes('application/json')) return;
+        const j = (await r.json()) as {
+          total_flows_count?: number;
+          auto_flows_count?: number;
+          manual_flows_count?: number;
+          automation_pct?: number;
+          overall_light?: string;
+        };
+        if (typeof j.total_flows_count === 'number' && typeof j.automation_pct === 'number') {
+          setGen3Auto({
+            total: j.total_flows_count,
+            auto: j.auto_flows_count ?? 0,
+            manual: j.manual_flows_count ?? 0,
+            pct: j.automation_pct,
+            light: j.overall_light,
+          });
+        }
+      } catch {
+        /* graceful fallback */
+      }
+    };
+    void loadGen3Live();
     try {
       const url = forceRefresh ? '/api/system/automation-control?refresh=1' : '/api/system/automation-control';
       const resp = await fetch(url);
@@ -75,6 +111,14 @@ export const M20AutomationControl: React.FC = () => {
   const s = data?.summary;
   const wcSt = workerCenter?.status ?? s?.workers_status ?? 'NO_DATA';
   const kpis: KpiCardItem[] = [
+    {
+      label: 'Tự động hóa thật (CP-2.6)',
+      value: gen3Auto ? `${gen3Auto.pct.toFixed(1)}%` : '—',
+      hint: gen3Auto ? `${gen3Auto.auto} AUTO · ${gen3Auto.manual} MANUAL (${gen3Auto.total} luồng)` : 'Đang tải :8001...',
+      tone: !gen3Auto ? 'neutral' : gen3Auto.light === 'RED' ? 'critical' : gen3Auto.light === 'YELLOW' ? 'warning' : 'nominal',
+      onClick: () => setActiveTab('GEN3_LIVE'),
+      active: activeTab === 'GEN3_LIVE',
+    },
     { label: 'Trung tâm Worker (WK)', value: formatNullableRatio(s?.workers_active, s?.workers_total, wcSt), hint: s?.heartbeats_total != null ? `${s.heartbeats_total} nhịp tim · ${s.durable_flows_total ?? 0} luồng B10` : stateLabelVi(wcSt), tone: wcSt === 'OK' ? 'nominal' : wcSt === 'QUERY_ERROR' ? 'critical' : wcSt === 'DEGRADED' ? 'warning' : 'neutral', onClick: () => setActiveTab('WORKERS'), active: activeTab === 'WORKERS' },
     { label: 'Hook 5 Trạm 0-Token (HK)', value: s ? `${s.hooks_verified}/${s.hooks_total}` : '—', hint: 'Chặn & nạp ngữ cảnh tự động', tone: s && s.hooks_verified === s.hooks_total ? 'nominal' : 'critical', onClick: () => setActiveTab('HOOKS'), active: activeTab === 'HOOKS' },
     { label: 'Lịch Windows (CR)', value: formatNullableRatio(s?.windows_tasks_ready, s?.windows_tasks_total, s?.windows_tasks_status), hint: s?.windows_tasks_status === 'QUERY_ERROR' ? 'Lỗi truy vấn ScheduledTask' : s ? `${s.windows_tasks_disabled ?? 0} Disabled · ${s.windows_tasks_error ?? 0} lỗi` : 'Đang tải...', tone: s?.windows_tasks_status === 'QUERY_ERROR' ? 'critical' : s && ((s.windows_tasks_disabled ?? 0) > 0 || (s.windows_tasks_error ?? 0) > 0) ? 'warning' : 'nominal', onClick: () => setActiveTab('WINDOWS'), active: activeTab === 'WINDOWS' },
@@ -199,21 +243,49 @@ export const M20AutomationControl: React.FC = () => {
       reviewContent={<div className='space-y-2'>{hotspots.map((h) => (<div key={h.id} className='rounded-lg border border-[var(--rs-border)] bg-[var(--rs-canvas)] px-3 py-2 flex items-start justify-between gap-3'><div className='min-w-0'><div className='flex items-center gap-2'><span className={`px-1.5 py-0.5 rounded border font-mono-tech text-[10px] font-bold ${h.level === 'ERR' ? stateBadgeClass('ERROR') : stateBadgeClass('DEGRADED')}`}>{h.level}</span><span className='text-[13px] font-semibold text-[var(--rs-text)]'>{h.title}</span></div><p className='text-[12px] text-[var(--rs-text-muted)] mt-0.5'>{h.detail}</p></div></div>))}</div>}
       detailTitle='Bảng Kiểm Soát Chi Tiết (Worker Center & Live Sheet)'
       detailActions={
-        <select
+        <div
+          role='tablist'
           aria-label='Chọn bảng chi tiết Automation'
-          value={activeTab}
-          onChange={(e) => setActiveTab(e.target.value as SheetTab)}
-          className='h-8 px-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[12px] font-medium text-[var(--text-primary)] cursor-pointer outline-none'
+          className='flex items-center gap-1 overflow-x-auto whitespace-nowrap max-w-full'
         >
-          <option value='WORKERS'>Worker Center ({workerCenter?.workers.length ?? 0})</option>
-          <option value='ALL'>Tất cả</option>
-          <option value='HOOKS'>Hook 5 Trạm</option>
-          <option value='WINDOWS'>Lịch Windows</option>
-          <option value='ROUTES'>Tuyến ({filteredRoutes.length})</option>
-          <option value='GUARDS'>Chốt Chặn &amp; GP-07</option>
-        </select>
+          {(
+            [
+              ['GEN3_LIVE', `Sổ Automation Sống (${gen3Auto?.total ?? '—'})`],
+              ['WORKERS', `Worker Center (${workerCenter?.workers.length ?? 0})`],
+              ['HOOKS', 'Hook 5 Trạm'],
+              ['WINDOWS', 'Lịch Windows'],
+              ['ROUTES', `Tuyến (${filteredRoutes.length})`],
+              ['GUARDS', 'Chốt & GP-07'],
+              ['ALL', 'Tất cả'],
+            ] as [ExtendedSheetTab, string][]
+          ).map(([id, lbl]) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type='button'
+                role='tab'
+                aria-selected={active}
+                onClick={() => setActiveTab(id)}
+                className={`relative px-3 pb-2.5 pt-1 text-[12px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'text-[var(--text-primary)] font-semibold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] font-medium'
+                }`}
+              >
+                {lbl}
+                {active && (
+                  <span
+                    aria-hidden='true'
+                    className='absolute bottom-0 left-2 right-2 h-[2px] rounded-full bg-[var(--accent-primary)]'
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
       }
-      detailContent={<div className='space-y-6'>{showWorkers && <WorkerCenterPanel workerCenter={workerCenter} />}<AutomationDetailSheets data={data} showHooks={showHooks} showWindows={showWindows} showRoutes={showRoutes} showGuards={showGuards} filteredRoutes={filteredRoutes} triggerFilter={triggerFilter} setTriggerFilter={setTriggerFilter} routeQuery={routeQuery} setRouteQuery={setRouteQuery} /></div>}
+      detailContent={<div className='space-y-6'>{(activeTab === 'GEN3_LIVE' || activeTab === 'ALL') && <Gen3LiveAutomationPanel />}{showWorkers && <WorkerCenterPanel workerCenter={workerCenter} />}<AutomationDetailSheets data={data} showHooks={showHooks} showWindows={showWindows} showRoutes={showRoutes} showGuards={showGuards} filteredRoutes={filteredRoutes} triggerFilter={triggerFilter} setTriggerFilter={setTriggerFilter} routeQuery={routeQuery} setRouteQuery={setRouteQuery} /></div>}
     />
   );
 };

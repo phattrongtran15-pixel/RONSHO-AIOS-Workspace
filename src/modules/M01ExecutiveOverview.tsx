@@ -95,6 +95,23 @@ export const M01ExecutiveOverview: React.FC = () => {
   const [domainFilter, setDomainFilter] = useState<ExecutiveDomainFilter>('ALL');
   const [assetCatalog, setAssetCatalog] = useState<UnifiedAssetCatalogPayload | null>(null);
   const [autoData, setAutoData] = useState<AutomationSnapshotPayload | null>(null);
+  const [gen3Pulse, setGen3Pulse] = useState<{
+    autoPct: number | null;
+    autoCount: number | null;
+    manualCount: number | null;
+    circuitGreen: number | null;
+    circuitTotal: number | null;
+    circuitRed: number | null;
+    sys08Cards: number | null;
+  }>({
+    autoPct: null,
+    autoCount: null,
+    manualCount: null,
+    circuitGreen: null,
+    circuitTotal: null,
+    circuitRed: null,
+    sys08Cards: null,
+  });
   const [syncingExtra, setSyncingExtra] = useState(false);
 
   const loadUnifiedSignals = useCallback(async () => {
@@ -119,14 +136,55 @@ export const M01ExecutiveOverview: React.FC = () => {
         return fb.ok ? ((await fb.json()) as AutomationSnapshotPayload) : null;
       };
 
-      const [assetRes, autoRes] = await Promise.allSettled([
+      const fetchJsonSafe = async <T,>(url: string): Promise<T | null> => {
+        try {
+          const r = await fetch(url, { cache: 'no-store' });
+          const ct = r.headers.get('content-type') || '';
+          if (!r.ok || !ct.includes('application/json')) return null;
+          return (await r.json()) as T;
+        } catch {
+          return null;
+        }
+      };
+
+      const [assetRes, autoRes, gen3AutoRes, matrixRes, sys08Res] = await Promise.allSettled([
         fetch(`/unified_asset_catalog.json?t=${Date.now()}`, { cache: 'no-store' }).then((r) =>
           r.ok ? (r.json() as Promise<UnifiedAssetCatalogPayload>) : null
         ),
         fetchAuto(),
+        fetchJsonSafe<{
+          automation_pct?: number | null;
+          auto_flows_count?: number | null;
+          manual_flows_count?: number | null;
+        }>('/a2a/automations/live-status'),
+        fetchJsonSafe<{
+          total_cells?: number | null;
+          counts?: Record<string, number>;
+        }>('/a2a/circuit-panel/matrix'),
+        fetchJsonSafe<{
+          parents_count?: number | null;
+          parents?: unknown[];
+        }>('/a2a/sys08/cards'),
       ]);
       if (assetRes.status === 'fulfilled' && assetRes.value?.ok) setAssetCatalog(assetRes.value);
       if (autoRes.status === 'fulfilled' && autoRes.value?.summary) setAutoData(autoRes.value);
+      const gAuto = gen3AutoRes.status === 'fulfilled' ? gen3AutoRes.value : null;
+      const gMat = matrixRes.status === 'fulfilled' ? matrixRes.value : null;
+      const gSys08 = sys08Res.status === 'fulfilled' ? sys08Res.value : null;
+      setGen3Pulse({
+        autoPct: typeof gAuto?.automation_pct === 'number' ? gAuto.automation_pct : null,
+        autoCount: typeof gAuto?.auto_flows_count === 'number' ? gAuto.auto_flows_count : null,
+        manualCount: typeof gAuto?.manual_flows_count === 'number' ? gAuto.manual_flows_count : null,
+        circuitGreen: typeof gMat?.counts?.GREEN === 'number' ? gMat.counts.GREEN : null,
+        circuitTotal: typeof gMat?.total_cells === 'number' ? gMat.total_cells : null,
+        circuitRed: typeof gMat?.counts?.RED === 'number' ? gMat.counts.RED : null,
+        sys08Cards:
+          typeof gSys08?.parents_count === 'number'
+            ? gSys08.parents_count
+            : Array.isArray(gSys08?.parents)
+              ? gSys08.parents.length
+              : null,
+      });
     } finally {
       setSyncingExtra(false);
     }
@@ -700,6 +758,87 @@ export const M01ExecutiveOverview: React.FC = () => {
               <span>Đồng bộ</span>
             </button>
           </div>
+        </div>
+
+        {/* Gen 3 Live Pulse Strip (CP-2.2 · CP-2.3 · CP-2.6 · A2A/Swarm) */}
+        <div
+          data-testid="m01-gen3-live-strip"
+          className="px-4 py-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center gap-2 overflow-x-auto whitespace-nowrap"
+        >
+          <span className="font-mono-tech text-[10.5px] uppercase tracking-[0.06em] text-[var(--text-muted)] shrink-0">
+            Gen 3 Live
+          </span>
+          <button
+            type="button"
+            onClick={() => navigate('M20_AUTOMATION_CONTROL')}
+            className="h-7 px-2.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] text-[11.5px] font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-ok)]" />
+            <span>Tự động hóa:</span>
+            <strong className="font-mono-tech tabular-nums">
+              {gen3Pulse.autoPct !== null ? `${gen3Pulse.autoPct.toFixed(2)}%` : '—'}
+            </strong>
+            <span className="font-mono-tech text-[11px] text-[var(--text-muted)] tabular-nums">
+              ({gen3Pulse.autoCount ?? '—'} Auto / {gen3Pulse.manualCount ?? '—'} Manual)
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              try {
+                sessionStorage.setItem('ronsho_radar_initial_tab', 'CIRCUIT_MATRIX');
+              } catch {
+                /* ignore */
+              }
+              navigate('M16_SELF_HEALTH');
+            }}
+            className="h-7 px-2.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] text-[11.5px] font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                gen3Pulse.circuitRed !== null && gen3Pulse.circuitRed > 0
+                  ? 'bg-[var(--status-danger)]'
+                  : 'bg-[var(--status-ok)]'
+              }`}
+            />
+            <span>Cầu Dao 1-1:</span>
+            <strong className="font-mono-tech tabular-nums">
+              {gen3Pulse.circuitGreen ?? '—'}/{gen3Pulse.circuitTotal ?? '—'}
+            </strong>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              try {
+                sessionStorage.setItem('ronsho_radar_initial_tab', 'SYS08_CARDS');
+              } catch {
+                /* ignore */
+              }
+              navigate('M16_SELF_HEALTH');
+            }}
+            className="h-7 px-2.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] text-[11.5px] font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)]" />
+            <span>9 Điểm SYS-08:</span>
+            <strong className="font-mono-tech tabular-nums">
+              {gen3Pulse.sys08Cards ?? '—'}/5 AI
+            </strong>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              try {
+                sessionStorage.setItem('ronsho_m14_initial_tab', 'A2A_FAILOVER');
+              } catch {
+                /* ignore */
+              }
+              navigate('M14_AGENT_LIVE_TRACE');
+            }}
+            className="h-7 px-2.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] text-[11.5px] font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)]" />
+            <span>A2A Failover &amp; Swarm</span>
+          </button>
         </div>
 
         {/* 3-Second Situational Bar + Interactive 3-Domain Filter */}
