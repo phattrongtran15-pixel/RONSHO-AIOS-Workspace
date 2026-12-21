@@ -144,10 +144,10 @@ export const M20AutomationControl: React.FC = () => {
       kpis={kpis}
       radarChart={
         <div className='space-y-3'>
-          {isStaticFallback && (
+          {isStaticFallback && !gen3Auto && (
             <div className='rounded-lg border border-[var(--border-hairline)] bg-[var(--status-warn-bg)] px-4 py-2.5 text-[12.5px] text-[var(--status-warn)] flex items-center gap-2'>
               <Clock className='w-4 h-4 shrink-0' />
-              <span>Đang hiển thị bản chụp mới nhất — bấm Làm mới hoặc kiểm tra API cổng :3000.</span>
+              <span>Đang hiển thị bản chụp gần nhất — bấm Làm mới để quét lại.</span>
             </div>
           )}
           {error && (
@@ -241,48 +241,23 @@ export const M20AutomationControl: React.FC = () => {
       reviewCount={hotspots.length}
       reviewEmptyText='Tất cả lớp Automation và Worker Center đều hoạt động ổn định.'
       reviewContent={<div className='space-y-2'>{hotspots.map((h) => (<div key={h.id} className='rounded-lg border border-[var(--rs-border)] bg-[var(--rs-canvas)] px-3 py-2 flex items-start justify-between gap-3'><div className='min-w-0'><div className='flex items-center gap-2'><span className={`px-1.5 py-0.5 rounded border font-mono-tech text-[10px] font-bold ${h.level === 'ERR' ? stateBadgeClass('ERROR') : stateBadgeClass('DEGRADED')}`}>{h.level}</span><span className='text-[13px] font-semibold text-[var(--rs-text)]'>{h.title}</span></div><p className='text-[12px] text-[var(--rs-text-muted)] mt-0.5'>{h.detail}</p></div></div>))}</div>}
-      detailTitle='Bảng Kiểm Soát Chi Tiết (Worker Center & Live Sheet)'
+      detailTitle='Bảng Kiểm Soát Chi Tiết'
       detailActions={
-        <div
-          role='tablist'
-          aria-label='Chọn bảng chi tiết Automation'
-          className='flex items-center gap-1 overflow-x-auto whitespace-nowrap max-w-full'
-        >
-          {(
-            [
-              ['GEN3_LIVE', `Sổ Automation Sống (${gen3Auto?.total ?? '—'})`],
-              ['WORKERS', `Worker Center (${workerCenter?.workers.length ?? 0})`],
-              ['HOOKS', 'Hook 5 Trạm'],
-              ['WINDOWS', 'Lịch Windows'],
-              ['ROUTES', `Tuyến (${filteredRoutes.length})`],
-              ['GUARDS', 'Chốt & GP-07'],
-              ['ALL', 'Tất cả'],
-            ] as [ExtendedSheetTab, string][]
-          ).map(([id, lbl]) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                type='button'
-                role='tab'
-                aria-selected={active}
-                onClick={() => setActiveTab(id)}
-                className={`relative px-3 pb-2.5 pt-1 text-[12px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  active
-                    ? 'text-[var(--text-primary)] font-semibold'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] font-medium'
-                }`}
-              >
-                {lbl}
-                {active && (
-                  <span
-                    aria-hidden='true'
-                    className='absolute bottom-0 left-2 right-2 h-[2px] rounded-full bg-[var(--accent-primary)]'
-                  />
-                )}
-              </button>
-            );
-          })}
+        <div className='flex items-center gap-2'>
+          <select
+            aria-label='Chọn bảng chi tiết Automation'
+            value={activeTab}
+            onChange={(e) => setActiveTab(e.target.value as ExtendedSheetTab)}
+            className='h-8 px-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[12px] font-medium text-[var(--text-primary)] cursor-pointer'
+          >
+            <option value='GEN3_LIVE'>Sổ Automation Sống ({gen3Auto?.total ?? '—'})</option>
+            <option value='WORKERS'>Worker Center ({workerCenter?.workers.length ?? 0})</option>
+            <option value='HOOKS'>Hook 5 Trạm</option>
+            <option value='WINDOWS'>Lịch Windows</option>
+            <option value='ROUTES'>Tuyến ({filteredRoutes.length})</option>
+            <option value='GUARDS'>Chốt &amp; GP-07</option>
+            <option value='ALL'>Tất cả phân khu</option>
+          </select>
         </div>
       }
       detailContent={<div className='space-y-6'>{(activeTab === 'GEN3_LIVE' || activeTab === 'ALL') && <Gen3LiveAutomationPanel />}{showWorkers && <WorkerCenterPanel workerCenter={workerCenter} />}<AutomationDetailSheets data={data} showHooks={showHooks} showWindows={showWindows} showRoutes={showRoutes} showGuards={showGuards} filteredRoutes={filteredRoutes} triggerFilter={triggerFilter} setTriggerFilter={setTriggerFilter} routeQuery={routeQuery} setRouteQuery={setRouteQuery} /></div>}

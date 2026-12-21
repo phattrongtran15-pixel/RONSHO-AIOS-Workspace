@@ -6,6 +6,7 @@ import { createArchifyRouter } from './server/archifyBridge.ts';
 import { createMultiPortLiveProxy } from './server/liveApiProxy.ts';
 import { createSwarmLeanRouter } from './server/swarmLeanBridge.ts';
 import { createCanary10CoreRouter } from './server/canaryBridge.ts';
+import { registerFunnelAccessGate } from './server/funnelAccessGate.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,6 +19,9 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 async function startServer() {
   const app = express();
+
+  // 0. Sovereign Funnel Access Gate (HMAC 30-day cookie on public Funnel; bypassed on localhost/Tailnet)
+  registerFunnelAccessGate(app);
 
   // 1. Local Archify AST & Architecture Rule Engine
   app.use('/api/archify', express.json({ limit: '4mb' }), createArchifyRouter(workspaceRoot));

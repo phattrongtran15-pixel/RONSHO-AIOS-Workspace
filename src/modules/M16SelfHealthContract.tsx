@@ -13,10 +13,9 @@ import {
 } from '../components/system/SelfHealthProbesTable';
 import { SignalBarChart, type SignalBarDatum } from '../components/ui/studioPrimitives';
 import { CircuitProbePanel } from './CircuitProbePanel';
-import { Sys08ParentCardsPanel } from '../components/gen3/Sys08ParentCardsPanel';
 import { CircuitPanelMatrix } from '../components/gen3/CircuitPanelMatrix';
 
-type TopHealthView = 'CIRCUIT_MATRIX' | 'SYS08_CARDS' | 'HEALTH_5PILLAR';
+type TopHealthView = 'CIRCUIT_MATRIX' | 'HEALTH_5PILLAR';
 
 type RadarTab =
   | 'PROBES'
@@ -38,7 +37,6 @@ function readInitialM16Target(): { top: TopHealthView; sub: RadarTab } {
     const v = sessionStorage.getItem('ronsho_radar_initial_tab');
     if (v) {
       sessionStorage.removeItem('ronsho_radar_initial_tab');
-      if (v === 'SYS08_CARDS') return { top: 'SYS08_CARDS', sub: 'PROBES' };
       if (v === 'CIRCUIT_MATRIX') return { top: 'CIRCUIT_MATRIX', sub: 'PROBES' };
       if (HEALTH_SUB_TABS.includes(v as RadarTab)) {
         return { top: 'HEALTH_5PILLAR', sub: v as RadarTab };
@@ -171,7 +169,7 @@ export const M16SelfHealthContract: React.FC = () => {
           </span>
           <span className="text-[var(--text-muted)]">·</span>
           <span className="text-[13px] font-semibold text-[var(--text-primary)] truncate">
-            Giám sát Hệ thống, Cầu Dao 1-1 &amp; 9 Điểm SYS-08
+            Giám sát Sức khỏe &amp; Cầu Dao 1-1
           </span>
         </div>
         <div
@@ -182,7 +180,6 @@ export const M16SelfHealthContract: React.FC = () => {
           {(
             [
               ['CIRCUIT_MATRIX', 'Cầu Dao 1-1 (54)'],
-              ['SYS08_CARDS', '9 Điểm SYS-08 (5)'],
               ['HEALTH_5PILLAR', 'Sức khỏe 5-Trụ & Radar'],
             ] as [TopHealthView, string][]
           ).map(([id, label]) => {
@@ -223,7 +220,7 @@ export const M16SelfHealthContract: React.FC = () => {
       >
         {topSwitcher}
         <div className="w-full max-w-[1400px] mx-auto px-4 md:px-7 pt-4">
-          {topView === 'CIRCUIT_MATRIX' ? <CircuitPanelMatrix /> : <Sys08ParentCardsPanel />}
+          <CircuitPanelMatrix />
         </div>
       </div>
     );

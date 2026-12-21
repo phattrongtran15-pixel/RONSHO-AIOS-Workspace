@@ -54,6 +54,7 @@ const MODULE_RS_ICON: Record<ModuleId, RSCustomIconName> = {
   SUB_AI_NOTE_SOUL: 'knowledge/memory-vault',
   SUB_AI_MORE_TOOLS: 'system/skill-gateway',
   SUB_LIVING_ARCH_V2: 'governance/box-contract',
+  SUB_GOVERNANCE_RULES: 'governance/box-contract',
 };
 import {
   SIDEBAR_LONG_PRESS_MS,

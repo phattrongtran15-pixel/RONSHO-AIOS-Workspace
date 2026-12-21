@@ -14,6 +14,7 @@ import { AiNoteSoulTab } from '../components/ai-workspace/AiNoteSoulTab';
 import { AiMoreToolsTab } from '../components/ai-workspace/AiMoreToolsTab';
 import { useAiWorkspaceNavigation } from '../components/ai-workspace/aiWorkspaceStore';
 import { ArchReferenceDossierView } from '../components/architecture/ArchReferenceDossierView';
+import { GovernanceRuleScannerPage } from '../components/gen3/GovernanceRuleScannerPage';
 import type { ModuleId } from '../types/controlCenter';
 
 export type MoreSubReportId =
@@ -27,7 +28,8 @@ export type MoreSubReportId =
   | 'SUB_BIN_GUARDIAN'
   | 'SUB_AI_NOTE_SOUL'
   | 'SUB_AI_MORE_TOOLS'
-  | 'SUB_LIVING_ARCH_V2';
+  | 'SUB_LIVING_ARCH_V2'
+  | 'SUB_GOVERNANCE_RULES';
 
 interface SubReportMeta {
   code: string;
@@ -112,6 +114,13 @@ const SUB_REPORT_META: Record<MoreSubReportId, SubReportMeta> = {
     code: 'ARCH-REF',
     title: 'Hồ sơ Kiến trúc 4 Tầng & Cổng MCP',
     subtitle: 'Sơ đồ AIOS 4 Tầng + 2 Ray, Cổng MCP (:8001) và đồ thị 14 nút.',
+    originLabel: 'Kiến trúc Sống & Hợp đồng',
+    originModule: 'M08_ARCHITECTURE',
+  },
+  SUB_GOVERNANCE_RULES: {
+    code: 'GOV-SCAN',
+    title: 'Máy Quét Rule Governance & Runtime',
+    subtitle: 'Quét đèn Xanh-Vàng-Đỏ thời gian thực 8 Hợp đồng, Gen 3 Seal & Cầu Dao 1-1.',
     originLabel: 'Kiến trúc Sống & Hợp đồng',
     originModule: 'M08_ARCHITECTURE',
   },
@@ -293,10 +302,13 @@ export const MoreSubReportHost: React.FC<{ reportId: MoreSubReportId }> = ({ rep
         return <StandaloneAiMoreToolsView />;
       case 'SUB_LIVING_ARCH_V2':
         return <ArchReferenceDossierView />;
+      case 'SUB_GOVERNANCE_RULES':
+        return <GovernanceRuleScannerPage />;
     }
   };
 
-  const isFullWidthReport = reportId === 'SUB_LIVING_ARCH_V2';
+  const isFullWidthReport =
+    reportId === 'SUB_LIVING_ARCH_V2' || reportId === 'SUB_GOVERNANCE_RULES';
 
   return (
     <div

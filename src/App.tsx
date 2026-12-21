@@ -215,6 +215,7 @@ const ControlCenterShell: React.FC = () => {
       case 'SUB_AI_NOTE_SOUL':
       case 'SUB_AI_MORE_TOOLS':
       case 'SUB_LIVING_ARCH_V2':
+      case 'SUB_GOVERNANCE_RULES':
         return <MoreSubReportHost reportId={activeModule} />;
       default:
         return <M01ExecutiveOverview />;
@@ -277,7 +278,8 @@ const ControlCenterShell: React.FC = () => {
                         activeModule === 'SUB_BIN_GUARDIAN' ||
                         activeModule === 'SUB_AI_NOTE_SOUL' ||
                         activeModule === 'SUB_AI_MORE_TOOLS' ||
-                        activeModule === 'SUB_LIVING_ARCH_V2'
+                        activeModule === 'SUB_LIVING_ARCH_V2' ||
+                        activeModule === 'SUB_GOVERNANCE_RULES'
                         ? 'max-w-none pb-20 md:pb-6'
                         : isSystemGridModule
                           ? 'max-w-none px-3.5 pt-3 pb-24 md:px-5 md:pt-4 md:pb-8'

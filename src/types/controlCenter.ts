@@ -35,7 +35,8 @@ export type ModuleId =
   | 'SUB_BIN_GUARDIAN'
   | 'SUB_AI_NOTE_SOUL'
   | 'SUB_AI_MORE_TOOLS'
-  | 'SUB_LIVING_ARCH_V2';
+  | 'SUB_LIVING_ARCH_V2'
+  | 'SUB_GOVERNANCE_RULES';
 
 export type ThemeMode = 'dark' | 'light';
 export type DensityMode = 'compact' | 'comfortable' | 'presentation';

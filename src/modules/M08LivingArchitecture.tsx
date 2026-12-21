@@ -5,21 +5,13 @@ import { LivingArchWorkbenchV2 } from './LivingArchWorkbenchV2';
 import { CodeTopologyMap } from './CodeTopologyMap';
 import { ChatTruthExportBar } from './ChatTruthExportBar';
 import { BinGuardianPanel, BinSeedIcon } from '../components/BinGuardianPanel';
-import {
-  CoreBlocksAndContractsPanel,
-  type CorePanelSectionId,
-} from '../components/architecture/CoreBlocksAndContractsPanel';
 import { GEN2_MODULES } from '../components/architecture/archSpecData';
-import { fetchCanary10Core, type CanaryStepItem } from './TenCoreCanaryPanel';
-import { Gen3BaselineSealPanel } from '../components/gen3/Gen3BaselineSealPanel';
 
 type Sys07ViewMode = 'LIVING_AND_CONTRACTS' | 'CODE_TOPOLOGY' | 'BIN_HYGIENE';
 
 export const M08LivingArchitecture: React.FC = () => {
   const { snapshot, selectEntity, navigate } = useControlCenter();
   const [viewMode, setViewMode] = useState<Sys07ViewMode>('LIVING_AND_CONTRACTS');
-  const [contractSection, setContractSection] = useState<CorePanelSectionId>('CONTRACTS_8');
-  const [canaryByBlock, setCanaryByBlock] = useState<Record<string, CanaryStepItem>>({});
 
   const blocks = snapshot.blocks ?? [];
 
@@ -34,48 +26,23 @@ export const M08LivingArchitecture: React.FC = () => {
       sessionStorage.removeItem('ronsho_arch_initial_tab');
       if (v === 'CODE_TOPOLOGY' || v === 'GRAPH') setViewMode('CODE_TOPOLOGY');
       else if (v === 'BIN') setViewMode('BIN_HYGIENE');
-      else if (v === 'MODULES') {
-        setViewMode('LIVING_AND_CONTRACTS');
-        setContractSection('BLOCKS_10');
-      } else if (v === 'CONTRACTS') {
-        setViewMode('LIVING_AND_CONTRACTS');
-        setContractSection('CONTRACTS_8');
+      else if (v === 'CONTRACTS' || v === 'MODULES') {
+        navigate('SUB_GOVERNANCE_RULES');
       }
     } catch {
       // ignore storage errors
     }
   }, [navigate]);
 
-  useEffect(() => {
-    let alive = true;
-    void fetchCanary10Core().then((d) => {
-      if (!alive || !d?.steps) return;
-      const m: Record<string, CanaryStepItem> = {};
-      for (const s of d.steps) m[s.block_id] = s;
-      setCanaryByBlock(m);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
   const issueBlocks = useMemo(
     () => blocks.filter((b) => b.comparison === 'DRIFT' || !b.boxContractPresent || !b.astParse),
     [blocks]
   );
-  const driftedBlockIds = useMemo(() => new Set(issueBlocks.map((b) => b.id)), [issueBlocks]);
   const matchCount = blocks.filter((b) => b.comparison === 'MATCH_PREFIX').length;
 
   const openBlockDetail = (bid: string) => {
     const blk = blocks.find((b) => b.id.toUpperCase() === bid.toUpperCase());
     if (blk) selectEntity({ type: 'BLOCK', id: blk.id }, true);
-  };
-
-  const openCanaryInTrace = (blockId: string) => {
-    try {
-      sessionStorage.setItem('ronsho_focus_canary_block', blockId);
-    } catch {}
-    navigate('M14_AGENT_LIVE_TRACE');
   };
 
   const openCircuitProbeInRadar = () => {
@@ -108,11 +75,20 @@ export const M08LivingArchitecture: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={() => navigate('SUB_GOVERNANCE_RULES')}
+              className="h-8 px-3 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[11.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:brightness-105"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Máy Quét Rule (Xanh-Đỏ-Vàng)</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
               onClick={() => navigate('SUB_LIVING_ARCH_V2')}
               className="h-8 px-3 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--accent-primary)] text-[11.5px] font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Layers className="w-3.5 h-3.5 text-[var(--accent-kicker)]" />
-              <span>Hồ sơ 4 Tầng & MCP → MORE-16</span>
+              <span>Hồ sơ 4 Tầng &amp; MCP</span>
               <ArrowUpRight className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
             </button>
             <button
@@ -121,15 +97,15 @@ export const M08LivingArchitecture: React.FC = () => {
               className="h-8 px-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[11.5px] font-medium text-[var(--accent-kicker)] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Database className="w-3.5 h-3.5" />
-              <span>Tài sản → SYS-04</span>
+              <span>Tài sản</span>
             </button>
             <button
               type="button"
               onClick={openCircuitProbeInRadar}
-              className="h-8 px-3 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[11.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-8 px-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[11.5px] font-medium text-[var(--text-secondary)] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Radio className="w-3.5 h-3.5" />
-              <span>Probes → SYS-05</span>
+              <span>Cầu Dao</span>
             </button>
           </div>
         </div>
@@ -215,16 +191,25 @@ export const M08LivingArchitecture: React.FC = () => {
         {viewMode === 'LIVING_AND_CONTRACTS' && (
           <div className="space-y-4">
             <LivingArchWorkbenchV2 />
-            <Gen3BaselineSealPanel />
-            <CoreBlocksAndContractsPanel
-              blocks={blocks}
-              canaryByBlock={canaryByBlock}
-              driftedBlockIds={driftedBlockIds}
-              onSelectBlock={openBlockDetail}
-              onOpenCanaryInTrace={openCanaryInTrace}
-              onOpenBlockInGraph={() => setViewMode('CODE_TOPOLOGY')}
-              initialSection={contractSection}
-            />
+            <div className="rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-[13px] font-semibold text-[var(--text-primary)]">
+                  Bộ 8 Hợp đồng (C-01..C-08), Gen 3 Seal &amp; 10 Khối đã tách sang trang Máy Quét Rule
+                </div>
+                <div className="text-[11.5px] text-[var(--text-muted)]">
+                  Quét đèn Xanh · Vàng · Đỏ thời gian thực toàn hệ thống governance/runtime.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('SUB_GOVERNANCE_RULES')}
+                className="h-8 px-3.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:brightness-105 shrink-0"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Mở Máy Quét Rule Governance</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         )}
 

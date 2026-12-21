@@ -111,6 +111,8 @@ export const TRANSLATIONS: Record<Locale, Record<string, string>> = {
     'mod.SUB_AI_MORE_TOOLS.title': 'Bộ 9 Tiện ích Workspace AI Mở rộng',
     'mod.SUB_LIVING_ARCH_V2.short': 'Hồ sơ Kiến trúc 4 Tầng & MCP',
     'mod.SUB_LIVING_ARCH_V2.title': 'Hồ sơ Tham chiếu Kiến trúc 4 Tầng + 2 Ray & Cổng MCP',
+    'mod.SUB_GOVERNANCE_RULES.short': 'Máy Quét Rule Governance',
+    'mod.SUB_GOVERNANCE_RULES.title': 'Máy Quét Rule Governance & Runtime (Xanh · Vàng · Đỏ)',
 
     // Mobile Bottom Bar
     'mobile.tab.exec': 'Tổng quan',
@@ -354,6 +356,8 @@ export const TRANSLATIONS: Record<Locale, Record<string, string>> = {
     'mod.SUB_AI_MORE_TOOLS.title': '9 Extended AI Workspace Utilities',
     'mod.SUB_LIVING_ARCH_V2.short': '4-Layer Blueprint & MCP Dossier',
     'mod.SUB_LIVING_ARCH_V2.title': '4-Layer + 2-Rail Reference Blueprint & MCP Gateway Dossier',
+    'mod.SUB_GOVERNANCE_RULES.short': 'Governance Rule Scanner',
+    'mod.SUB_GOVERNANCE_RULES.title': 'Live Governance & Runtime Rule Scanner (Green · Yellow · Red)',
 
     // Mobile Bottom Bar
     'mobile.tab.exec': 'Overview',

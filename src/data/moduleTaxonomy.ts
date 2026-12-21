@@ -513,6 +513,19 @@ export const CANONICAL_MODULE_TAXONOMY: readonly ModuleTaxonomyEntry[] = [
     shortLabel: 'Hồ sơ 4 Tầng & MCP',
     description: 'Sơ đồ tham chiếu Hệ Điều Hành AI 4 Tầng + 2 Ray Dọc, hồ sơ Cổng kết nối MCP đa phiên (:8001) và tích hợp 6 nhóm công cụ kỹ thuật.',
   },
+  {
+    id: 'SUB_GOVERNANCE_RULES',
+    code: 'MR-17',
+    domainId: 'MORE-17',
+    workspaceDomain: 'PROJECTS',
+    reportCode: 'MORE-17',
+    clusterId: 'PUB',
+    groupKey: 'group.pub',
+    group: 'More',
+    label: 'Máy Quét Rule Governance Runtime',
+    shortLabel: 'Máy Quét Rule (Xanh-Đỏ-Vàng)',
+    description: 'Cơ chế máy Xanh-Vàng-Đỏ quét thời gian thực 8 Hợp đồng C-01..C-08, Niêm phong Gen 3, 9 Điểm SYS-08 và Cầu Dao 1-1 toàn hệ thống.',
+  },
 ] as const;
 
 export function getWorkspaceDomainMeta(domainId: WorkspaceDomainId): WorkspaceDomainMeta {
@@ -554,7 +567,8 @@ export function getModuleWorkspaceDomain(moduleId: ModuleId): WorkspaceDomainId 
     moduleId === 'SUB_BIN_GUARDIAN' ||
     moduleId === 'SUB_AI_NOTE_SOUL' ||
     moduleId === 'SUB_AI_MORE_TOOLS' ||
-    moduleId === 'SUB_LIVING_ARCH_V2'
+    moduleId === 'SUB_LIVING_ARCH_V2' ||
+    moduleId === 'SUB_GOVERNANCE_RULES'
   ) {
     return 'PROJECTS';
   }

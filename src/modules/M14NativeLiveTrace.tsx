@@ -30,10 +30,12 @@ import {
   type TraceRecord,
 } from '../components/system/LiveTraceDetailDrawer';
 import { LiveTraceWorkloadHub, type WorkloadReviewMode } from '../components/system/LiveTraceWorkloadHub';
-import { LiveA2APanel } from '../components/ops/LiveA2APanel';
-import { Sys08TouchpointMatrixPanel } from '../components/ops/Sys08TouchpointMatrixPanel';
-import { A2aFailoverRadarPanel } from '../components/gen3/A2aFailoverRadarPanel';
-import { SwarmCockpitPanel } from '../components/system/SwarmCockpitPanel';
+import {
+  A2aFleetLocksHub,
+  A2aPillarsTelemetryHub,
+  A2aSwarmIncidentsHub,
+} from '../components/gen3/A2aOpsHubPanels';
+import { Sys08ParentCardsPanel } from '../components/gen3/Sys08ParentCardsPanel';
 import {
   TenCoreCanaryPanel,
   fetchCanary10Core,
@@ -124,22 +126,33 @@ export const M14NativeLiveTrace: React.FC = () => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Unified Top Tabs (3 Workload Views + 14-Col Feed + A2A/Swarm/Policy Views)
-  type M14TopTabMode = WorkloadReviewMode | 'FEED' | 'A2A_FAILOVER' | 'SWARM_COCKPIT' | 'POLICY_SYS08';
-  const [tabMode, setTabMode] = useState<M14TopTabMode>(() => {
+  type A2aMasterSection =
+    | 'SYS08_LIVE'
+    | 'A2A_SWARM'
+    | 'LIVE_TRACE'
+    | 'FLEET_LOCKS'
+    | 'PILLARS_PULSE';
+  const [masterSection, setMasterSection] = useState<A2aMasterSection>(() => {
     try {
       const v = sessionStorage.getItem('ronsho_m14_initial_tab');
       if (v) {
         sessionStorage.removeItem('ronsho_m14_initial_tab');
-        if (['WORK_SPLIT', 'WORK_GANTT', 'LAYERS_3', 'FEED', 'A2A_FAILOVER', 'SWARM_COCKPIT', 'POLICY_SYS08'].includes(v)) {
-          return v as M14TopTabMode;
+        if (v === 'A2A_FAILOVER' || v === 'SWARM_COCKPIT' || v === 'A2A_SWARM') return 'A2A_SWARM';
+        if (v === 'POLICY_SYS08' || v === 'FLEET_LOCKS') return 'FLEET_LOCKS';
+        if (v === 'PILLARS_PULSE') return 'PILLARS_PULSE';
+        if (['WORK_SPLIT', 'WORK_GANTT', 'LAYERS_3', 'FEED', 'LIVE_TRACE'].includes(v)) {
+          return 'LIVE_TRACE';
         }
       }
     } catch {
       /* ignore */
     }
-    return 'WORK_SPLIT';
+    return 'SYS08_LIVE';
   });
+
+  // 4 Native Trace Tabs (3 Workload Views + 14-Col Feed)
+  type M14TopTabMode = WorkloadReviewMode | 'FEED';
+  const [tabMode, setTabMode] = useState<M14TopTabMode>('WORK_SPLIT');
   const [filtersOpen, setFiltersOpen] = useState<boolean>(false);
   const [platFilter, setPlatFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
@@ -519,11 +532,85 @@ export const M14NativeLiveTrace: React.FC = () => {
   const remainingInDb = Math.max(0, Math.max(totalInDb, items.length) - items.length);
   const colSpanTotal = (zones.z1 ? 4 : 0) + (zones.z2 ? 3 : 0) + (zones.z3 ? 7 : 0);
 
+  const masterHeader = (
+    <div className="shrink-0 rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="min-w-0 flex items-center gap-2">
+        <span className="font-mono-tech text-[10.5px] font-bold uppercase tracking-[0.06em] text-[var(--accent-kicker)]">
+          SYS-06 · A2A
+        </span>
+        <span className="text-[var(--text-muted)]">·</span>
+        <span className="text-[13px] font-semibold text-[var(--text-primary)] truncate">
+          Trung tâm Quản lý A2A &amp; 9 Điểm SYS-08
+        </span>
+      </div>
+      <div
+        role="tablist"
+        aria-label="Phân khu Trung tâm A2A"
+        className="flex items-center gap-1 overflow-x-auto whitespace-nowrap max-w-full"
+      >
+        {(
+          [
+            ['SYS08_LIVE', '9 Điểm SYS-08'],
+            ['A2A_SWARM', 'A2A · Swarm · Sự cố'],
+            ['LIVE_TRACE', 'Truy vết Trực tiếp'],
+            ['FLEET_LOCKS', 'AI & Khóa tệp'],
+            ['PILLARS_PULSE', '5-Trụ · Gatus · Mạch sống'],
+          ] as [A2aMasterSection, string][]
+        ).map(([id, label]) => {
+          const active = masterSection === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setMasterSection(id)}
+              className={`relative h-8 px-3 rounded-[var(--radius-sm)] text-[12px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                active
+                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-semibold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] font-medium'
+              }`}
+            >
+              {label}
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-0.5 left-2.5 right-2.5 h-[2px] rounded-full bg-[var(--accent-primary)]"
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  if (masterSection !== 'LIVE_TRACE') {
+    return (
+      <section
+        data-testid="module-m14-native-live-trace"
+        className="w-full max-w-[1440px] mx-auto px-3 md:px-5 pt-3 pb-24 space-y-3"
+      >
+        {masterHeader}
+        {masterSection === 'SYS08_LIVE' ? (
+          <Sys08ParentCardsPanel />
+        ) : masterSection === 'A2A_SWARM' ? (
+          <A2aSwarmIncidentsHub />
+        ) : masterSection === 'FLEET_LOCKS' ? (
+          <A2aFleetLocksHub />
+        ) : (
+          <A2aPillarsTelemetryHub />
+        )}
+      </section>
+    );
+  }
+
   return (
     <section
       data-testid="module-m14-native-live-trace"
       className="flex flex-col w-full min-h-[calc(100dvh-5.2rem)] lg:h-[calc(100dvh-5.2rem)] pb-20 lg:pb-0 gap-2 lg:overflow-hidden"
     >
+      {masterHeader}
       {/* COMPACT 2-ROW CONTROL BAR (UNIFIED 4 TABS + INLINE FILTERS + COLLAPSIBLE ADVANCED DRAWER) */}
       <div className="shrink-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-2 space-y-1.5">
         {/* ROW 1: SSE + 4 UNIFIED VIEW TABS + OPS ACTIONS */}
@@ -628,42 +715,6 @@ export const M14NativeLiveTrace: React.FC = () => {
               >
                 <List className="w-3 h-3 hidden sm:inline shrink-0" />
                 <span>Log 14 cột</span>
-              </button>
-              <button
-                type="button"
-                data-compact-touch="true"
-                onClick={() => setTabMode('A2A_FAILOVER')}
-                className={`h-6 px-1.5 sm:px-2 rounded inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
-                  tabMode === 'A2A_FAILOVER'
-                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <span>A2A Failover</span>
-              </button>
-              <button
-                type="button"
-                data-compact-touch="true"
-                onClick={() => setTabMode('SWARM_COCKPIT')}
-                className={`h-6 px-1.5 sm:px-2 rounded inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
-                  tabMode === 'SWARM_COCKPIT'
-                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <span>Swarm Cockpit</span>
-              </button>
-              <button
-                type="button"
-                data-compact-touch="true"
-                onClick={() => setTabMode('POLICY_SYS08')}
-                className={`h-6 px-1.5 sm:px-2 rounded inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
-                  tabMode === 'POLICY_SYS08'
-                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <span>0-AI &amp; SYS-08</span>
               </button>
             </div>
 
@@ -928,21 +979,8 @@ export const M14NativeLiveTrace: React.FC = () => {
         </div>
       )}
 
-      {/* TOP-LEVEL VIEW ROUTER: A2A/SWARM/POLICY vs WORKLOAD HUB vs 14-COL TRACE TABLE */}
-      {tabMode === 'A2A_FAILOVER' ? (
-        <div className="flex-1 min-h-0 overflow-y-auto pb-16">
-          <A2aFailoverRadarPanel />
-        </div>
-      ) : tabMode === 'SWARM_COCKPIT' ? (
-        <div className="flex-1 min-h-0 overflow-y-auto pb-16">
-          <SwarmCockpitPanel />
-        </div>
-      ) : tabMode === 'POLICY_SYS08' ? (
-        <div className="flex-1 min-h-0 overflow-y-auto pb-16 space-y-4">
-          <LiveA2APanel mode="RULES" />
-          <Sys08TouchpointMatrixPanel />
-        </div>
-      ) : tabMode !== 'FEED' ? (
+      {/* TOP-LEVEL VIEW ROUTER: WORKLOAD HUB vs 14-COL TRACE TABLE */}
+      {tabMode !== 'FEED' ? (
         <LiveTraceWorkloadHub
           items={filteredForOverall}
           reviewMode={tabMode}

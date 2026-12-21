@@ -35,8 +35,8 @@ test('System Control folder contains exactly 8 canonical reports (SYS-01..SYS-08
   assert.ok(aiModules.some((m) => m.id === 'M21_SYSTEM_ARSENAL' && m.reportCode === 'AI-05'));
 
   const moreModules = getModulesByDomain('PROJECTS');
-  assert.equal(moreModules.length, 16);
-  assert.equal(CANONICAL_MODULE_TAXONOMY.length, 28);
+  assert.equal(moreModules.length, 17);
+  assert.equal(CANONICAL_MODULE_TAXONOMY.length, 29);
 
   const sysDomain = WORKSPACE_DOMAINS.find((d) => d.id === 'REPORTS');
   assert.equal(sysDomain?.labelVi, 'System Control');
@@ -52,7 +52,7 @@ test('getCanonicalModuleIndex resolves every standalone report to its unique ind
     assert.ok(!seenIndices.has(idx), `Duplicate canonical index ${idx} for ${mod.id}`);
     seenIndices.add(idx);
   }
-  assert.equal(seenIndices.size, 28);
+  assert.equal(seenIndices.size, 29);
 });
 
 test('buildFolderChartSeries matches canonical 3-folder counts (8 / 4 / 16) and dims unselected folders', () => {
@@ -63,7 +63,7 @@ test('buildFolderChartSeries matches canonical 3-folder counts (8 / 4 / 16) and 
     [
       { folderId: 'REPORTS', reports: 8, labelVi: 'System Control' },
       { folderId: 'AI_WORKSPACE', reports: 4, labelVi: 'Workspace AI' },
-      { folderId: 'PROJECTS', reports: 16, labelVi: 'More' },
+      { folderId: 'PROJECTS', reports: 17, labelVi: 'More' },
     ]
   );
 
