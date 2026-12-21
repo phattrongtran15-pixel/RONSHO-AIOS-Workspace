@@ -145,6 +145,17 @@ export interface AgentProfileConfig {
   automationTriggers: string[];
   maxRequestsPerHour: number;
   enabled: boolean;
+  avatarSeed?: string;
+  rootThreadId?: string;
+  workspaceAccess?: 'workspace' | 'full';
+  workspacePath?: string;
+  additionalFolders?: string[];
+  excludedFolders?: string[];
+  computerUse?: boolean;
+  defaultAutoApprove?: boolean;
+  backupModels?: string[];
+  reasoningEffort?: 'low' | 'medium' | 'high';
+  mcpOptIn?: boolean;
 }
 
 export interface AutomationTriggerConfig {

@@ -5,6 +5,7 @@ import {
   Bot,
   Check,
   CheckCircle2,
+  Copy,
   Cpu,
   Database,
   DollarSign,
@@ -40,6 +41,7 @@ import {
   type ModelSelectionProfile,
 } from '../../data/aiPlatform';
 import { SAFE_STEWARD_SKILLS, useSteward } from '../../state/StewardContext';
+import { createOperationId } from '../../utils/openbotProvisioning';
 import { useAiosAdapter } from '../../state/AiosAdapterContext';
 import { useA2AProtocol } from '../../state/A2AProtocolContext';
 import { useControlCenter } from '../../state/ControlCenterContext';
@@ -103,6 +105,9 @@ export const AiPlatformSettingsPanel: React.FC<AiPlatformSettingsPanelProps> = (
     discoverProviderModels,
     updateRoutingPolicy,
     updateAgentProfile,
+    createOpenBotAgent,
+    duplicateOpenBotAgent,
+    removeAgentProfile,
     upsertProvider,
     removeProvider,
     upsertModel,
@@ -1267,35 +1272,46 @@ export const AiPlatformSettingsPanel: React.FC<AiPlatformSettingsPanelProps> = (
     };
 
     const handleAddAgent = async () => {
-      const id = `agent-custom-${Date.now().toString(36).slice(-4)}`;
-      const fresh: AgentProfileConfig = {
-        id,
-        name: 'Custom Specialist Agent',
-        role: 'Domain Analyst',
-        personality: 'concise_operator',
-        instructions: 'Hỗ trợ phân tích dữ liệu theo ngữ cảnh hiện tại và trích dẫn Evidence rõ ràng.',
-        primaryModelId: platformConfig.routing.globalDefaultModelId,
-        fallbackModelId: null,
-        providerId: platformConfig.routing.preferredProviderId,
-        runtimeType: 'server_steward',
-        availableTools: ['self_health_audit'],
-        availableSkills: ['audit-health', 'verify-expected'],
-        knowledgeSources: ['AIOS.db Snapshot'],
-        contextScope: 'Active Module Context',
-        memoryPolicy: 'read_only',
-        authorityScope: 'T1_READ',
-        automationTriggers: [],
-        maxRequestsPerHour: 60,
-        enabled: true,
-      };
-      const res = await savePlatformConfig({
-        ...platformConfig,
-        agents: [...platformConfig.agents, fresh],
-      });
+      const res = await createOpenBotAgent(
+        {
+          name: 'Custom Specialist Agent',
+          role: 'Domain Analyst',
+          primaryModelId: platformConfig.routing.globalDefaultModelId,
+          providerId: platformConfig.routing.preferredProviderId,
+          workspaceAccess: 'workspace',
+          reasoningEffort: 'medium',
+        },
+        createOperationId('bot-create')
+      );
+      if (res.ok && res.agent) {
+        setSelectedAgentId(res.agent.id);
+        setAgentDraft(res.agent);
+        onFlash(`Đã tạo Bot chuẩn OpenBot (${res.agent.id})`);
+      } else if (res.error) {
+        onFlash(res.error);
+      }
+    };
+
+    const handleDuplicateAgent = async () => {
+      if (!current) return;
+      const res = await duplicateOpenBotAgent(current.id, createOperationId('bot-dup'));
+      if (res.ok && res.agent) {
+        setSelectedAgentId(res.agent.id);
+        setAgentDraft(res.agent);
+        onFlash(`Đã nhân bản thành "${res.agent.name}"`);
+      } else if (res.error) {
+        onFlash(res.error);
+      }
+    };
+
+    const handleRemoveAgent = async () => {
+      if (!current) return;
+      const res = await removeAgentProfile(current.id);
       if (res.ok) {
-        setSelectedAgentId(id);
-        setAgentDraft(fresh);
-        onFlash('Đã tạo hồ sơ Agent mới');
+        setAgentDraft(null);
+        onFlash(`Đã xóa hồ sơ "${current.name}"`);
+      } else if (res.error) {
+        onFlash(res.error);
       }
     };
 
@@ -1431,19 +1447,185 @@ export const AiPlatformSettingsPanel: React.FC<AiPlatformSettingsPanelProps> = (
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-[var(--border-hairline)]">
+            {/* OpenBot OPS-BOT-01..03 & OPS-CLI-MCP-05 Governance */}
+            <div className="p-3 rounded-[var(--ui-radius-xs)] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono-tech text-[10.5px] uppercase tracking-wider text-[var(--accent-kicker)]">
+                  Quy Chuẩn OpenBot (OPS-BOT-01 · OPS-ADD-03)
+                </span>
+                <span className="font-mono-tech text-[10.5px] text-[var(--text-muted)]">
+                  {current.avatarSeed || 'seed-default'} · {current.rootThreadId || 'ron-thread-main'} · {current.workspacePath || `Agents/${current.id}/`}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <span className="text-[11.5px] font-semibold text-[var(--text-secondary)]">
+                    Phạm vi Workspace (Access)
+                  </span>
+                  <select
+                    value={current.workspaceAccess ?? 'workspace'}
+                    onChange={(e) => {
+                      const access = e.target.value === 'full' ? 'full' : 'workspace';
+                      setAgentDraft({
+                        ...current,
+                        workspaceAccess: access,
+                        computerUse: access === 'workspace' ? false : Boolean(current.computerUse),
+                      });
+                    }}
+                    className="w-full h-9 px-3 rounded-[var(--ui-radius-xs)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[12px] text-[var(--text-primary)]"
+                  >
+                    <option value="workspace">Cô lập Workspace (khóa Computer Use)</option>
+                    <option value="full">Toàn vùng Host (vẫn khóa excludedFolders)</option>
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-[11.5px] font-semibold text-[var(--text-secondary)]">
+                    Độ sâu Suy luận (Reasoning Effort)
+                  </span>
+                  <select
+                    value={current.reasoningEffort ?? 'medium'}
+                    onChange={(e) =>
+                      setAgentDraft({
+                        ...current,
+                        reasoningEffort: e.target.value as 'low' | 'medium' | 'high',
+                      })
+                    }
+                    className="w-full h-9 px-3 rounded-[var(--ui-radius-xs)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[12px] text-[var(--text-primary)]"
+                  >
+                    <option value="low">Low (Nhanh, ít token)</option>
+                    <option value="medium">Medium (Cân bằng mặc định)</option>
+                    <option value="high">High (Kỹ sâu)</option>
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-[11.5px] font-semibold text-[var(--text-secondary)]">
+                    Backup Models (Auto-Fallback)
+                  </span>
+                  <input
+                    type="text"
+                    value={(current.backupModels || []).join(', ')}
+                    onChange={(e) =>
+                      setAgentDraft({
+                        ...current,
+                        backupModels: e.target.value
+                          .split(',')
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      })
+                    }
+                    placeholder="gemini-3.5-flash, gpt-4o-mini"
+                    className="w-full h-9 px-3 rounded-[var(--ui-radius-xs)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] font-mono-tech text-[11.5px] text-[var(--text-primary)]"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-[11.5px] font-semibold text-[var(--text-secondary)]">
+                    Thư mục Loại trừ (Excluded Priority)
+                  </span>
+                  <input
+                    type="text"
+                    value={(current.excludedFolders || []).join(', ')}
+                    onChange={(e) =>
+                      setAgentDraft({
+                        ...current,
+                        excludedFolders: e.target.value
+                          .split(',')
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      })
+                    }
+                    placeholder="secrets, .env, archive"
+                    className="w-full h-9 px-3 rounded-[var(--ui-radius-xs)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] font-mono-tech text-[11.5px] text-[var(--text-primary)]"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={(current.workspaceAccess ?? 'workspace') === 'workspace'}
+                  onClick={() =>
+                    setAgentDraft({
+                      ...current,
+                      computerUse: !current.computerUse,
+                      defaultAutoApprove: false,
+                    })
+                  }
+                  className="p-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between gap-2 text-left disabled:opacity-50 cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <div className="text-[12px] font-semibold text-[var(--text-primary)] truncate">
+                      Computer Use
+                    </div>
+                    <div className="text-[10.5px] text-[var(--text-muted)] truncate">
+                      {(current.workspaceAccess ?? 'workspace') === 'workspace'
+                        ? 'Khóa khi ở Workspace'
+                        : 'Auto-Approve: LOCKED OFF'}
+                    </div>
+                  </div>
+                  <span className="font-mono-tech text-[10.5px] px-2 py-0.5 rounded-full border border-[var(--border-hairline)] text-[var(--text-primary)] shrink-0">
+                    {current.computerUse ? 'ON' : 'OFF'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setAgentDraft({ ...current, mcpOptIn: !current.mcpOptIn })}
+                  className="p-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between gap-2 text-left cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <div className="text-[12px] font-semibold text-[var(--text-primary)] truncate">
+                      MCP / CLI Opt-In
+                    </div>
+                    <div className="text-[10.5px] text-[var(--text-muted)] truncate">
+                      Tắt mặc định theo OPS-CLI-MCP-05
+                    </div>
+                  </div>
+                  <span className="font-mono-tech text-[10.5px] px-2 py-0.5 rounded-full border border-[var(--border-hairline)] text-[var(--text-primary)] shrink-0">
+                    {current.mcpOptIn ? 'OPT-IN' : 'OFF'}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-hairline)]">
               <span className="font-mono-tech text-[11px] text-[var(--text-muted)]">
                 Agent ID: {current.id} · Max {current.maxRequestsPerHour} req/h
               </span>
-              <button
-                type="button"
-                disabled={platformSaving}
-                onClick={() => void handleSaveAgent()}
-                className="h-9 px-4 rounded-[var(--ui-radius-xs)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Save className="w-3.5 h-3.5" />
-                <span>Lưu hồ sơ Agent</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {platformConfig.agents.length > 1 && (
+                  <button
+                    type="button"
+                    disabled={platformSaving}
+                    onClick={() => void handleRemoveAgent()}
+                    className="h-9 px-3 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[12px] font-semibold text-[var(--text-secondary)] inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Xóa</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={platformSaving}
+                  onClick={() => void handleDuplicateAgent()}
+                  className="h-9 px-3.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Nhân bản Agent</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={platformSaving}
+                  onClick={() => void handleSaveAgent()}
+                  className="h-9 px-4 rounded-[var(--ui-radius-xs)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Lưu hồ sơ Agent</span>
+                </button>
+              </div>
             </div>
           </div>
         )}

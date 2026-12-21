@@ -59,6 +59,13 @@ import {
   type ModelRoutingPolicy,
   type ModelSelectionProfile,
 } from '../data/aiPlatform';
+import {
+  OperationGuard,
+  buildDuplicatedAgentProfile,
+  buildNewBotAgentProfile,
+  enforceBotSafetyInvariants,
+  type NewBotInput,
+} from '../utils/openbotProvisioning';
 
 const STORAGE_KEYS = {
   conversations: 'ronsho_steward_conversations_v1',
@@ -290,6 +297,15 @@ interface StewardContextValue {
   discoverProviderModels: (providerId: string) => Promise<{ ok: boolean; note?: string; error?: string }>;
   updateRoutingPolicy: (patch: Partial<ModelRoutingPolicy>) => Promise<{ ok: boolean; error?: string }>;
   updateAgentProfile: (agentId: string, patch: Partial<AgentProfileConfig>) => Promise<{ ok: boolean; error?: string }>;
+  createOpenBotAgent: (
+    input: NewBotInput,
+    operationId: string
+  ) => Promise<{ ok: boolean; agent?: AgentProfileConfig; error?: string }>;
+  duplicateOpenBotAgent: (
+    sourceAgentId: string,
+    operationId: string
+  ) => Promise<{ ok: boolean; agent?: AgentProfileConfig; error?: string }>;
+  removeAgentProfile: (agentId: string) => Promise<{ ok: boolean; error?: string }>;
   upsertProvider: (provider: AiProviderRecord) => Promise<{ ok: boolean; error?: string }>;
   removeProvider: (providerId: string) => Promise<{ ok: boolean; error?: string }>;
   upsertModel: (model: AiModelRecord) => Promise<{ ok: boolean; error?: string }>;
@@ -329,6 +345,7 @@ export const StewardProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [proactiveAuditReport, setProactiveAuditReport] = useState<ProactiveAuditReport | null>(null);
   const [isAuditingProactive, setIsAuditingProactive] = useState<boolean>(false);
   const [activeAgentId, setActiveAgentId] = useState<string>('agent-ronsho-steward');
+  const operationGuardRef = useRef(new OperationGuard());
 
   const [memories, setMemories] = useState<StewardMemoryItem[]>(() => {
     const saved = loadJson<StewardMemoryItem[]>(STORAGE_KEYS.memories, []);
@@ -605,11 +622,86 @@ export const StewardProvider: React.FC<{ children: React.ReactNode }> = ({ child
     async (agentId: string, patch: Partial<AgentProfileConfig>) => {
       const next: AiPlatformConfigState = {
         ...platformConfig,
-        agents: platformConfig.agents.map((a) => (a.id === agentId ? { ...a, ...patch } : a)),
+        agents: platformConfig.agents.map((a) =>
+          a.id === agentId ? enforceBotSafetyInvariants({ ...a, ...patch }) : a
+        ),
       };
       return savePlatformConfig(next);
     },
     [platformConfig, savePlatformConfig]
+  );
+
+  const createOpenBotAgent = useCallback(
+    async (input: NewBotInput, operationId: string) => {
+      const guard = operationGuardRef.current;
+      if (!guard.begin(operationId)) {
+        return { ok: false, error: 'Thao tác tạo Bot đang xử lý hoặc trùng operationId.' };
+      }
+      const built = buildNewBotAgentProfile(input, platformConfig.agents);
+      if (!built.ok) {
+        guard.rollback(operationId);
+        return { ok: false, error: built.error };
+      }
+      const res = await savePlatformConfig({
+        ...platformConfig,
+        agents: [...platformConfig.agents, built.agent],
+      });
+      if (!res.ok) {
+        guard.rollback(operationId);
+        return { ok: false, error: res.error || 'Không lưu được hồ sơ Bot.' };
+      }
+      guard.complete(operationId);
+      return { ok: true, agent: built.agent };
+    },
+    [platformConfig, savePlatformConfig]
+  );
+
+  const duplicateOpenBotAgent = useCallback(
+    async (sourceAgentId: string, operationId: string) => {
+      const guard = operationGuardRef.current;
+      if (!guard.begin(operationId)) {
+        return { ok: false, error: 'Thao tác nhân bản Agent đang xử lý hoặc trùng operationId.' };
+      }
+      const source = platformConfig.agents.find((a) => a.id === sourceAgentId);
+      if (!source) {
+        guard.rollback(operationId);
+        return { ok: false, error: 'Không tìm thấy Agent nguồn để nhân bản.' };
+      }
+      const dup = buildDuplicatedAgentProfile(source, platformConfig.agents);
+      if (!dup.ok) {
+        guard.rollback(operationId);
+        return { ok: false, error: dup.error };
+      }
+      const res = await savePlatformConfig({
+        ...platformConfig,
+        agents: [...platformConfig.agents, dup.agent],
+      });
+      if (!res.ok) {
+        guard.rollback(operationId);
+        return { ok: false, error: res.error || 'Không lưu được Agent nhân bản.' };
+      }
+      guard.complete(operationId);
+      return { ok: true, agent: dup.agent };
+    },
+    [platformConfig, savePlatformConfig]
+  );
+
+  const removeAgentProfile = useCallback(
+    async (agentId: string) => {
+      if (platformConfig.agents.length <= 1) {
+        return { ok: false, error: 'Phải giữ lại tối thiểu 1 Agent hoạt động.' };
+      }
+      const remaining = platformConfig.agents.filter((a) => a.id !== agentId);
+      const res = await savePlatformConfig({
+        ...platformConfig,
+        agents: remaining,
+      });
+      if (res.ok && activeAgentId === agentId && remaining[0]) {
+        setActiveAgentId(remaining[0].id);
+      }
+      return res;
+    },
+    [activeAgentId, platformConfig, savePlatformConfig]
   );
 
   const upsertProvider = useCallback(
@@ -1854,6 +1946,9 @@ export const StewardProvider: React.FC<{ children: React.ReactNode }> = ({ child
       discoverProviderModels,
       updateRoutingPolicy,
       updateAgentProfile,
+      createOpenBotAgent,
+      duplicateOpenBotAgent,
+      removeAgentProfile,
       upsertProvider,
       removeProvider,
       upsertModel,
@@ -1937,6 +2032,9 @@ export const StewardProvider: React.FC<{ children: React.ReactNode }> = ({ child
       discoverProviderModels,
       updateRoutingPolicy,
       updateAgentProfile,
+      createOpenBotAgent,
+      duplicateOpenBotAgent,
+      removeAgentProfile,
       upsertProvider,
       removeProvider,
       upsertModel,

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bot,
   Check,
+  Copy,
   MessageSquarePlus,
   Plus,
   Send,
@@ -13,6 +14,7 @@ import { useControlCenter } from '../../state/ControlCenterContext';
 import { useSettings } from '../../state/SettingsContext';
 import { useSteward } from '../../state/StewardContext';
 import { useAiosAdapter } from '../../state/AiosAdapterContext';
+import { createOperationId } from '../../utils/openbotProvisioning';
 
 /**
  * RonAgentEdgeDock — OpenBot-inspired floating right-edge Bot/Agent launcher (`OPS-AGT-02`).
@@ -28,6 +30,7 @@ export const RonAgentEdgeDock: React.FC = () => {
     activeAgentId,
     setActiveAgentId,
     createConversation,
+    duplicateOpenBotAgent,
     openWithPrompt,
     isSending,
   } = useSteward();
@@ -86,6 +89,17 @@ export const RonAgentEdgeDock: React.FC = () => {
     openSettings('ai-agents');
   };
 
+  const handleDuplicateAgent = async () => {
+    if (!activeAgent) return;
+    const res = await duplicateOpenBotAgent(
+      activeAgent.id,
+      createOperationId('dock-dup')
+    );
+    if (res.ok && res.agent) {
+      setActiveAgentId(res.agent.id);
+    }
+  };
+
   const handleQuickDispatch = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = quickPrompt.trim();
@@ -134,12 +148,12 @@ export const RonAgentEdgeDock: React.FC = () => {
             </button>
           </div>
 
-          {/* OPS-AGT-02 Split Actions: Child Chat vs New Agent */}
-          <div className="p-3 border-b border-[var(--border-hairline)] grid grid-cols-2 gap-2">
+          {/* OPS-AGT-02 Split Actions: Child Chat vs New Agent vs Duplicate Agent */}
+          <div className="p-3 border-b border-[var(--border-hairline)] grid grid-cols-3 gap-1.5">
             <button
               type="button"
               onClick={handleOpenChildChat}
-              className="h-9 px-2.5 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[11.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-opacity hover:opacity-90"
+              className="h-9 px-2 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-opacity hover:opacity-90"
             >
               <MessageSquarePlus className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Chat Con</span>
@@ -147,10 +161,19 @@ export const RonAgentEdgeDock: React.FC = () => {
             <button
               type="button"
               onClick={handleOpenNewAgent}
-              className="h-9 px-2.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] text-[11.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="h-9 px-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
             >
               <UserPlus className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Tạo Bot Mới</span>
+              <span className="truncate">Tạo Bot</span>
+            </button>
+            <button
+              type="button"
+              disabled={!activeAgent}
+              onClick={() => void handleDuplicateAgent()}
+              className="h-9 px-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] disabled:opacity-40 text-[var(--text-primary)] text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <Copy className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Nhân bản</span>
             </button>
           </div>
 

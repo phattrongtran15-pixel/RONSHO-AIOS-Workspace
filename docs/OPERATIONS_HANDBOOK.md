@@ -138,3 +138,35 @@ Màn hình chính gồm **thanh Sidebar chọn Agent/Thread bên trái**, **vùn
 - **Đầu ngày (1 phút):** Mở `:3001`, kiểm tra thanh **Gen 3 Live** (`Bridge :8001`, `Cầu Dao 1-1`, `9 Điểm SYS-08`) xanh toàn bộ.
 - **Giao việc & Kiểm định (`GP-07`):** AI thi công chỉ được dừng ở **`DONE`** + mã băm SHA-256; AI khác họ ký **`VERIFIED`**; anh Ron xem trên `SYS-02` và bấm **`ACCEPTED`** (duy nhất chủ quyền `RON_HUMAN_SOVEREIGN`).
 - **Kiểm hợp đồng trước khi sửa code:** Chạy `npm run check:design && npm run check:ops && npm run lint && npm run build`.
+
+---
+
+## CHƯƠNG 8 — ẢNH CHỤP THỰC CHIẾN TRÊN RON-SHO CONTROL CENTER (`:3001`)
+
+Toàn bộ cơ chế OpenBot từ **Đợt 2** (Giỏ Áo 12 Mẫu, Kính Mờ, Tùy biến 12 Khe Màu, `RonDynamicIsland`, `RonAgentEdgeDock`) và **Đợt 3** (Tạo/Nhân bản Bot chuẩn `OPS-BOT-01..03`, `OperationGuard`, `Computer Use` fail-closed, `MCP/CLI Opt-In`) đã chạy sống trên cổng `http://127.0.0.1:3001/`:
+
+### 8.1. Màn hình chính với đủ 2 Cục Nổi OpenBot (không che khuất nội dung)
+- **Đảo Động (`RonDynamicIsland`)** nằm gọn trên khe giữa thanh đỉnh; **`Ctrl+K` Command Palette** dời gọn sang cụm phải nên không xung đột chữ.
+- **Cục Agent Cạnh Phải (`RonAgentEdgeDock`)** bám mép phải màn hình với nút Avatar Agent + nút `+`.
+
+![Giao diện RON-SHO Control Center 3001 với 2 cục nổi OpenBot](./assets/ronsho_3001/01_shell_with_2_widgets.png)
+
+### 8.2. Đảo Động Trạng Thái (`RonDynamicIsland` mở rộng)
+- Hiển thị ngay trạng thái cầu `:8001` (`LIVE_AIOS_DB` / `LOCAL`), số việc chờ anh Ron, số phiên AI đang mở, Agent đang ghim và nút nhảy 1 chạm sang `SYS-05`, `SYS-06`, `M17`, `SYS-07`, `Giỏ Áo`.
+
+![Đảo Động RonDynamicIsland mở rộng trên 3001](./assets/ronsho_3001/02_dynamic_island_open.png)
+
+### 8.3. Cục Agent Cạnh Phải (`RonAgentEdgeDock` — Tách 3 chế độ `OPS-AGT-02`)
+- Phân tách rạch ròi **`Chat Con` (`CHILD_CHAT`)**, **`Tạo Bot` (`NEW_AGENT`)** và **`Nhân bản` (`DUPLICATE_AGENT`)**, kèm danh sách chuyển nhanh Agent sống và ô giao việc tức thì vào `M17`.
+
+![Cục Agent Edge Dock mở rộng với Chat Con, Tạo Bot và Nhân bản](./assets/ronsho_3001/03_agent_edge_dock_open.png)
+
+### 8.4. Giỏ Áo 12 Mẫu, Kính Mờ 22px & Bộ Chỉnh 12 Khe Màu Ngữ Nghĩa (`OPS-SKIN-04`)
+- Bao gồm 3 bộ áo chuẩn OpenBot (`OpenBot Obsidian`, `OpenBot Glass`, `OpenBot Midnight`) + 9 bộ áo Studio (`12` mẫu), công tắc **Kính mờ OpenBot (`Window Glass`)** và bảng tùy biến **12 khe màu CSS** trực tiếp theo thời gian thực.
+
+![Cài đặt Giỏ Áo 12 Mẫu và Bảng Chỉnh 12 Khe Màu trên 3001](./assets/ronsho_3001/04_wardrobe_12_skins_palette.png)
+
+### 8.5. Bộ Máy Tạo & Nhân Bản Bot Chuẩn OpenBot (`OPS-BOT-01..03`)
+- Trang `05. Assistant & Agents` hiển thị đủ `avatarSeed`, `rootThreadId`, `workspacePath` tách biệt, phạm vi `Workspace Access`, `Reasoning Effort`, `Backup Models`, `Excluded Folders`, công tắc `Computer Use` (khóa `defaultAutoApprove = false`), `MCP / CLI Opt-In` (tắt mặc định) và nút **`Nhân bản Agent`**.
+
+![Cấu hình Tạo và Nhân bản Agent chuẩn OpenBot trên 3001](./assets/ronsho_3001/05_agent_provisioning_ops.png)
