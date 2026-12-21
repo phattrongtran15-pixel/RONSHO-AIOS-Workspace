@@ -3,6 +3,7 @@ import { RefreshCw, Play, Pause, ShieldCheck, ArrowUpRight, Search } from 'lucid
 import { useControlCenter } from '../../state/ControlCenterContext';
 import { fetchCanary10Core, type CanaryStepItem } from '../../modules/TenCoreCanaryPanel';
 import { Gen3BaselineSealPanel } from './Gen3BaselineSealPanel';
+import { Gen3ThreeBoxesPanel } from './Gen3ThreeBoxesPanel';
 import { LiveA2APanel } from '../ops/LiveA2APanel';
 import { CoreBlocksAndContractsPanel } from '../architecture/CoreBlocksAndContractsPanel';
 import type { ModuleId } from '../../types/controlCenter';
@@ -39,13 +40,20 @@ interface Sys08Resp {
 }
 
 interface CircuitResp {
+  total_cells?: number;
+  counts?: { GREEN?: number; YELLOW?: number; RED?: number };
+  cells?: Array<{ item_id?: string; light?: string; breaking_ai?: string }>;
   summary?: { total?: number; green?: number; yellow?: number; red?: number };
   items?: Array<{ id?: string; status?: string; health?: string; breaking_ai?: string }>;
 }
 
 interface AutoResp {
+  total_flows_count?: number;
+  auto_flows_count?: number;
+  automation_pct?: number;
+  lights_summary?: { GREEN?: number; YELLOW?: number; RED?: number };
   summary?: { total?: number; active?: number; auto_pct?: number; broken?: number };
-  flows?: Array<{ status?: string }>;
+  flows?: Array<{ status?: string; light?: string }>;
 }
 
 function lightBadgeClass(light: LightColor): string {
@@ -167,19 +175,28 @@ export const GovernanceRuleScannerPage: React.FC = () => {
     const openIncidents = snapshot.incidents.filter((i) => i.status !== 'MITIGATED').length;
 
     const circuitItems = circuit?.items ?? [];
+    const circuitCells = circuit?.cells ?? [];
     const circuitRed =
+      circuit?.counts?.RED ??
       circuit?.summary?.red ??
-      circuitItems.filter((x) => String(x.status || x.health || '').toUpperCase().includes('RED'))
-        .length;
+      (circuitCells.length > 0
+        ? circuitCells.filter((x) => String(x.light || '').toUpperCase() === 'RED').length
+        : circuitItems.filter((x) => String(x.status || x.health || '').toUpperCase().includes('RED'))
+            .length);
     const circuitYellow =
+      circuit?.counts?.YELLOW ??
       circuit?.summary?.yellow ??
-      circuitItems.filter((x) =>
-        String(x.status || x.health || '').toUpperCase().includes('YELLOW')
-      ).length;
-    const circuitTotal = circuit?.summary?.total ?? circuitItems.length;
+      (circuitCells.length > 0
+        ? circuitCells.filter((x) => String(x.light || '').toUpperCase() === 'YELLOW').length
+        : circuitItems.filter((x) =>
+            String(x.status || x.health || '').toUpperCase().includes('YELLOW')
+          ).length);
+    const circuitTotal =
+      circuit?.total_cells ?? circuit?.summary?.total ?? (circuitCells.length || circuitItems.length);
 
-    const autoTotal = autoLive?.summary?.total ?? autoLive?.flows?.length ?? 0;
-    const autoBroken = autoLive?.summary?.broken ?? 0;
+    const autoTotal =
+      autoLive?.total_flows_count ?? autoLive?.summary?.total ?? autoLive?.flows?.length ?? 0;
+    const autoBroken = autoLive?.lights_summary?.RED ?? autoLive?.summary?.broken ?? 0;
 
     return [
       {
@@ -450,6 +467,7 @@ export const GovernanceRuleScannerPage: React.FC = () => {
       {tab === 'SEAL_VERDICTS' ? (
         <div className="space-y-4">
           <Gen3BaselineSealPanel />
+          <Gen3ThreeBoxesPanel />
           <LiveA2APanel mode="RULES" />
         </div>
       ) : tab === 'BLOCKS_10' ? (

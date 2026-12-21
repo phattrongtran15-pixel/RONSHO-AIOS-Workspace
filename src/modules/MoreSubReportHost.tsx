@@ -15,6 +15,9 @@ import { AiMoreToolsTab } from '../components/ai-workspace/AiMoreToolsTab';
 import { useAiWorkspaceNavigation } from '../components/ai-workspace/aiWorkspaceStore';
 import { ArchReferenceDossierView } from '../components/architecture/ArchReferenceDossierView';
 import { GovernanceRuleScannerPage } from '../components/gen3/GovernanceRuleScannerPage';
+import { BinGen3CockpitPanel } from '../components/gen3/BinGen3CockpitPanel';
+import { BinThreeDomainGraphPanel } from '../components/gen3/BinThreeDomainGraphPanel';
+import { Gen3ThreeBoxesPanel } from '../components/gen3/Gen3ThreeBoxesPanel';
 import type { ModuleId } from '../types/controlCenter';
 
 export type MoreSubReportId =
@@ -295,7 +298,14 @@ export const MoreSubReportHost: React.FC<{ reportId: MoreSubReportId }> = ({ rep
       case 'SUB_MCP_BRIDGE':
         return <StandaloneMcpBridgeView />;
       case 'SUB_BIN_GUARDIAN':
-        return <BinGuardianPanel onNavigateModule={(mod) => navigate(mod as ModuleId)} />;
+        return (
+          <div className="space-y-4">
+            <BinGen3CockpitPanel />
+            <BinThreeDomainGraphPanel />
+            <Gen3ThreeBoxesPanel />
+            <BinGuardianPanel onNavigateModule={(mod) => navigate(mod as ModuleId)} />
+          </div>
+        );
       case 'SUB_AI_NOTE_SOUL':
         return <AiNoteSoulTab />;
       case 'SUB_AI_MORE_TOOLS':

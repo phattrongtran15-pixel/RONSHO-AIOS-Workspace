@@ -179,7 +179,7 @@ export const M16SelfHealthContract: React.FC = () => {
         >
           {(
             [
-              ['CIRCUIT_MATRIX', 'Cầu Dao 1-1 (54)'],
+              ['CIRCUIT_MATRIX', 'Cầu Dao 1-1 (55)'],
               ['HEALTH_5PILLAR', 'Sức khỏe 5-Trụ & Radar'],
             ] as [TopHealthView, string][]
           ).map(([id, label]) => {

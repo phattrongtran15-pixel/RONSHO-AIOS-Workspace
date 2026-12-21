@@ -5,13 +5,17 @@ import { LivingArchWorkbenchV2 } from './LivingArchWorkbenchV2';
 import { CodeTopologyMap } from './CodeTopologyMap';
 import { ChatTruthExportBar } from './ChatTruthExportBar';
 import { BinGuardianPanel, BinSeedIcon } from '../components/BinGuardianPanel';
+import { BinGen3CockpitPanel } from '../components/gen3/BinGen3CockpitPanel';
+import { BinThreeDomainGraphPanel } from '../components/gen3/BinThreeDomainGraphPanel';
+import { Gen3ThreeBoxesPanel } from '../components/gen3/Gen3ThreeBoxesPanel';
 import { GEN2_MODULES } from '../components/architecture/archSpecData';
 
-type Sys07ViewMode = 'LIVING_AND_CONTRACTS' | 'CODE_TOPOLOGY' | 'BIN_HYGIENE';
+type Sys07ViewMode = 'LIVING_AND_CONTRACTS' | 'BIN_GEN3_3DOMAIN' | 'CODE_TOPOLOGY' | 'BIN_HYGIENE';
 
 export const M08LivingArchitecture: React.FC = () => {
   const { snapshot, selectEntity, navigate } = useControlCenter();
   const [viewMode, setViewMode] = useState<Sys07ViewMode>('LIVING_AND_CONTRACTS');
+  const [graphRefreshTick, setGraphRefreshTick] = useState(0);
 
   const blocks = snapshot.blocks ?? [];
 
@@ -157,6 +161,21 @@ export const M08LivingArchitecture: React.FC = () => {
             <button
               type="button"
               role="tab"
+              aria-selected={viewMode === 'BIN_GEN3_3DOMAIN'}
+              onClick={() => setViewMode('BIN_GEN3_3DOMAIN')}
+              data-testid="sys07-tab-bin-gen3"
+              className={`px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 cursor-pointer ${
+                viewMode === 'BIN_GEN3_3DOMAIN'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-semibold'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <BinSeedIcon size={13} status="ACTIVE" />
+              <span>BIN AI 3 Miền &amp; 3 Hộp Gen 3</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected={viewMode === 'CODE_TOPOLOGY'}
               onClick={() => setViewMode('CODE_TOPOLOGY')}
               className={`px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 cursor-pointer ${
@@ -190,6 +209,7 @@ export const M08LivingArchitecture: React.FC = () => {
 
         {viewMode === 'LIVING_AND_CONTRACTS' && (
           <div className="space-y-4">
+            <Gen3ThreeBoxesPanel />
             <LivingArchWorkbenchV2 />
             <div className="rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
@@ -223,9 +243,21 @@ export const M08LivingArchitecture: React.FC = () => {
           </div>
         )}
 
+        {viewMode === 'BIN_GEN3_3DOMAIN' && (
+          <div className="space-y-4">
+            <BinGen3CockpitPanel onWorkflowCompleted={() => setGraphRefreshTick((n) => n + 1)} />
+            <BinThreeDomainGraphPanel refreshSignal={graphRefreshTick} />
+            <Gen3ThreeBoxesPanel />
+          </div>
+        )}
+
         {viewMode === 'BIN_HYGIENE' && (
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
-            <BinGuardianPanel onNavigateModule={(mod) => navigate(mod as Parameters<typeof navigate>[0])} />
+          <div className="space-y-4">
+            <BinGen3CockpitPanel onWorkflowCompleted={() => setGraphRefreshTick((n) => n + 1)} />
+            <BinThreeDomainGraphPanel refreshSignal={graphRefreshTick} />
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
+              <BinGuardianPanel onNavigateModule={(mod) => navigate(mod as Parameters<typeof navigate>[0])} />
+            </div>
           </div>
         )}
       </div>
