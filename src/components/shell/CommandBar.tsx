@@ -39,7 +39,7 @@ export const CommandBar: React.FC = () => {
   return (
     <header
       data-testid="top-header"
-      className="no-print sticky top-0 z-30 shrink-0 h-12 bg-[var(--bg-canvas)]/95 backdrop-blur-md border-b border-[var(--border-hairline)] flex items-center min-w-0"
+      className="no-print sticky top-0 z-30 shrink-0 h-12 bg-[var(--bg-frame,var(--bg-canvas))]/95 openbot-glass-panel backdrop-blur-md border-b border-[var(--border-hairline)] flex items-center min-w-0"
     >
       {/* Mobile Header (< md) */}
       <div className="flex md:hidden items-center justify-between gap-2 px-3 w-full min-w-0">
@@ -84,8 +84,8 @@ export const CommandBar: React.FC = () => {
 
       {/* Desktop Unified Top Bar (md+) — Clean 3-Zone Contract */}
       <div className="hidden md:flex flex-1 items-center justify-between gap-6 px-4 lg:px-6 min-w-0">
-        {/* Zone 1: Back/Forward + Breadcrumb */}
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        {/* Zone 1: Back/Forward + Breadcrumb (capped width so top-center Dynamic Island stays clear) */}
+        <div className="flex items-center gap-2.5 min-w-0 max-w-[35%]">
           <div className="flex items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] shrink-0 overflow-hidden">
             <button
               type="button"
@@ -111,16 +111,16 @@ export const CommandBar: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate(domainMeta.defaultModuleId)}
-              className="text-[var(--text-muted)] hover:text-[var(--text-primary)] whitespace-nowrap shrink-0 cursor-pointer"
+              className="text-[var(--text-muted)] hover:text-[var(--text-primary)] whitespace-nowrap hidden xl:inline shrink-0 cursor-pointer"
             >
               {bi(domainMeta.labelVi, domainMeta.labelEn)}
             </button>
-            <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
+            <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)] hidden xl:inline shrink-0" />
             <span className="font-semibold text-[var(--text-primary)] truncate min-w-[72px]">
               {t(`mod.${activeModule}.short`)}
             </span>
             {selection && (
-              <span className="hidden xl:inline-flex items-center gap-1.5 min-w-0">
+              <span className="hidden 2xl:inline-flex items-center gap-1.5 min-w-0">
                 <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />
                 <span className="font-mono-tech text-[11.5px] text-[var(--accent-kicker)] truncate">
                   {selection.id}
@@ -130,25 +130,24 @@ export const CommandBar: React.FC = () => {
           </nav>
         </div>
 
-        {/* Zone 2: Command Palette Trigger */}
-        <button
-          type="button"
-          data-testid="topbar-command-palette-btn"
-          onClick={() => setCommandPaletteOpen(true)}
-          aria-label="Mở thanh tìm kiếm nhanh Command Palette (Ctrl+K)"
-          className="hidden lg:flex items-center justify-between gap-4 w-72 xl:w-80 h-8 px-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer shrink-0"
-        >
-          <span className="flex items-center gap-2 truncate">
-            <Search className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Tìm báo cáo, lệnh...</span>
-          </span>
-          <kbd className="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-canvas)] border border-[var(--border-hairline)] shrink-0">
-            Ctrl+K
-          </kbd>
-        </button>
+        {/* Zone 2 & 3: Right Utility Cluster (leaves top-center open for Dynamic Island) */}
+        <div className="flex items-center gap-2 shrink-0 ml-auto">
+          <button
+            type="button"
+            data-testid="topbar-command-palette-btn"
+            onClick={() => setCommandPaletteOpen(true)}
+            aria-label="Mở thanh tìm kiếm nhanh Command Palette (Ctrl+K)"
+            className="hidden xl:flex items-center justify-between gap-2 w-44 h-8 px-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer shrink-0"
+          >
+            <span className="flex items-center gap-1.5 truncate">
+              <Search className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Tìm lệnh...</span>
+            </span>
+            <kbd className="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-canvas)] border border-[var(--border-hairline)] shrink-0">
+              Ctrl+K
+            </kbd>
+          </button>
 
-        {/* Zone 3: Runtime Mode Badge + Primary Split-View Toggle + Inspector */}
-        <div className="flex items-center gap-2 shrink-0">
           <RuntimeModeBadge inline />
 
           <button

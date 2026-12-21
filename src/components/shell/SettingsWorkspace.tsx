@@ -44,6 +44,10 @@ import {
 } from '../editorial/anomalyAudioAlert';
 import { useI18n } from '../../i18n/I18nContext';
 import {
+  OPENBOT_SKIN_SLOTS,
+  resolvePaletteSeed,
+} from '../../config/wardrobeSkins';
+import {
   PALETTE_PRESETS,
   useSettings,
   type FontFamilyId,
@@ -85,6 +89,7 @@ export const SettingsWorkspace: React.FC = () => {
   const { user, authError, signOutUser } = useAuth();
   const {
     settings,
+    resolvedTheme,
     settingsOpen,
     settingsSection,
     closeSettings,
@@ -93,6 +98,8 @@ export const SettingsWorkspace: React.FC = () => {
     updateSettings,
     updateProfile,
     updateEndpointUrl,
+    updateCustomSkinColor,
+    resetCustomSkinColors,
     resetAllSettings,
     exportConfigJson,
     importConfigJson,
@@ -113,6 +120,7 @@ export const SettingsWorkspace: React.FC = () => {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [previewNonce, setPreviewNonce] = useState(0);
+  const [customPaletteOpen, setCustomPaletteOpen] = useState(false);
   const importFileRef = useRef<HTMLInputElement | null>(null);
 
   const initials = useMemo(() => {
@@ -1297,12 +1305,12 @@ export const SettingsWorkspace: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* 9 Expressive Color Palettes */}
-                    <div className="pb-5 border-b border-[var(--border-hairline)] space-y-3">
+                    {/* 12 Wardrobe Skins & OpenBot Surfaces */}
+                    <div className="pb-5 border-b border-[var(--border-hairline)] space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <div className="text-[14px] font-semibold text-[var(--text-primary)]">
-                            {t('settings.appearance.palette')}
+                            {t('settings.appearance.palette')} · {bi('Giỏ Áo 12 Mẫu', '12 Wardrobe Skins')}
                           </div>
                           <div className="text-[12.5px] text-[var(--text-muted)]">
                             {t('settings.appearance.paletteDesc')}
@@ -1312,7 +1320,7 @@ export const SettingsWorkspace: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => updateSettings({ surfaceStyle: 'soft' })}
-                            className={`h-8 px-3 text-[11.5px] font-semibold rounded-[var(--ui-radius-xs)] cursor-pointer ${
+                            className={`h-8 px-3 text-[11.5px] font-semibold rounded-[var(--ui-radius-xs)] cursor-pointer openbot-sliding-tab ${
                               settings.surfaceStyle === 'soft'
                                 ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
                                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -1323,7 +1331,7 @@ export const SettingsWorkspace: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => updateSettings({ surfaceStyle: 'sharp' })}
-                            className={`h-8 px-3 text-[11.5px] font-semibold rounded-[var(--ui-radius-xs)] cursor-pointer ${
+                            className={`h-8 px-3 text-[11.5px] font-semibold rounded-[var(--ui-radius-xs)] cursor-pointer openbot-sliding-tab ${
                               settings.surfaceStyle === 'sharp'
                                 ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
                                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -1333,6 +1341,7 @@ export const SettingsWorkspace: React.FC = () => {
                           </button>
                         </div>
                       </div>
+
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                         {PALETTE_PRESETS.map((preset) => {
                           const active = settings.palette === preset.id;
@@ -1348,8 +1357,15 @@ export const SettingsWorkspace: React.FC = () => {
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-[13px] font-bold text-[var(--text-primary)] truncate">
-                                  {preset.name}
+                                <span className="flex items-center gap-1.5 min-w-0">
+                                  <span className="text-[13px] font-bold text-[var(--text-primary)] truncate">
+                                    {preset.name}
+                                  </span>
+                                  {preset.family === 'openbot' && (
+                                    <span className="font-mono-tech text-[9.5px] px-1.5 py-0.5 rounded-full bg-[var(--bg-hover)] border border-[var(--border-hairline)] text-[var(--text-secondary)] shrink-0">
+                                      OPENBOT
+                                    </span>
+                                  )}
                                 </span>
                                 <div className="flex items-center -space-x-1 shrink-0">
                                   {preset.swatches.map((hex, i) => (
@@ -1370,6 +1386,140 @@ export const SettingsWorkspace: React.FC = () => {
                             </button>
                           );
                         })}
+                      </div>
+
+                      {/* OpenBot Shell Toggles: Window Glass & 2 Floating Widgets */}
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
+                        {[
+                          {
+                            key: 'windowGlass' as const,
+                            label: bi('Kính mờ OpenBot (Glass)', 'OpenBot Window Glass'),
+                            desc: bi('Nền mờ frosted blur 22px', '22px frosted surface backdrop'),
+                            value: settings.windowGlass,
+                          },
+                          {
+                            key: 'agentEdgeDockEnabled' as const,
+                            label: bi('Cục Agent Cạnh Phải', 'Agent Edge Dock'),
+                            desc: bi('Thanh gọi nhanh Bot & Chat', 'Quick Bot & Child Chat pill'),
+                            value: settings.agentEdgeDockEnabled,
+                          },
+                          {
+                            key: 'dynamicIslandEnabled' as const,
+                            label: bi('Đảo Động Trạng Thái', 'Dynamic Island Pill'),
+                            desc: bi('Nhịp :8001, GP-07 & AI sống', 'Live :8001 & GP-07 capsule'),
+                            value: settings.dynamicIslandEnabled,
+                          },
+                        ].map((toggle) => (
+                          <button
+                            key={toggle.key}
+                            type="button"
+                            onClick={() => updateSettings({ [toggle.key]: !toggle.value })}
+                            aria-pressed={toggle.value}
+                            className={`p-3 rounded-[var(--ui-radius-sm)] border text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                              toggle.value
+                                ? 'bg-[var(--bg-elevated)] border-[var(--border-strong)]'
+                                : 'bg-[var(--bg-surface)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="text-[12.5px] font-semibold text-[var(--text-primary)] truncate">
+                                {toggle.label}
+                              </div>
+                              <div className="text-[11px] text-[var(--text-muted)] truncate">
+                                {toggle.desc}
+                              </div>
+                            </div>
+                            <span
+                              className={`shrink-0 font-mono-tech text-[10.5px] px-2 py-0.5 rounded-full border ${
+                                toggle.value
+                                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] border-[var(--accent-primary)]'
+                                  : 'bg-[var(--bg-canvas)] text-[var(--text-muted)] border-[var(--border-hairline)]'
+                              }`}
+                            >
+                              {toggle.value ? 'ON' : 'OFF'}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* OpenBot 12-Slot Custom Semantic Palette Editor */}
+                      <div className="rounded-[var(--ui-radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="text-[13px] font-semibold text-[var(--text-primary)]">
+                              {bi('Tùy biến 12 khe màu OpenBot (Live CSS)', 'OpenBot 12-Slot Semantic Palette')}
+                            </div>
+                            <div className="text-[11.5px] text-[var(--text-muted)]">
+                              {settings.customSkinColors
+                                ? bi('Đang ghi đè màu tùy biến cục bộ', 'Custom slot overrides active')
+                                : bi('Đang dùng nguyên bản theo áo đã chọn', 'Using active preset defaults')}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {settings.customSkinColors && (
+                              <button
+                                type="button"
+                                onClick={resetCustomSkinColors}
+                                className="h-8 px-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[11.5px] font-medium text-[var(--text-secondary)] inline-flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <RotateCcw className="w-3.5 h-3.5" />
+                                <span>{bi('Về mặc định', 'Reset')}</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setCustomPaletteOpen((v) => !v)}
+                              className="h-8 px-3 rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[11.5px] font-semibold text-[var(--text-primary)] cursor-pointer"
+                            >
+                              {customPaletteOpen
+                                ? bi('Thu gọn 12 khe', 'Hide 12 Slots')
+                                : bi('Mở 12 khe màu', 'Customize 12 Slots')}
+                            </button>
+                          </div>
+                        </div>
+
+                        {customPaletteOpen && (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1">
+                            {(() => {
+                              const seed = resolvePaletteSeed(settings.palette, resolvedTheme);
+                              return OPENBOT_SKIN_SLOTS.map((slot) => {
+                                const value = settings.customSkinColors?.[slot.key] ?? seed[slot.key];
+                                const overridden = Boolean(settings.customSkinColors?.[slot.key]);
+                                return (
+                                  <label
+                                    key={slot.key}
+                                    className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-[var(--ui-radius-xs)] border cursor-pointer ${
+                                      overridden
+                                        ? 'border-[var(--accent-primary)] bg-[var(--bg-elevated)]'
+                                        : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)]'
+                                    }`}
+                                  >
+                                    <div className="min-w-0">
+                                      <div className="text-[12px] font-semibold text-[var(--text-primary)] truncate">
+                                        {slot.labelVi}
+                                      </div>
+                                      <div className="font-mono-tech text-[10px] text-[var(--text-muted)] truncate">
+                                        {slot.cssVar}
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                      <span className="font-mono-tech text-[10.5px] text-[var(--text-secondary)] uppercase">
+                                        {value}
+                                      </span>
+                                      <input
+                                        type="color"
+                                        aria-label={slot.labelVi}
+                                        value={value}
+                                        onChange={(e) => updateCustomSkinColor(slot.key, e.target.value)}
+                                        className="w-6 h-6 rounded border border-[var(--border-hairline)] bg-transparent cursor-pointer p-0"
+                                      />
+                                    </div>
+                                  </label>
+                                );
+                              });
+                            })()}
+                          </div>
+                        )}
                       </div>
                     </div>
 

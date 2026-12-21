@@ -9,12 +9,18 @@
 
 :root {
   /* Light Theme: Swiss Editorial Paper (High Contrast, Never Washed Out) */
+  --bg-frame: #ECECE6;
+  --bg-sidebar: #F2F2EE;
   --bg-canvas: #F6F6F2;
   --bg-surface: #FFFFFF;
   --bg-hover: #FAFAFA;
   --bg-elevated: #ECECE6;
   --bg-subtle: #EAEAE4;
   --bg-charcoal: #19191F;
+  --glass-surface: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(17, 17, 20, 0.08);
+  --tabs-duration: 250ms;
+  --tabs-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   --text-primary: #111114;
   --text-secondary: #3F3F46;
@@ -122,12 +128,16 @@
 
 .dark {
   /* Dark Theme: Pure Deep Obsidian (#08080A) */
+  --bg-frame: #060608;
+  --bg-sidebar: #0D0D11;
   --bg-canvas: #08080A;
   --bg-surface: #111115;
   --bg-hover: #161820;
   --bg-elevated: #19191F;
   --bg-subtle: #14141A;
   --bg-charcoal: #19191F;
+  --glass-surface: rgba(20, 20, 24, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.08);
 
   --text-primary: #FAFAF8;
   --text-secondary: #D0D0C8;
@@ -1457,6 +1467,165 @@ html[data-skin="obsidian-high-contrast"] {
   tbody tr:hover {
     background-color: var(--bg-hover);
   }
+}
+
+/* ============================================================================
+   OPENBOT WARDROBE SKINS (10..12) & WINDOW GLASS OVERRIDES (HIGH SPECIFICITY)
+   Placed after html[data-skin] blocks so OpenBot elevation & palette always win.
+   ============================================================================ */
+
+/* 10. OpenBot Obsidian (6-Tier Golden DNA #101010 -> #262626 + Signal Orange) */
+html.dark[data-skin][data-palette="openbot-obsidian"] {
+  --bg-frame: #101010;
+  --bg-rail: #121212;
+  --bg-sidebar: #121212;
+  --bg-canvas: #161616;
+  --bg-surface: #1E1E1E;
+  --bg-elevated: #222222;
+  --bg-hover: #262626;
+  --bg-subtle: #191919;
+  --bg-charcoal: #222222;
+  --border-hairline: rgba(255, 255, 255, 0.06);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text-primary: #F5F5F5;
+  --text-secondary: #A3A3A3;
+  --text-muted: #737373;
+  --accent-primary: #FF790F;
+  --accent-primary-ink: #FFFFFF;
+  --accent-kicker: #FFA04D;
+  --accent-orange: #FF790F;
+  --glass-surface: rgba(20, 20, 20, 0.80);
+  --glass-border: rgba(255, 255, 255, 0.08);
+}
+html:not(.dark)[data-skin][data-palette="openbot-obsidian"] {
+  --bg-frame: #F1F1EF;
+  --bg-rail: #F5F5F4;
+  --bg-sidebar: #F5F5F4;
+  --bg-canvas: #FAFAF9;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F4F4F2;
+  --bg-hover: #ECECE9;
+  --border-hairline: #E5E5E4;
+  --border-strong: #C7C7C4;
+  --text-primary: #171717;
+  --text-secondary: #525252;
+  --text-muted: #737373;
+  --accent-primary: #E66400;
+  --accent-primary-ink: #FFFFFF;
+  --accent-kicker: #C25000;
+  --accent-orange: #E66400;
+  --glass-surface: rgba(255, 255, 255, 0.82);
+  --glass-border: rgba(23, 23, 23, 0.08);
+}
+
+/* 11. OpenBot Glass (Frosted Obsidian Slate + Ice Cyan) */
+html.dark[data-skin][data-palette="openbot-glass"] {
+  --bg-frame: #0B0E14;
+  --bg-rail: #0E121A;
+  --bg-sidebar: #0E121A;
+  --bg-canvas: #12161F;
+  --bg-surface: #191F2C;
+  --bg-elevated: #202737;
+  --bg-hover: #262E40;
+  --bg-subtle: #151A24;
+  --bg-charcoal: #202737;
+  --border-hairline: rgba(226, 232, 240, 0.08);
+  --border-strong: rgba(226, 232, 240, 0.16);
+  --text-primary: #F4F7FB;
+  --text-secondary: #B4C0D3;
+  --text-muted: #8492A6;
+  --accent-primary: #38BDF8;
+  --accent-primary-ink: #06131F;
+  --accent-kicker: #7DD3FC;
+  --accent-orange: #38BDF8;
+  --glass-surface: rgba(18, 22, 31, 0.72);
+  --glass-border: rgba(148, 163, 184, 0.16);
+}
+html:not(.dark)[data-skin][data-palette="openbot-glass"] {
+  --bg-frame: #E8EEF7;
+  --bg-rail: #EDF2F9;
+  --bg-sidebar: #EDF2F9;
+  --bg-canvas: #F4F7FB;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #EEF3FA;
+  --bg-hover: #E4ECF7;
+  --border-hairline: #DCE4EF;
+  --border-strong: #B8C7DC;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --accent-primary: #0284C7;
+  --accent-primary-ink: #FFFFFF;
+  --accent-kicker: #0369A1;
+  --accent-orange: #0284C7;
+  --glass-surface: rgba(255, 255, 255, 0.76);
+  --glass-border: rgba(15, 23, 42, 0.09);
+}
+
+/* 12. OpenBot Midnight (Deep Indigo-Obsidian + Crisp Violet) */
+html.dark[data-skin][data-palette="openbot-midnight"] {
+  --bg-frame: #09090D;
+  --bg-rail: #0C0D13;
+  --bg-sidebar: #0C0D13;
+  --bg-canvas: #101118;
+  --bg-surface: #171923;
+  --bg-elevated: #1D202D;
+  --bg-hover: #242736;
+  --bg-subtle: #14151E;
+  --bg-charcoal: #1D202D;
+  --border-hairline: rgba(226, 228, 246, 0.07);
+  --border-strong: rgba(226, 228, 246, 0.16);
+  --text-primary: #F1F3F9;
+  --text-secondary: #B4B8CE;
+  --text-muted: #7C829D;
+  --accent-primary: #A78BFA;
+  --accent-primary-ink: #0F0A1E;
+  --accent-kicker: #C4B5FD;
+  --accent-orange: #A78BFA;
+  --glass-surface: rgba(16, 17, 24, 0.76);
+  --glass-border: rgba(167, 139, 250, 0.18);
+}
+html:not(.dark)[data-skin][data-palette="openbot-midnight"] {
+  --bg-frame: #ECECF6;
+  --bg-rail: #F1F1FA;
+  --bg-sidebar: #F1F1FA;
+  --bg-canvas: #F7F7FC;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F0F0FA;
+  --bg-hover: #E7E7F5;
+  --border-hairline: #E0E1EE;
+  --border-strong: #BFC2DC;
+  --text-primary: #16162A;
+  --text-secondary: #4B4F6B;
+  --text-muted: #6B6F8A;
+  --accent-primary: #7C3AED;
+  --accent-primary-ink: #FFFFFF;
+  --accent-kicker: #6D28D9;
+  --accent-orange: #7C3AED;
+  --glass-surface: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(22, 22, 42, 0.09);
+}
+
+/* OpenBot Window Glass & Sliding Tabs Motion */
+[data-window-glass="on"] .openbot-glass-panel {
+  background-color: var(--glass-surface);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border-color: var(--glass-border);
+}
+
+[data-window-glass="off"] .openbot-glass-panel {
+  background-color: var(--bg-surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.openbot-sliding-tab {
+  transition:
+    background-color var(--tabs-duration) var(--tabs-ease),
+    color var(--tabs-duration) var(--tabs-ease),
+    transform var(--tabs-duration) var(--tabs-ease),
+    border-color var(--tabs-duration) var(--tabs-ease);
 }
 
 

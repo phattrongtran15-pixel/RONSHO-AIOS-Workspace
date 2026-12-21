@@ -29,6 +29,8 @@ import { StewardProvider } from './state/StewardContext';
 import { UnifiedSplitProvider } from './state/UnifiedSplitContext';
 import { UnifiedSplitWorkspace } from './components/studio/UnifiedSplitWorkspace';
 import { ContextualSelectionBar } from './components/steward/ContextualSelectionBar';
+import { RonAgentEdgeDock } from './components/shell/RonAgentEdgeDock';
+import { RonDynamicIsland } from './components/shell/RonDynamicIsland';
 
 const M03WorkControl = lazy(() =>
   import('./modules/M03WorkControl').then((m) => ({ default: m.M03WorkControl }))
@@ -354,6 +356,8 @@ const ControlCenterShell: React.FC = () => {
       {!deepFocusMode && <MobileBottomNav />}
 
       {/* Global Overlays */}
+      <RonDynamicIsland />
+      <RonAgentEdgeDock />
       <ContextualSelectionBar />
       <SettingsWorkspace />
       <AccessibilityShortcutsOverlay />

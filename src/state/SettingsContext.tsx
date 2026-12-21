@@ -15,10 +15,19 @@ import {
   type HoverSpringLiftId,
   type PointerGlowPresetId,
 } from './hoverEffects';
+import {
+  applyCustomSkinVars,
+  normalizeCustomSkinColors,
+  type OpenBotSkinColors,
+  type OpenBotSkinSlotKey,
+} from '../config/wardrobeSkins';
 
 export type ThemePreference = 'dark' | 'light' | 'system';
 export type ColorPaletteId =
   | 'obsidian-signal'
+  | 'openbot-obsidian'
+  | 'openbot-glass'
+  | 'openbot-midnight'
   | 'sakura-rose'
   | 'royal-violet'
   | 'cyber-mint'
@@ -100,12 +109,17 @@ export interface ControlCenterSettings {
   slaWarnDays: SlaWarnDaysId;
   slaCriticalDays: SlaCriticalDaysId;
   minimalIconMode: boolean;
+  windowGlass: boolean;
+  agentEdgeDockEnabled: boolean;
+  dynamicIslandEnabled: boolean;
+  customSkinColors: Partial<OpenBotSkinColors> | null;
   endpoints: LocalServiceEndpoint[];
 }
 
 export interface PalettePresetMeta {
   id: ColorPaletteId;
   name: string;
+  family?: 'openbot' | 'studio';
   moodVi: string;
   moodEn: string;
   descriptionVi: string;
@@ -117,11 +131,42 @@ export const PALETTE_PRESETS: PalettePresetMeta[] = [
   {
     id: 'obsidian-signal',
     name: 'Obsidian Signal',
+    family: 'studio',
     moodVi: 'Kỹ thuật chuẩn mực',
     moodEn: 'Signature Tech',
     descriptionVi: 'Đen Obsidian sâu + Cam Tín hiệu #F97316 + Ngà ấm sắc nét',
     descriptionEn: 'Deep Obsidian + Signal Orange #F97316 + Warm Ivory',
     swatches: ['#08080A', '#F97316', '#F4F4EF'],
+  },
+  {
+    id: 'openbot-obsidian',
+    name: 'OpenBot Obsidian',
+    family: 'openbot',
+    moodVi: 'Chuẩn OpenBot 6-Tầng',
+    moodEn: 'OpenBot 6-Tier',
+    descriptionVi: 'Than Obsidian #101010→#262626, viền mảnh 6% + Cam neo #FF790F',
+    descriptionEn: '6-tier Obsidian #101010→#262626, 6% hairline + Signal #FF790F',
+    swatches: ['#101010', '#FF790F', '#1E1E1E'],
+  },
+  {
+    id: 'openbot-glass',
+    name: 'OpenBot Glass',
+    family: 'openbot',
+    moodVi: 'Kính Mờ OpenBot',
+    moodEn: 'Frosted Glass',
+    descriptionVi: 'Nền Slate kính mờ 22px + Xanh Băng #38BDF8 sắc lạnh',
+    descriptionEn: '22px Frosted Obsidian Slate + Crisp Ice Cyan #38BDF8',
+    swatches: ['#0B0E14', '#38BDF8', '#191F2C'],
+  },
+  {
+    id: 'openbot-midnight',
+    name: 'OpenBot Midnight',
+    family: 'openbot',
+    moodVi: 'Đêm Tĩnh OpenBot',
+    moodEn: 'Midnight Velvet',
+    descriptionVi: 'Đêm Indigo sâu #09090D + Tím Dịu #A78BFA ít mỏi mắt',
+    descriptionEn: 'Deep Indigo Obsidian #09090D + Soft Violet #A78BFA',
+    swatches: ['#09090D', '#A78BFA', '#171923'],
   },
   {
     id: 'sakura-rose',
@@ -248,6 +293,10 @@ export const DEFAULT_SETTINGS: ControlCenterSettings = {
   slaWarnDays: 3,
   slaCriticalDays: 7,
   minimalIconMode: true,
+  windowGlass: true,
+  agentEdgeDockEnabled: true,
+  dynamicIslandEnabled: true,
+  customSkinColors: null,
   endpoints: DEFAULT_ENDPOINTS,
 };
 
@@ -325,6 +374,19 @@ function normalizeSettingsPayload(
       typeof parsed.minimalIconMode === 'boolean'
         ? parsed.minimalIconMode
         : DEFAULT_SETTINGS.minimalIconMode,
+    windowGlass:
+      typeof parsed.windowGlass === 'boolean'
+        ? parsed.windowGlass
+        : DEFAULT_SETTINGS.windowGlass,
+    agentEdgeDockEnabled:
+      typeof parsed.agentEdgeDockEnabled === 'boolean'
+        ? parsed.agentEdgeDockEnabled
+        : DEFAULT_SETTINGS.agentEdgeDockEnabled,
+    dynamicIslandEnabled:
+      typeof parsed.dynamicIslandEnabled === 'boolean'
+        ? parsed.dynamicIslandEnabled
+        : DEFAULT_SETTINGS.dynamicIslandEnabled,
+    customSkinColors: normalizeCustomSkinColors(parsed.customSkinColors),
     profile: {
       ...DEFAULT_SETTINGS.profile,
       ...(parsed.profile || {}),
@@ -361,6 +423,8 @@ interface SettingsContextValue {
   updateSettings: (patch: Partial<ControlCenterSettings>) => void;
   updateProfile: (patch: Partial<UserProfileSettings>) => void;
   updateEndpointUrl: (id: string, url: string) => void;
+  updateCustomSkinColor: (slot: OpenBotSkinSlotKey, hex: string) => void;
+  resetCustomSkinColors: () => void;
   toggleDarkLight: () => void;
   resetAllSettings: () => void;
   exportConfigJson: () => void;
@@ -417,7 +481,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     root.setAttribute('data-reduced-motion', settings.reducedMotion ? 'on' : 'off');
     root.setAttribute('data-high-contrast-focus', settings.highContrastFocus ? 'on' : 'off');
     root.setAttribute('data-minimal-icons', settings.minimalIconMode ? 'on' : 'off');
+    root.setAttribute('data-window-glass', settings.windowGlass ? 'on' : 'off');
     root.style.setProperty('--ui-font-size', FONT_SIZE_PX[settings.fontSizeScale]);
+    applyCustomSkinVars(root, settings.customSkinColors, resolvedTheme);
 
     const hoverVars = resolveHoverCssVars({
       hoverEffects: settings.hoverEffects,
@@ -492,6 +558,26 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setSettings((prev) => ({
       ...prev,
       endpoints: prev.endpoints.map((ep) => (ep.id === id ? { ...ep, url } : ep)),
+    }));
+  }, []);
+
+  const updateCustomSkinColor = useCallback((slot: OpenBotSkinSlotKey, hex: string) => {
+    setSettings((prev) => {
+      const nextMap = normalizeCustomSkinColors({
+        ...(prev.customSkinColors || {}),
+        [slot]: hex,
+      });
+      return {
+        ...prev,
+        customSkinColors: nextMap,
+      };
+    });
+  }, []);
+
+  const resetCustomSkinColors = useCallback(() => {
+    setSettings((prev) => ({
+      ...prev,
+      customSkinColors: null,
     }));
   }, []);
 
@@ -583,6 +669,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       updateSettings,
       updateProfile,
       updateEndpointUrl,
+      updateCustomSkinColor,
+      resetCustomSkinColors,
       toggleDarkLight,
       resetAllSettings,
       exportConfigJson,
@@ -602,6 +690,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       updateSettings,
       updateProfile,
       updateEndpointUrl,
+      updateCustomSkinColor,
+      resetCustomSkinColors,
       toggleDarkLight,
       resetAllSettings,
       exportConfigJson,

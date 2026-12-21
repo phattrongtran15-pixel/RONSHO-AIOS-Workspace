@@ -1,10 +1,10 @@
 {
   "contract_id": "RONSHO_OPERATION_CONTRACT_V1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "ACTIVE_ENFORCED",
   "owner": "RON_HUMAN_SOVEREIGN",
   "origin_blueprints": [
-    "OpenBot v0.92.0 (AgentStore, CQRS orchestration_events -> projection_*, Workflows 9-Node FSM, ManagedSkillService, APP_THEME_PALETTE_COLORS, agent-dock & dynamic-island)",
+    "OpenBot v0.92.0 (AgentStore, CQRS orchestration_events -> projection_*, Workflows 9-Node FSM, ManagedSkillService, APP_THEME_PALETTE_COLORS, agent-dock & dynamic-island, live CDP 9229 audit)",
     "RON-SHO AIOS Gen 3 (10 Core Blocks B01..B10, 7+1 Topology, Single Vault AIOS.db WAL, GP-07 Cross-Family Verifier)"
   ],
   "bot_provisioning_contract": {
@@ -33,7 +33,9 @@
     "name_max_chars": 100,
     "access_modes": ["workspace", "full"],
     "workspace_only_invariant": "WHEN access == 'workspace' THEN computerUse = false AND writes confined to [workspacePath, sharedRoot, ...additionalFolders] MINUS excludedFolders",
-    "workspace_subdirs": [".agents/skills", ".claude/skills"]
+    "workspace_subdirs": [".agents/skills", ".claude/skills"],
+    "backup_model_failover_mode": "AUTO_FALLBACK_ON_QUOTA_OR_REGION_REFUSAL",
+    "default_auto_approve_with_computer_use": false
   },
   "agent_multi_agent_contract": {
     "rule_id": "OPS-AGT-02",
@@ -153,6 +155,28 @@
       "RonAgentEdgeDock (Quick Agent Picker, Search, Child Chat vs New Agent)",
       "RonDynamicIsland (Glass Morph Status Pill, :8001/GP-07 Live Pulse, Zero Content Overlap)"
     ]
+  },
+  "cli_mcp_gateway_contract": {
+    "rule_id": "OPS-CLI-MCP-05",
+    "opt_in_by_default": true,
+    "token_file_mode": "0o600",
+    "grant_storage": "SHA-256 token hash JSON with agentIds, budgetUsd, maxConcurrent, expiresAt",
+    "idempotency_headers_or_fields": ["clientMessageId", "operationId", "requestId"],
+    "per_window_ipc_isolation": "Reject privileged EdgeDock/DynamicIsland IPC requests from out-of-scope windows"
+  },
+  "runtime_lifecycle_and_telemetry_contract": {
+    "rule_id": "OPS-RUNTIME-06",
+    "clean_shutdown_marker": "running -> clean (never force-kill unless hung; detect dirty shutdown on boot)",
+    "probe_separation": "Separate lightweight provider detection cache from heavy CLI initialization",
+    "resource_alert_thresholds": {
+      "max_dom_nodes": 5000,
+      "max_main_loop_lag_ms": 100,
+      "max_rss_mb": 1536
+    }
+  },
+  "handbook_visual_requirement": {
+    "required_screenshots_dir": "docs/assets/openbot_handbook",
+    "min_screenshots_embedded": 15
   },
   "automated_gates": {
     "design_gate": "npm run check:design",

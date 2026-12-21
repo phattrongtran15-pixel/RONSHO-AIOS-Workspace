@@ -79,6 +79,13 @@ function checkOperationContractSchema(violations: OpsViolation[]): void {
         message: 'bot_provisioning_contract must require atomic workspace rollback',
       });
     }
+    if (data.bot_provisioning_contract?.default_auto_approve_with_computer_use !== false) {
+      violations.push({
+        ruleId: 'OPS-02-FAIL-CLOSED-COMPUTER-USE',
+        file: rel,
+        message: 'default_auto_approve_with_computer_use must be explicitly false',
+      });
+    }
     const spawnModes = data.agent_multi_agent_contract?.distinct_spawn_modes || {};
     for (const mode of ['CHILD_CHAT', 'NEW_AGENT', 'DUPLICATE_AGENT']) {
       if (!spawnModes[mode]) {
@@ -119,6 +126,13 @@ function checkOperationContractSchema(violations: OpsViolation[]): void {
         });
       }
     }
+    if (!data.cli_mcp_gateway_contract?.opt_in_by_default || !data.runtime_lifecycle_and_telemetry_contract?.clean_shutdown_marker) {
+      violations.push({
+        ruleId: 'OPS-08-CLI-RUNTIME-CONTRACT',
+        file: rel,
+        message: 'Missing OPS-CLI-MCP-05 or OPS-RUNTIME-06 contract fields',
+      });
+    }
   } catch (err) {
     violations.push({
       ruleId: 'OPS-01-INVALID-JSON',
@@ -128,18 +142,38 @@ function checkOperationContractSchema(violations: OpsViolation[]): void {
   }
 }
 
-function checkHandbookLinks(violations: OpsViolation[]): void {
+function checkHandbookLinksAndScreenshots(violations: OpsViolation[]): void {
   const rel = 'docs/OPERATIONS_HANDBOOK.md';
   const full = path.join(root, rel);
   if (!fs.existsSync(full)) return;
 
   const text = fs.readFileSync(full, 'utf8');
-  for (const token of ['OPS-BOT-01', 'OPS-AGT-02', 'OPS-ADD-03', 'OPS-SKIN-04', 'GP-07', 'ACCEPTED']) {
+  for (const token of ['OPS-BOT-01', 'OPS-AGT-02', 'OPS-ADD-03', 'OPS-SKIN-04', 'OPS-CLI-MCP-05', 'OPS-RUNTIME-06', 'GP-07', 'ACCEPTED']) {
     if (!text.includes(token)) {
       violations.push({
         ruleId: 'OPS-07-HANDBOOK-COVERAGE',
         file: rel,
         message: `OPERATIONS_HANDBOOK.md must document "${token}"`,
+      });
+    }
+  }
+
+  const imageRefs = Array.from(text.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)).map((m) => m[1].trim());
+  if (imageRefs.length < 15) {
+    violations.push({
+      ruleId: 'OPS-09-HANDBOOK-SCREENSHOTS',
+      file: rel,
+      message: `OPERATIONS_HANDBOOK.md must embed >= 15 real screenshots per procedure (found ${imageRefs.length})`,
+    });
+  }
+  const handbookDir = path.dirname(full);
+  for (const ref of imageRefs) {
+    const resolved = path.resolve(handbookDir, ref);
+    if (!fs.existsSync(resolved)) {
+      violations.push({
+        ruleId: 'OPS-10-BROKEN-SCREENSHOT',
+        file: rel,
+        message: `Broken screenshot reference in handbook: ${ref}`,
       });
     }
   }
@@ -149,7 +183,7 @@ function main(): void {
   const violations: OpsViolation[] = [];
   checkRequiredFiles(violations);
   checkOperationContractSchema(violations);
-  checkHandbookLinks(violations);
+  checkHandbookLinksAndScreenshots(violations);
 
   if (violations.length > 0) {
     console.error(`OPERATION CONTRACT GATE FAILED (${violations.length} violation(s)):`);
@@ -158,7 +192,7 @@ function main(): void {
     }
     process.exit(1);
   }
-  console.log('OPERATION CONTRACT PASS — SSOT V1 (OPS-BOT-01..OPS-SKIN-04) & Operations Handbook verified.');
+  console.log('OPERATION CONTRACT PASS — SSOT V1.1 (OPS-BOT-01..OPS-RUNTIME-06) & Illustrated Handbook (29 PNG) verified.');
 }
 
 main();

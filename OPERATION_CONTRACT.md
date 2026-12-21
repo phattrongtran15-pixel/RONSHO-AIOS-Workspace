@@ -1,7 +1,7 @@
-# RON-SHO OS — HỢP ĐỒNG VẬN HÀNH CHUẨN OPENBOT & AIOS (OPERATION CONTRACT SSOT v1.0)
+# RON-SHO OS — HỢP ĐỒNG VẬN HÀNH CHUẨN OPENBOT & AIOS (OPERATION CONTRACT SSOT v1.1)
 
-> **Phạm vi:** Toàn bộ cơ chế tạo Bot, tạo/nhân bản Agent, quy tắc Thêm tài nguyên, Giỏ Áo Mới & quy trình vận hành trên `RONSHO-AIOS-Workspace` (`:3001`) đồng bộ chuẩn `OpenBot v0.92.0` + `RON-SHO Gen 3`.
-> **Bản máy đọc khóa cổng:** [`docs/contracts/OPERATION_CONTRACT_V1.json`](./docs/contracts/OPERATION_CONTRACT_V1.json) · **Sổ tay thực hành:** [`docs/OPERATIONS_HANDBOOK.md`](./docs/OPERATIONS_HANDBOOK.md) · **Hợp đồng Giao diện:** [`DESIGN_CONTRACT.md`](./DESIGN_CONTRACT.md).
+> **Phạm vi:** Toàn bộ cơ chế tạo Bot, tạo/nhân bản Agent, quy tắc Thêm tài nguyên, Giỏ Áo Mới, cổng CLI/MCP & Sổ tay kèm ảnh thực chiến trên `RONSHO-AIOS-Workspace` (`:3001`), đồng bộ từ `OpenBot v0.92.0` + `RON-SHO Gen 3`.
+> **Bản máy đọc khóa cổng:** [`docs/contracts/OPERATION_CONTRACT_V1.json`](./docs/contracts/OPERATION_CONTRACT_V1.json) · **Sổ tay kèm 29 ảnh:** [`docs/OPERATIONS_HANDBOOK.md`](./docs/OPERATIONS_HANDBOOK.md) · **Hợp đồng Giao diện:** [`DESIGN_CONTRACT.md`](./DESIGN_CONTRACT.md).
 
 ---
 
@@ -11,7 +11,10 @@
 3. **Cô lập Workspace & Quyền thực thi (`access`):**
    - `access = "workspace"`: Bắt buộc tắt quyền điều khiển máy (`computerUse = false`); chỉ được ghi trong `[workspacePath, Shared/Transfers, ...additionalFolders]` trừ `excludedFolders`.
    - `access = "full"`: Cho phép thao tác toàn vùng nhưng vẫn chịu khóa `excludedFolders` và tường lửa `B03`.
-4. **Trần số lượng & Hồ sơ tối thiểu:** Tối đa `100` Bot hoạt động trên một Host; tên `<= 100` ký tự; bắt buộc đủ `provider`, `model`, `reasoningEffort`, `memory`, `backupModels[]`.
+4. **Fail-Closed & Auto-Fallback (Từ lỗi thực địa OpenBot):**
+   - Bắt buộc `backupModels[]` ở chế độ **tự động chuyển làn khi bị chặn vùng hoặc hết quota** (cấm để `Ask first` ở tác vụ nền).
+   - Khóa `defaultAutoApprove = false` mặc định cho mọi Bot có bật `Computer Use` (`Capability != Authority`).
+5. **Trần số lượng & Hồ sơ tối thiểu:** Tối đa `100` Bot hoạt động trên một Host; tên `<= 100` ký tự; bắt buộc đủ `provider`, `model`, `reasoningEffort`, `memory`, `backupModels[]`.
 
 ---
 
@@ -43,5 +46,19 @@
 
 ---
 
-## ĐIỀU 5 — CỔNG KIỂM TỰ ĐỘNG BẮT BUỘC
-Mọi thay đổi trước khi đóng gói/bàn giao phải vượt qua đồng thời: `npm run check:design`, `npm run check:ops`, `npm run lint` và `npm run build`.
+## ĐIỀU 5 — CỔNG CLI/MCP OPT-IN & CÁCH LY CỬA SỔ (`OPS-CLI-MCP-05`)
+1. **Opt-in theo quyền hạn:** Cổng điều khiển ngoài (`automation` HTTP / `mcp` bridge) **tắt mặc định** cho tới khi người vận hành bật cho đúng Agent hoặc cấp `grant`. Token lưu tệp chế độ `0o600`; hồ sơ cấp quyền lưu theo **SHA-256 của token** kèm giới hạn `agentIds`, `budgetUsd`, `maxConcurrent`, `expiresAt`.
+2. **Chống gửi trùng:** Mọi lệnh điều khiển từ ngoài bắt buộc hỗ trợ `clientMessageId`, `operationId` hoặc `requestId`.
+3. **Per-Window Capability Isolation:** Tách phạm vi quyền gọi đặc quyền giữa Main Window, Edge Dock và Dynamic Island (cửa sổ này không được gọi lệnh nội bộ của cửa sổ khác).
+
+---
+
+## ĐIỀU 6 — VÒNG ĐỜI SHUTDOWN SẠCH & NGƯỠNG TÀI NGUYÊN (`OPS-RUNTIME-06`)
+1. **Run-Marker sạch/bẩn:** Ghi dấu trạng thái `running -> clean` khi đóng cửa sổ chính; cấm kill nóng trừ khi treo cứng để tránh hỏng chỉ mục / dirty recovery.
+2. **Tách Health Probe nhẹ khỏi Cold-Start CLI:** Cache kết quả `not-installed`, không quét lại 15+ CLI mỗi lần mở màn hình.
+3. **Ngưỡng cảnh báo giao diện:** Theo dõi & cảnh báo nếu `domNodes > 5,000`, `mainLoopMs > 100ms`, hoặc `RSS > 1.5 GB`; dùng virtualized list và lazy mount cho panel nặng.
+
+---
+
+## ĐIỀU 7 — CỔNG KIỂM TỰ ĐỘNG BẮT BUỘC
+Mọi thay đổi trước khi đóng gói/bàn giao phải vượt qua đồng thời: `npm run check:design`, `npm run check:ops`, `npm run lint` và `npm run build` (kèm kiểm tra đủ ảnh chụp trong Sổ tay Vận hành).
