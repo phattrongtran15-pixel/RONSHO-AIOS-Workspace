@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -177,6 +177,33 @@ export const AiPlatformSettingsPanel: React.FC<AiPlatformSettingsPanelProps> = (
   const [newTrigType, setNewTrigType] = useState<AutomationTriggerConfig['triggerType']>('manual');
   const [newTrigCondition, setNewTrigCondition] = useState('');
   const [newTrigSkillId, setNewTrigSkillId] = useState<string>('audit-health');
+
+  // --- OpenBot Agent Memories & Skill Ownership (Wave 6 Vault) ---
+  const [opsMemories, setOpsMemories] = useState<
+    Array<{ id: string; agentId: string; text: string; origin: string; site: string; selected: boolean }>
+  >([]);
+  const [opsMemText, setOpsMemText] = useState('');
+  const [opsMemOrigin, setOpsMemOrigin] = useState<'manual' | 'automatic'>('manual');
+  const [opsMemSite, setOpsMemSite] = useState('workspace');
+  const [opsSkillName, setOpsSkillName] = useState('');
+  const [opsSkillContent, setOpsSkillContent] = useState('');
+  const [opsMemBusy, setOpsMemBusy] = useState(false);
+
+  const loadOpsMemories = async (agentId: string) => {
+    try {
+      const res = await fetch(`/api/openbot/ops/memories?agentId=${encodeURIComponent(agentId)}`);
+      const data = await res.json();
+      if (data?.ok) setOpsMemories(data.memories || []);
+    } catch {
+      /* keep silent offline */
+    }
+  };
+
+  useEffect(() => {
+    if (section === 'ai-agents' && selectedAgentId) {
+      void loadOpsMemories(selectedAgentId);
+    }
+  }, [section, selectedAgentId]);
 
   const providerMap = useMemo(
     () => new Map(platformConfig.providers.map((p) => [p.id, p])),
@@ -1610,6 +1637,159 @@ export const AiPlatformSettingsPanel: React.FC<AiPlatformSettingsPanelProps> = (
                   <span className="font-mono-tech text-[10.5px] px-2 py-0.5 rounded-full border border-[var(--border-hairline)] text-[var(--text-primary)] shrink-0">
                     {current.mcpOptIn ? 'OPT-IN' : 'OFF'}
                   </span>
+                </button>
+              </div>
+            </div>
+
+            {/* OpenBot Agent Memories & Managed Skill Ownership (Wave 6) */}
+            <div className="p-3 rounded-[var(--ui-radius-xs)] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono-tech text-[10.5px] uppercase tracking-wider text-[var(--accent-kicker)]">
+                  Ký Ức Agent (agent_memories) &amp; Skill Ownership
+                </span>
+                <span className="font-mono-tech text-[10.5px] text-[var(--text-muted)]">
+                  {opsMemories.length} ký ức · Chống trùng chuẩn hóa
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <input
+                  type="text"
+                  value={opsMemText}
+                  onChange={(e) => setOpsMemText(e.target.value)}
+                  placeholder="Nhập ký ức bền vững cho Agent này..."
+                  className="flex-1 min-w-[200px] h-8 px-2.5 rounded-[var(--ui-radius-xs)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[12px] text-[var(--text-primary)]"
+                />
+                <select
+                  value={opsMemOrigin}
+                  onChange={(e) => setOpsMemOrigin(e.target.value === 'automatic' ? 'automatic' : 'manual')}
+                  className="h-8 px-2 rounded-[var(--ui-radius-xs)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[11.5px] text-[var(--text-primary)]"
+                >
+                  <option value="manual">Manual</option>
+                  <option value="automatic">Automatic</option>
+                </select>
+                <input
+                  type="text"
+                  value={opsMemSite}
+                  onChange={(e) => setOpsMemSite(e.target.value)}
+                  placeholder="site"
+                  className="w-24 h-8 px-2 rounded-[var(--ui-radius-xs)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] font-mono-tech text-[11.5px] text-[var(--text-primary)]"
+                />
+                <button
+                  type="button"
+                  disabled={opsMemBusy || !opsMemText.trim()}
+                  onClick={async () => {
+                    setOpsMemBusy(true);
+                    try {
+                      const res = await fetch('/api/openbot/ops/memories', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ agentId: current.id, text: opsMemText, origin: opsMemOrigin, site: opsMemSite }),
+                      });
+                      const data = await res.json();
+                      if (data?.ok) {
+                        setOpsMemText('');
+                        await loadOpsMemories(current.id);
+                        onFlash(data.deduplicated ? 'Đã gộp ký ức trùng chuẩn hóa' : 'Đã lưu ký ức mới');
+                      } else {
+                        onFlash(data?.error || 'Lỗi lưu ký ức');
+                      }
+                    } finally {
+                      setOpsMemBusy(false);
+                    }
+                  }}
+                  className="h-8 px-3 rounded-[var(--ui-radius-xs)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-hairline)] text-[11.5px] font-semibold text-[var(--text-primary)] cursor-pointer disabled:opacity-40"
+                >
+                  Thêm Ký Ức
+                </button>
+              </div>
+
+              {opsMemories.length > 0 && (
+                <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                  {opsMemories.map((m) => (
+                    <div
+                      key={m.id}
+                      className="px-2.5 py-1.5 rounded-[var(--ui-radius-xs)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex items-center justify-between gap-2 text-[11.5px]"
+                    >
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await fetch(`/api/openbot/ops/memories/${encodeURIComponent(m.id)}/toggle`, {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ selected: !m.selected }),
+                          });
+                          await loadOpsMemories(current.id);
+                        }}
+                        className="flex items-center gap-2 min-w-0 text-left cursor-pointer"
+                      >
+                        <span className="font-mono-tech text-[10.5px] text-[var(--accent-kicker)] shrink-0">
+                          [{m.selected ? 'ON' : 'OFF'}]
+                        </span>
+                        <span className="text-[var(--text-primary)] truncate">{m.text}</span>
+                        <span className="font-mono-tech text-[10px] text-[var(--text-muted)] shrink-0">
+                          {m.origin} · {m.site}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Xóa ký ức"
+                        onClick={async () => {
+                          await fetch(`/api/openbot/ops/memories/${encodeURIComponent(m.id)}`, { method: 'DELETE' });
+                          await loadOpsMemories(current.id);
+                        }}
+                        className="text-[var(--text-muted)] hover:text-[var(--data-coral)] cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border-hairline)]">
+                <input
+                  type="text"
+                  value={opsSkillName}
+                  onChange={(e) => setOpsSkillName(e.target.value)}
+                  placeholder="Tên skill (vd: ops-audit)"
+                  className="w-40 h-8 px-2.5 rounded-[var(--ui-radius-xs)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] font-mono-tech text-[11.5px] text-[var(--text-primary)]"
+                />
+                <input
+                  type="text"
+                  value={opsSkillContent}
+                  onChange={(e) => setOpsSkillContent(e.target.value)}
+                  placeholder="Nội dung SKILL.md cài vào Agents/<id>/skills/"
+                  className="flex-1 min-w-[180px] h-8 px-2.5 rounded-[var(--ui-radius-xs)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[11.5px] text-[var(--text-primary)]"
+                />
+                <button
+                  type="button"
+                  disabled={opsMemBusy || !opsSkillName.trim()}
+                  onClick={async () => {
+                    setOpsMemBusy(true);
+                    try {
+                      const res = await fetch('/api/openbot/ops/skills/install', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          botId: current.id,
+                          skillName: opsSkillName,
+                          skillContent: opsSkillContent || `# ${opsSkillName}\nManaged OpenBot Skill`,
+                        }),
+                      });
+                      const data = await res.json();
+                      onFlash(data?.ok ? `Đã cài skill ${opsSkillName}` : data?.error || 'Lỗi cài skill');
+                      if (data?.ok) {
+                        setOpsSkillName('');
+                        setOpsSkillContent('');
+                      }
+                    } finally {
+                      setOpsMemBusy(false);
+                    }
+                  }}
+                  className="h-8 px-3 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[11.5px] font-semibold text-[var(--text-primary)] cursor-pointer disabled:opacity-40"
+                >
+                  Cài Skill Managed
                 </button>
               </div>
             </div>

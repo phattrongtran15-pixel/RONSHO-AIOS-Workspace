@@ -1,4 +1,27 @@
-export type WorkflowNodeKind = 'trigger' | 'agent' | 'llm' | 'tool' | 'output';
+export type OpenBotWorkflowNodeKind =
+  | 'prompt'
+  | 'asset'
+  | 'llm'
+  | 'agent'
+  | 'image'
+  | 'trigger'
+  | 'condition'
+  | 'approval'
+  | 'output';
+
+export type WorkflowNodeKind = OpenBotWorkflowNodeKind | 'tool';
+
+export const OPENBOT_9_NODE_KINDS: readonly OpenBotWorkflowNodeKind[] = [
+  'prompt',
+  'asset',
+  'llm',
+  'agent',
+  'image',
+  'trigger',
+  'condition',
+  'approval',
+  'output',
+];
 
 export interface WorkflowNode {
   id: string;
@@ -380,6 +403,11 @@ export function exportWorkflowToOpenBotJson(graph: WorkflowGraph): string {
 
 function mapRawNodeKind(rawType: unknown): WorkflowNodeKind {
   const s = String(rawType ?? '').toLowerCase();
+  if (s.includes('prompt')) return 'prompt';
+  if (s.includes('asset')) return 'asset';
+  if (s.includes('image')) return 'image';
+  if (s.includes('condition') || s.includes('branch') || s.includes('if')) return 'condition';
+  if (s.includes('approval') || s.includes('gate')) return 'approval';
   if (s.includes('trigger') || s.includes('cron') || s.includes('webhook')) return 'trigger';
   if (s.includes('agent')) return 'agent';
   if (s.includes('llm') || s.includes('openai') || s.includes('gemini') || s.includes('anthropic')) return 'llm';

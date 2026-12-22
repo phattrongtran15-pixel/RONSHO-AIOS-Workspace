@@ -6,11 +6,17 @@ import {
   Copy,
   Cpu,
   Download,
+  FileText,
   Flag,
+  FolderOpen,
+  GitBranch,
+  History,
+  Image as ImageIcon,
   Layers,
   PanelRight,
   Play,
   Plus,
+  ShieldCheck,
   Trash2,
   Upload,
   Wrench,
@@ -23,14 +29,20 @@ import {
   createBlankWorkflow,
   exportWorkflowToOpenBotJson,
   importWorkflowFromJson,
+  OPENBOT_9_NODE_KINDS,
   WORKFLOW_NODE_HEIGHT,
   WORKFLOW_NODE_WIDTH,
   WORKFLOW_TEMPLATES,
+  type OpenBotWorkflowNodeKind,
   type WorkflowGraph,
   type WorkflowNode,
   type WorkflowNodeKind,
   type WorkflowRunLog,
 } from '../components/workflows/workflowModel';
+
+type OpsFsmState = 'running' | 'approval' | 'stopping' | 'done' | 'failed' | 'stopped';
+type OpsConcurrencyMode = 'skip' | 'queue' | 'parallel';
+interface OpsVersionItem { id: string; reason: string; note: string; createdAt: string; }
 
 const WORKFLOWS_STORAGE_KEY = 'ronsho_workflows_studio_v1';
 
@@ -38,20 +50,45 @@ const NODE_KIND_META: Record<
   WorkflowNodeKind,
   { label: string; badgeClass: string; icon: React.ReactNode }
 > = {
-  trigger: {
-    label: 'Trigger',
-    badgeClass: 'bg-[var(--status-warn-bg)] text-[var(--status-warn)]',
-    icon: <Zap className="w-3.5 h-3.5" strokeWidth={1.75} />,
+  prompt: {
+    label: 'Prompt',
+    badgeClass: 'bg-[var(--bg-elevated)] text-[var(--text-primary)]',
+    icon: <FileText className="w-3.5 h-3.5" strokeWidth={1.75} />,
+  },
+  asset: {
+    label: 'Asset',
+    badgeClass: 'bg-[var(--status-ok-bg)] text-[var(--status-ok)]',
+    icon: <FolderOpen className="w-3.5 h-3.5" strokeWidth={1.75} />,
+  },
+  llm: {
+    label: 'LLM',
+    badgeClass: 'bg-[var(--accent-primary)]/15 text-[var(--accent-kicker)]',
+    icon: <Cpu className="w-3.5 h-3.5" strokeWidth={1.75} />,
   },
   agent: {
     label: 'Agent',
     badgeClass: 'bg-[var(--status-info-bg)] text-[var(--status-info)]',
     icon: <Bot className="w-3.5 h-3.5" strokeWidth={1.75} />,
   },
-  llm: {
-    label: 'LLM',
+  image: {
+    label: 'Image',
+    badgeClass: 'bg-[var(--status-info-bg)] text-[var(--status-info)]',
+    icon: <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.75} />,
+  },
+  trigger: {
+    label: 'Trigger',
+    badgeClass: 'bg-[var(--status-warn-bg)] text-[var(--status-warn)]',
+    icon: <Zap className="w-3.5 h-3.5" strokeWidth={1.75} />,
+  },
+  condition: {
+    label: 'Condition',
+    badgeClass: 'bg-[var(--status-warn-bg)] text-[var(--status-warn)]',
+    icon: <GitBranch className="w-3.5 h-3.5" strokeWidth={1.75} />,
+  },
+  approval: {
+    label: 'Approval',
     badgeClass: 'bg-[var(--accent-primary)]/15 text-[var(--accent-kicker)]',
-    icon: <Cpu className="w-3.5 h-3.5" strokeWidth={1.75} />,
+    icon: <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />,
   },
   tool: {
     label: 'Tool / Image',
@@ -91,6 +128,17 @@ export const M22WorkflowsStudio: React.FC = () => {
   const [copiedJson, setCopiedJson] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [backendOnline, setBackendOnline] = useState(false);
+
+  // OpenBot 9-Node FSM, Concurrency, Versions & Routines Vault Sync
+  const [opsFsmState, setOpsFsmState] = useState<OpsFsmState>('stopped');
+  const [opsConcurrency, setOpsConcurrency] = useState<OpsConcurrencyMode>('skip');
+  const [opsMaxParallel, setOpsMaxParallel] = useState(2);
+  const [opsVersions, setOpsVersions] = useState<OpsVersionItem[]>([]);
+  const [selectedVersionId, setSelectedVersionId] = useState('');
+  const [routineLimitPolicy, setRoutineLimitPolicy] = useState<'wait' | 'skip'>('wait');
+  const [routineMissedPolicy, setRoutineMissedPolicy] = useState<'skip' | 'run-once'>('skip');
+  const [routineRunIn, setRoutineRunIn] = useState<'thread' | 'chat'>('thread');
+  const [opsBusy, setOpsBusy] = useState(false);
 
   // Live step-by-step run simulation / execution trace
   const [isRunning, setIsRunning] = useState(false);
@@ -229,6 +277,145 @@ export const M22WorkflowsStudio: React.FC = () => {
       origX: node.x,
       origY: node.y,
     };
+  };
+
+  useEffect(() => {
+    let mounted = true;
+    const syncOps = async () => {
+      try {
+        const res = await fetch('/api/openbot/ops/workflows');
+        const data = await res.json();
+        if (!mounted || !data?.ok) return;
+        const wf = (data.workflows || []).find((w: { id: string }) => w.id === activeGraph?.id);
+        if (wf) {
+          setOpsFsmState(wf.fsmState || 'stopped');
+          setOpsConcurrency(wf.concurrency?.mode || 'skip');
+          setOpsMaxParallel(Number(wf.concurrency?.maxParallel || 2));
+        }
+        const vers = (data.versions || []).filter((v: { workflowId: string }) => v.workflowId === activeGraph?.id);
+        setOpsVersions(vers);
+        if (vers[0]?.id) setSelectedVersionId(vers[0].id);
+      } catch {
+        /* ignore offline ops fetch */
+      }
+    };
+    void syncOps();
+    return () => {
+      mounted = false;
+    };
+  }, [activeGraph?.id]);
+
+  const toCanonicalNodes = (nodes: WorkflowNode[]) =>
+    nodes.map((n) => ({
+      id: n.id,
+      kind: (n.kind === 'tool' ? 'asset' : n.kind) as OpenBotWorkflowNodeKind,
+      title: n.label,
+      config: n.config,
+    }));
+
+  const handleSaveOpsWorkflow = async (reason: 'auto' | 'run' = 'auto') => {
+    if (!activeGraph || opsBusy) return;
+    setOpsBusy(true);
+    try {
+      const res = await fetch('/api/openbot/ops/workflows', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: activeGraph.id,
+          name: activeGraph.name,
+          description: activeGraph.description,
+          concurrency: { mode: opsConcurrency, maxParallel: opsMaxParallel },
+          nodes: toCanonicalNodes(activeGraph.nodes),
+          edges: activeGraph.edges.map((e) => ({ id: e.id, from: e.source, to: e.target, conditionLabel: e.label })),
+          versionReason: reason,
+        }),
+      });
+      const data = await res.json();
+      if (data?.ok) {
+        setOpsFsmState(data.workflow.fsmState);
+        setOpsVersions((prev) => [data.version, ...prev.filter((v) => v.id !== data.version.id)]);
+        setSelectedVersionId(data.version.id);
+        setSyncNotice(`Đã lưu Vault (${data.version.reason}) · ${data.version.id}`);
+      } else {
+        setSyncNotice(data?.error || 'Lỗi lưu Vault OpenBot');
+      }
+    } finally {
+      setOpsBusy(false);
+    }
+  };
+
+  const handleFsmTransition = async (toState: OpsFsmState) => {
+    if (!activeGraph || opsBusy) return;
+    setOpsBusy(true);
+    try {
+      const res = await fetch(`/api/openbot/ops/workflows/${encodeURIComponent(activeGraph.id)}/transition`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ toState }),
+      });
+      const data = await res.json();
+      if (data?.ok) {
+        setOpsFsmState(data.workflow.fsmState);
+        if (data.runVersion) {
+          setOpsVersions((prev) => [data.runVersion, ...prev]);
+          setSelectedVersionId(data.runVersion.id);
+        }
+        setSyncNotice(`FSM -> ${data.workflow.fsmState}`);
+      } else {
+        setSyncNotice(data?.error || 'Chuyển FSM thất bại (lưu Vault trước)');
+      }
+    } finally {
+      setOpsBusy(false);
+    }
+  };
+
+  const handleRestoreOpsVersion = async () => {
+    if (!activeGraph || !selectedVersionId || opsBusy) return;
+    setOpsBusy(true);
+    try {
+      const res = await fetch(`/api/openbot/ops/workflows/${encodeURIComponent(activeGraph.id)}/restore`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ versionId: selectedVersionId }),
+      });
+      const data = await res.json();
+      if (data?.ok) {
+        setOpsVersions((prev) => [data.version, ...prev]);
+        setSelectedVersionId(data.version.id);
+        setSyncNotice(`Đã khôi phục phiên bản ${data.version.note}`);
+      } else {
+        setSyncNotice(data?.error || 'Khôi phục phiên bản thất bại');
+      }
+    } finally {
+      setOpsBusy(false);
+    }
+  };
+
+  const handleSaveRoutinePolicy = async () => {
+    if (!activeGraph || opsBusy) return;
+    setOpsBusy(true);
+    try {
+      const res = await fetch('/api/openbot/ops/routines', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: `rtn-${activeGraph.id}`,
+          workflowId: activeGraph.id,
+          name: `${activeGraph.name} Routine`,
+          limitPolicy: routineLimitPolicy,
+          missedPolicy: routineMissedPolicy,
+          runIn: routineRunIn,
+        }),
+      });
+      const data = await res.json();
+      setSyncNotice(
+        data?.ok
+          ? `Đã lưu Routine (${routineLimitPolicy} · ${routineMissedPolicy} · ${routineRunIn})`
+          : data?.error || 'Lỗi lưu Routine'
+      );
+    } finally {
+      setOpsBusy(false);
+    }
   };
 
   const handleCanvasPointerMove = (e: React.PointerEvent) => {
@@ -458,6 +645,103 @@ export const M22WorkflowsStudio: React.FC = () => {
         </div>
       )}
 
+      {/* OpenBot 9-Node FSM, Concurrency, Versions & Routine Control Bar */}
+      <div className="px-3 sm:px-4 py-1.5 bg-[var(--bg-surface)]/80 border-b border-[var(--border-hairline)] flex flex-wrap items-center gap-2 text-[11px]">
+        <span className="px-2 py-0.5 rounded-[var(--radius-xs)] bg-[var(--bg-elevated)] font-mono-tech text-[var(--accent-kicker)] uppercase">
+          FSM: {opsFsmState}
+        </span>
+        <select
+          aria-label="Chính sách chạy đồng thời"
+          value={opsConcurrency}
+          onChange={(e) => setOpsConcurrency(e.target.value as OpsConcurrencyMode)}
+          className="h-7 px-2 rounded-[var(--radius-xs)] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[var(--text-primary)]"
+        >
+          <option value="skip">Concurrency: Skip</option>
+          <option value="queue">Concurrency: Queue</option>
+          <option value="parallel">Concurrency: Parallel</option>
+        </select>
+        {opsConcurrency === 'parallel' && (
+          <input
+            type="number"
+            min={2}
+            max={10}
+            aria-label="Số luồng song song"
+            value={opsMaxParallel}
+            onChange={(e) => setOpsMaxParallel(Math.min(10, Math.max(2, Number(e.target.value || 2))))}
+            className="w-14 h-7 px-2 rounded-[var(--radius-xs)] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] font-mono-tech text-[var(--text-primary)]"
+          />
+        )}
+        <button
+          type="button"
+          disabled={opsBusy}
+          onClick={() => void handleSaveOpsWorkflow('auto')}
+          className="h-7 px-2.5 rounded-[var(--radius-xs)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-hairline)] text-[var(--text-primary)] cursor-pointer"
+        >
+          Lưu Vault 9-Node
+        </button>
+        {(['running', 'approval', 'stopping', 'done', 'stopped'] as OpsFsmState[]).map((st) => (
+          <button
+            key={st}
+            type="button"
+            disabled={opsBusy}
+            onClick={() => void handleFsmTransition(st)}
+            className="h-7 px-2 rounded-[var(--radius-xs)] bg-[var(--bg-canvas)] hover:bg-[var(--bg-hover)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-mono-tech cursor-pointer"
+          >
+            {st}
+          </button>
+        ))}
+        <div className="inline-flex items-center gap-1 ml-auto">
+          <History className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+          <select
+            aria-label="Phiên bản quy trình"
+            value={selectedVersionId}
+            onChange={(e) => setSelectedVersionId(e.target.value)}
+            className="h-7 px-2 rounded-[var(--radius-xs)] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[var(--text-primary)] max-w-[160px]"
+          >
+            {opsVersions.length === 0 ? (
+              <option value="">Chưa có snapshot</option>
+            ) : (
+              opsVersions.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.reason} · {v.id}
+                </option>
+              ))
+            )}
+          </select>
+          <button
+            type="button"
+            disabled={opsBusy || !selectedVersionId}
+            onClick={() => void handleRestoreOpsVersion()}
+            className="h-7 px-2 rounded-[var(--radius-xs)] border border-[var(--border-hairline)] text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
+          >
+            Khôi phục
+          </button>
+          <select
+            aria-label="Chính sách Routine"
+            value={`${routineLimitPolicy}:${routineMissedPolicy}:${routineRunIn}`}
+            onChange={(e) => {
+              const [lp, mp, ri] = e.target.value.split(':') as ['wait' | 'skip', 'skip' | 'run-once', 'thread' | 'chat'];
+              setRoutineLimitPolicy(lp);
+              setRoutineMissedPolicy(mp);
+              setRoutineRunIn(ri);
+            }}
+            className="h-7 px-2 rounded-[var(--radius-xs)] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[var(--text-primary)]"
+          >
+            <option value="wait:skip:thread">Routine: wait · skip · thread</option>
+            <option value="wait:run-once:thread">Routine: wait · run-once · thread</option>
+            <option value="skip:skip:chat">Routine: skip · skip · chat</option>
+          </select>
+          <button
+            type="button"
+            disabled={opsBusy}
+            onClick={() => void handleSaveRoutinePolicy()}
+            className="h-7 px-2 rounded-[var(--radius-xs)] border border-[var(--border-hairline)] text-[var(--text-primary)] cursor-pointer"
+          >
+            Lưu Routine
+          </button>
+        </div>
+      </div>
+
       {/* Body: Dot-Grid Canvas + Optional Node Inspector */}
       <div className="flex-1 flex min-h-0 overflow-hidden relative">
         <div
@@ -559,7 +843,7 @@ export const M22WorkflowsStudio: React.FC = () => {
                 <span className="px-2 text-[11px] font-mono-tech text-[var(--text-muted)]">
                   + Thêm nút:
                 </span>
-                {(['trigger', 'agent', 'llm', 'tool', 'output'] as WorkflowNodeKind[]).map((k) => (
+                {OPENBOT_9_NODE_KINDS.map((k) => (
                   <button
                     key={k}
                     type="button"
@@ -752,11 +1036,12 @@ export const M22WorkflowsStudio: React.FC = () => {
                     }
                     className="w-full h-8 px-2.5 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[12.5px] text-[var(--text-primary)]"
                   >
-                    <option value="trigger">Trigger</option>
-                    <option value="agent">Agent</option>
-                    <option value="llm">LLM</option>
-                    <option value="tool">Tool / Image</option>
-                    <option value="output">Output</option>
+                    {OPENBOT_9_NODE_KINDS.map((k) => (
+                      <option key={k} value={k}>
+                        {NODE_KIND_META[k].label}
+                      </option>
+                    ))}
+                    {selectedNode.kind === 'tool' && <option value="tool">Tool (Legacy)</option>}
                   </select>
                 </label>
 

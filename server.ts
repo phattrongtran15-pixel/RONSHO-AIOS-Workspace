@@ -9,6 +9,7 @@ import { createCanary10CoreRouter } from './server/canaryBridge.ts';
 import { registerFunnelAccessGate } from './server/funnelAccessGate.ts';
 import { createOpenBotBotsRouter } from './server/openbotBotsRouter.ts';
 import { createOpenBotChannelsRouter } from './server/openbotChannelsRouter.ts';
+import { createOpenBotWorkflowsMemoryRouter } from './server/openbotWorkflowsMemoryRouter.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -33,6 +34,7 @@ async function startServer() {
   app.use('/api/canary/10-core', createCanary10CoreRouter(BRIDGE_URL));
   app.use('/api/openbot/bots', express.json({ limit: '2mb' }), createOpenBotBotsRouter());
   app.use('/api/openbot/channels', express.json({ limit: '2mb' }), createOpenBotChannelsRouter());
+  app.use('/api/openbot/ops', express.json({ limit: '2mb' }), createOpenBotWorkflowsMemoryRouter());
 
   // 2. 3-Port Live Data Proxy (:8001 MCP Bridge + :3000 Control Center + :8791 Workspace API)
   app.use(
