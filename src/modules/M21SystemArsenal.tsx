@@ -7,8 +7,9 @@ import {
   type ArsenalStateSnapshot,
   type PlaygroundRunResult,
 } from '../components/system/arsenalApi';
+import { PreflightStatusPanel } from '../components/gen3/PreflightStatusPanel';
 
-type ArsenalTab = 'TOOLS' | 'SKILLS' | 'VAULT_FEATURES';
+type ArsenalTab = 'PREFLIGHT' | 'TOOLS' | 'SKILLS' | 'VAULT_FEATURES';
 
 export const M21SystemArsenal: React.FC = () => {
   const [snap, setSnap] = useState<ArsenalStateSnapshot>({
@@ -17,7 +18,7 @@ export const M21SystemArsenal: React.FC = () => {
     lastGoodReadUtc: null,
     errorDetail: null,
   });
-  const [tab, setTab] = useState<ArsenalTab>('TOOLS');
+  const [tab, setTab] = useState<ArsenalTab>('PREFLIGHT');
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [killSwitchLocked, setKillSwitchLocked] = useState(false);
@@ -143,6 +144,7 @@ export const M21SystemArsenal: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-2.5">
         <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap" role="tablist">
           {([
+            ['PREFLIGHT', 'Pre-Flight & Cách ly (6.2–6.3)'],
             ['TOOLS', `AI Tools (${tools.length})`],
             ['SKILLS', `Skills (${skills.length})`],
             ['VAULT_FEATURES', 'Vault & Tính năng'],
@@ -173,7 +175,9 @@ export const M21SystemArsenal: React.FC = () => {
         </div>
       </div>
 
-      {!snap.payload ? (
+      {tab === 'PREFLIGHT' ? (
+        <PreflightStatusPanel />
+      ) : !snap.payload ? (
         <div className="p-8 bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-center text-[13px] text-[var(--text-muted)]">
           {snap.sourceState === 'CHECKING' ? 'Đang kiểm tra nguồn System Arsenal (:8791)...' : 'Không có dữ liệu System Arsenal (QUERY_ERROR) — nút chạy thử đã khóa an toàn.'}
         </div>

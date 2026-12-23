@@ -1,33 +1,91 @@
-import React from 'react';
-import { ArrowLeft, FileText, Grid } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, FileText, Grid, MessageSquare } from 'lucide-react';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { AiCommTab } from '../components/ai-workspace/AiCommTab';
 import { AiMoreToolsTab } from '../components/ai-workspace/AiMoreToolsTab';
 import { AiNoteSoulTab } from '../components/ai-workspace/AiNoteSoulTab';
 import { useAiWorkspaceNavigation } from '../components/ai-workspace/aiWorkspaceStore';
+import { S11ChatCommandPanel } from '../components/gen3/S11ChatCommandPanel';
+
+type S11ViewMode = 'GEN3_LIVE' | 'WORKSPACE_CLASSIC';
 
 export const M17AiSteward: React.FC = () => {
   const { pinnedIds, navState, togglePin, navigateTab, updateAiNavState } =
     useAiWorkspaceNavigation();
+  const [chatView, setChatView] = useState<S11ViewMode>('GEN3_LIVE');
 
   if (navState.tab === 'comm') {
     return (
       <div
         data-testid="ai-workspace-root"
-        className="h-[calc(100dvh-108px-env(safe-area-inset-bottom))] md:h-[calc(100dvh-3rem)] w-full overflow-hidden"
+        className="h-[calc(100dvh-108px-env(safe-area-inset-bottom))] md:h-[calc(100dvh-3rem)] w-full flex flex-col overflow-hidden"
       >
-        <ErrorBoundary
-          key="ai-workspace:comm"
-          scope="ai-workspace:comm"
-          onGoHome={() => navigateTab('comm', null)}
+        <div
+          role="tablist"
+          className="shrink-0 h-10 px-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap"
         >
-          <AiCommTab
-            navState={navState}
-            onUpdateNav={updateAiNavState}
-            onOpenNoteSoul={() => navigateTab('note', null)}
-            onOpenMoreTools={() => navigateTab('more', navState.activeTool)}
-          />
-        </ErrorBoundary>
+          <button
+            type="button"
+            role="tab"
+            data-testid="s11-tab-live-chat"
+            aria-selected={chatView === 'GEN3_LIVE'}
+            onClick={() => setChatView('GEN3_LIVE')}
+            className={`shrink-0 h-7 px-2.5 rounded-[var(--radius-sm)] text-[11.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+              chatView === 'GEN3_LIVE'
+                ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
+                : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)] border border-[var(--border-hairline)]'
+            }`}
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span>Chat 1-1 (:8001)</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={chatView === 'WORKSPACE_CLASSIC'}
+            onClick={() => setChatView('WORKSPACE_CLASSIC')}
+            className={`shrink-0 h-7 px-2.5 rounded-[var(--radius-sm)] text-[11.5px] cursor-pointer ${
+              chatView === 'WORKSPACE_CLASSIC'
+                ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-semibold'
+                : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)] border border-[var(--border-hairline)]'
+            }`}
+          >
+            Workspace Chat Classic
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateTab('note', null)}
+            className="shrink-0 h-7 px-2.5 rounded-[var(--radius-sm)] text-[11.5px] text-[var(--text-secondary)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] cursor-pointer"
+          >
+            Note &amp; Soul
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateTab('more', navState.activeTool)}
+            className="shrink-0 h-7 px-2.5 rounded-[var(--radius-sm)] text-[11.5px] text-[var(--text-secondary)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] cursor-pointer"
+          >
+            More Tools
+          </button>
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-hidden">
+          <ErrorBoundary
+            key={`ai-workspace:comm:${chatView}`}
+            scope="ai-workspace:comm"
+            onGoHome={() => navigateTab('comm', null)}
+          >
+            {chatView === 'GEN3_LIVE' ? (
+              <S11ChatCommandPanel />
+            ) : (
+              <AiCommTab
+                navState={navState}
+                onUpdateNav={updateAiNavState}
+                onOpenNoteSoul={() => navigateTab('note', null)}
+                onOpenMoreTools={() => navigateTab('more', navState.activeTool)}
+              />
+            )}
+          </ErrorBoundary>
+        </div>
       </div>
     );
   }
@@ -37,7 +95,6 @@ export const M17AiSteward: React.FC = () => {
       data-testid="ai-workspace-root"
       className="h-[calc(100dvh-108px-env(safe-area-inset-bottom))] md:h-[calc(100dvh-3rem)] w-full flex flex-col bg-[var(--bg-canvas)] overflow-hidden"
     >
-      {/* Single 44px TopBar when viewing Note & Soul or More Tools */}
       <header className="h-11 shrink-0 px-3 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <button

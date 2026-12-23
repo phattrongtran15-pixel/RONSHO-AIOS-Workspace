@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useRef } from 'react';
+import React, { Suspense, useEffect, useRef } from 'react';
 import { Minimize2 } from 'lucide-react';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { SettingsProvider, useSettings } from './state/SettingsContext';
@@ -22,7 +22,6 @@ import { CommandPaletteModal } from './components/shell/CommandPaletteModal';
 import { SnapshotImportModal } from './components/shell/SnapshotImportModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { StaleBanner } from './components/ui/Primitives';
-import { M01ExecutiveOverview } from './modules/M01ExecutiveOverview';
 import { A2AProtocolProvider } from './state/A2AProtocolContext';
 import { AiosAdapterProvider } from './state/AiosAdapterContext';
 import { StewardProvider } from './state/StewardContext';
@@ -31,66 +30,7 @@ import { UnifiedSplitWorkspace } from './components/studio/UnifiedSplitWorkspace
 import { ContextualSelectionBar } from './components/steward/ContextualSelectionBar';
 import { RonAgentEdgeDock } from './components/shell/RonAgentEdgeDock';
 import { RonDynamicIsland } from './components/shell/RonDynamicIsland';
-
-const M03WorkControl = lazy(() =>
-  import('./modules/M03WorkControl').then((m) => ({ default: m.M03WorkControl }))
-);
-const M03WorkDispatch = lazy(() =>
-  import('./modules/M03WorkDispatch').then((m) => ({ default: m.M03WorkDispatch }))
-);
-const M08LivingArchitecture = lazy(() =>
-  import('./modules/M08LivingArchitecture').then((m) => ({ default: m.M08LivingArchitecture }))
-);
-const M09AssetControl = lazy(() =>
-  import('./modules/M09AssetControl').then((m) => ({ default: m.M09AssetControl }))
-);
-const M10KnowledgeWorkspace = lazy(() =>
-  import('./modules/M10KnowledgeWorkspace').then((m) => ({ default: m.M10KnowledgeWorkspace }))
-);
-const M11ReportStudio = lazy(() =>
-  import('./modules/M11ReportStudio').then((m) => ({ default: m.M11ReportStudio }))
-);
-const M14NativeLiveTrace = lazy(() =>
-  import('./modules/M14NativeLiveTrace').then((m) => ({ default: m.M14NativeLiveTrace }))
-);
-const M15ProjectHub = lazy(() =>
-  import('./modules/M15ProjectHub').then((m) => ({ default: m.M15ProjectHub }))
-);
-const M16SelfHealthContract = lazy(() =>
-  import('./modules/M16SelfHealthContract').then((m) => ({ default: m.M16SelfHealthContract }))
-);
-const M19ChatTruthDomino = lazy(() =>
-  import('./modules/M19ChatTruthDomino').then((m) => ({ default: m.M19ChatTruthDomino }))
-);
-const M20AutomationControl = lazy(() =>
-  import('./modules/M20AutomationControl').then((m) => ({ default: m.M20AutomationControl }))
-);
-const M21SystemArsenal = lazy(() =>
-  import('./modules/M21SystemArsenal').then((m) => ({ default: m.M21SystemArsenal }))
-);
-const M22WorkflowsStudio = lazy(() =>
-  import('./modules/M22WorkflowsStudio').then((m) => ({ default: m.M22WorkflowsStudio }))
-);
-const M23LibraryStudio = lazy(() =>
-  import('./modules/M23LibraryStudio').then((m) => ({ default: m.M23LibraryStudio }))
-);
-const M17AiSteward = lazy(() =>
-  import('./modules/M17AiSteward').then((m) => ({ default: m.M17AiSteward }))
-);
-const VisualRoutingStudio43 = lazy(() =>
-  import('./components/studio/VisualRoutingStudio43').then((m) => ({
-    default: m.VisualRoutingStudio43,
-  }))
-);
-const WsBlockNotePage = lazy(() =>
-  import('./modules/WsBlockNotePage').then((m) => ({ default: m.WsBlockNotePage }))
-);
-const M18AiNotes = lazy(() =>
-  import('./modules/M18AiNotes').then((m) => ({ default: m.M18AiNotes }))
-);
-const MoreSubReportHost = lazy(() =>
-  import('./modules/MoreSubReportHost').then((m) => ({ default: m.MoreSubReportHost }))
-);
+import { WorkspaceModuleSwitch } from './routes/WorkspaceModuleSwitch';
 
 const ControlCenterShell: React.FC = () => {
   const { t } = useI18n();
@@ -153,76 +93,6 @@ const ControlCenterShell: React.FC = () => {
     settings.transitionSpeed,
     settings.reducedMotion
   );
-
-  const renderWorkspace = () => {
-    switch (activeModule) {
-      case 'M01_EXECUTIVE':
-        return <M01ExecutiveOverview />;
-      case 'M02_DECISIONS':
-      case 'M03_WORK':
-        return <M03WorkControl />;
-      case 'M07_VERIFICATION':
-        return <MoreSubReportHost reportId="M07_VERIFICATION" />;
-      case 'M09_ASSETS':
-        return <M09AssetControl />;
-      case 'M04_AI_FLEET':
-      case 'M05_SAFETY_LOCKS':
-        return <MoreSubReportHost reportId="M05_SAFETY_LOCKS" />;
-      case 'M06_RUNTIME_OPS':
-        return <MoreSubReportHost reportId="M06_RUNTIME_OPS" />;
-      case 'M12_A2A_INSPECTOR':
-      case 'M13_A2A_FLEET_COMMAND':
-        return <MoreSubReportHost reportId="M12_A2A_INSPECTOR" />;
-      case 'M16_SELF_HEALTH':
-        return <M16SelfHealthContract />;
-      case 'M14_AGENT_LIVE_TRACE':
-      case 'CMD_TRACES':
-        return <M14NativeLiveTrace />;
-      case 'CMD_WORK':
-        return <M03WorkDispatch />;
-      case 'CMD_SESSIONS':
-      case 'CMD_HEALTH':
-        return <M16SelfHealthContract />;
-      case 'CMD_AI_GUIDE':
-      case 'M08_ARCHITECTURE':
-        return <M08LivingArchitecture />;
-      case 'M20_AUTOMATION_CONTROL':
-        return <M20AutomationControl />;
-      case 'M21_SYSTEM_ARSENAL':
-        return <M21SystemArsenal />;
-      case 'M22_WORKFLOWS':
-        return <M22WorkflowsStudio />;
-      case 'M23_LIBRARY':
-        return <M23LibraryStudio />;
-      case 'M10_KNOWLEDGE':
-        return <M10KnowledgeWorkspace />;
-      case 'M11_REPORTS':
-        return <M11ReportStudio />;
-      case 'M15_PROJECT_HUB':
-        return <M15ProjectHub />;
-      case 'M19_CHAT_TRUTH':
-        return <M19ChatTruthDomino />;
-      case 'M17_AI_STEWARD':
-        return <M17AiSteward />;
-      case 'M18_AI_NOTES':
-        return <M18AiNotes />;
-      case 'WS_ROUTING_43':
-        return <VisualRoutingStudio43 />;
-      case 'WS_BLOCKNOTE':
-        return <WsBlockNotePage />;
-      case 'SUB_CIRCUIT_PROBE':
-      case 'SUB_CODE_TOPOLOGY':
-      case 'SUB_MCP_BRIDGE':
-      case 'SUB_BIN_GUARDIAN':
-      case 'SUB_AI_NOTE_SOUL':
-      case 'SUB_AI_MORE_TOOLS':
-      case 'SUB_LIVING_ARCH_V2':
-      case 'SUB_GOVERNANCE_RULES':
-        return <MoreSubReportHost reportId={activeModule} />;
-      default:
-        return <M01ExecutiveOverview />;
-    }
-  };
 
   return (
     <div
@@ -336,7 +206,7 @@ const ControlCenterShell: React.FC = () => {
                         </div>
                       }
                     >
-                      {renderWorkspace()}
+                      <WorkspaceModuleSwitch activeModule={activeModule} />
                     </Suspense>
                   </ErrorBoundary>
                 </div>
