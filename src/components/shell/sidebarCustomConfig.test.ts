@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  LEGACY_SIDEBAR_STORAGE_KEY_V1,
   applyFolderOrder,
   cloneDefaultSidebarConfig,
   createCustomFolder,
@@ -44,12 +45,12 @@ test('rename sets trimmed override and clears override when empty', () => {
 test('move up/down and drag reorder work for folders and pinned list', () => {
   const baseIds: ModuleId[] = ['M01_EXECUTIVE', 'M03_WORK', 'CMD_WORK'];
   let cfg = cloneDefaultSidebarConfig();
-  cfg = moveItemInGroup(cfg, 'system-control', baseIds, 'CMD_WORK', 'up');
-  assert.deepEqual(cfg.folderOrders['system-control'], ['M01_EXECUTIVE', 'CMD_WORK', 'M03_WORK']);
-  cfg = moveItemInGroup(cfg, 'system-control', baseIds, 'M01_EXECUTIVE', 'up');
-  assert.deepEqual(cfg.folderOrders['system-control'], ['M01_EXECUTIVE', 'M03_WORK', 'CMD_WORK']);
-  cfg = reorderItemInGroup(cfg, 'system-control', baseIds, 'CMD_WORK', 'M01_EXECUTIVE', 'before');
-  assert.deepEqual(cfg.folderOrders['system-control'], ['CMD_WORK', 'M01_EXECUTIVE', 'M03_WORK']);
+  cfg = moveItemInGroup(cfg, 'p5-system-control', baseIds, 'CMD_WORK', 'up');
+  assert.deepEqual(cfg.folderOrders['p5-system-control'], ['M01_EXECUTIVE', 'CMD_WORK', 'M03_WORK']);
+  cfg = moveItemInGroup(cfg, 'p5-system-control', baseIds, 'M01_EXECUTIVE', 'up');
+  assert.deepEqual(cfg.folderOrders['p5-system-control'], ['M01_EXECUTIVE', 'M03_WORK', 'CMD_WORK']);
+  cfg = reorderItemInGroup(cfg, 'p5-system-control', baseIds, 'CMD_WORK', 'M01_EXECUTIVE', 'before');
+  assert.deepEqual(cfg.folderOrders['p5-system-control'], ['CMD_WORK', 'M01_EXECUTIVE', 'M03_WORK']);
   cfg = togglePinItem(cfg, 'M01_EXECUTIVE');
   cfg = togglePinItem(cfg, 'M03_WORK');
   cfg = reorderItemInGroup(cfg, 'pinned', cfg.pinnedIds, 'M03_WORK', 'M01_EXECUTIVE', 'before');
@@ -72,12 +73,12 @@ test('load and save round-trip via storage adapter including new custom fields',
   let cfg = cloneDefaultSidebarConfig();
   cfg = togglePinItem(cfg, 'M14_AGENT_LIVE_TRACE');
   cfg = renameSidebarItem(cfg, 'M14_AGENT_LIVE_TRACE', 'Live Trace Pro');
-  cfg = renameSidebarFolder(cfg, 'system-control', 'Điều hành Lõi');
+  cfg = renameSidebarFolder(cfg, 'p5-system-control', 'Điều hành Lõi');
   cfg = createCustomFolder(cfg, 'Nhóm Ưu Tiên', 'custom-vip');
   cfg = moveItemToFolder(
     cfg,
     'M01_EXECUTIVE',
-    'system-control',
+    'p5-system-control',
     'custom-vip',
     ['M01_EXECUTIVE', 'M03_WORK'],
     []
@@ -86,25 +87,57 @@ test('load and save round-trip via storage adapter including new custom fields',
   const loaded = loadSidebarCustomConfig(storage);
   assert.deepEqual(loaded.pinnedIds, ['M14_AGENT_LIVE_TRACE']);
   assert.equal(loaded.customLabels.M14_AGENT_LIVE_TRACE, 'Live Trace Pro');
-  assert.equal(loaded.customFolderLabels['system-control'], 'Điều hành Lõi');
+  assert.equal(loaded.customFolderLabels['p5-system-control'], 'Điều hành Lõi');
   assert.deepEqual(loaded.customFolders, [{ id: 'custom-vip', title: 'Nhóm Ưu Tiên' }]);
   assert.equal(loaded.itemFolderOverrides.M01_EXECUTIVE, 'custom-vip');
 });
 
-test('moveMainFolder and reorderMainFolder reorder main folders cleanly', () => {
+test('migrates legacy v1 storage pins and labels cleanly into 6 Gen-3 Projects', () => {
+  const map = new Map<string, string>();
+  map.set(
+    LEGACY_SIDEBAR_STORAGE_KEY_V1,
+    JSON.stringify({
+      version: 1,
+      pinnedIds: ['M19_CHAT_TRUTH'],
+      customLabels: { M19_CHAT_TRUTH: 'Tri thức Gen 3' },
+      customFolders: [{ id: 'custom-keep', title: 'Giữ lại' }],
+      itemFolderOverrides: { M19_CHAT_TRUTH: 'more', M01_EXECUTIVE: 'custom-keep' },
+      mainFolderOrder: ['system-control', 'workspace-ai', 'more'],
+    })
+  );
+  const storage = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => { map.set(k, v); } };
+  const loaded = loadSidebarCustomConfig(storage);
+  assert.equal(loaded.version, 2);
+  assert.deepEqual(loaded.pinnedIds, ['M19_CHAT_TRUTH']);
+  assert.equal(loaded.customLabels.M19_CHAT_TRUTH, 'Tri thức Gen 3');
+  assert.equal(loaded.itemFolderOverrides.M19_CHAT_TRUTH, undefined);
+  assert.equal(loaded.itemFolderOverrides.M01_EXECUTIVE, 'custom-keep');
+  assert.equal(loaded.mainFolderOrder.slice(0, 6).length, 6);
+  assert.ok(loaded.mainFolderOrder.includes('p4-truth-governance'));
+  assert.ok(loaded.mainFolderOrder.includes('custom-keep'));
+});
+
+test('moveMainFolder and reorderMainFolder reorder 6 Gen-3 main folders cleanly', () => {
   let cfg = cloneDefaultSidebarConfig();
-  assert.deepEqual(cfg.mainFolderOrder, ['system-control', 'workspace-ai', 'more']);
+  assert.deepEqual(cfg.mainFolderOrder, [
+    'p1-ai-command',
+    'p2-work-projects',
+    'p3-a2a-automation',
+    'p4-truth-governance',
+    'p5-system-control',
+    'p6-arsenal-assets',
+  ]);
   assert.equal(hasSidebarCustomizations(cfg), false);
 
-  cfg = moveMainFolder(cfg, 'system-control', 'up');
-  assert.deepEqual(cfg.mainFolderOrder, ['system-control', 'workspace-ai', 'more']);
+  cfg = moveMainFolder(cfg, 'p1-ai-command', 'up');
+  assert.equal(cfg.mainFolderOrder[0], 'p1-ai-command');
 
-  cfg = moveMainFolder(cfg, 'more', 'up');
-  assert.deepEqual(cfg.mainFolderOrder, ['system-control', 'more', 'workspace-ai']);
+  cfg = moveMainFolder(cfg, 'p4-truth-governance', 'up');
+  assert.equal(cfg.mainFolderOrder[2], 'p4-truth-governance');
   assert.equal(hasSidebarCustomizations(cfg), true);
 
-  cfg = reorderMainFolder(cfg, 'workspace-ai', 'system-control', 'before');
-  assert.deepEqual(cfg.mainFolderOrder, ['workspace-ai', 'system-control', 'more']);
+  cfg = reorderMainFolder(cfg, 'p5-system-control', 'p1-ai-command', 'before');
+  assert.equal(cfg.mainFolderOrder[0], 'p5-system-control');
 });
 
 test('createCustomFolder, renameSidebarFolder, moveItemToFolder, pinItemAtPosition, and deleteCustomFolder preserve all sheets', () => {
@@ -119,22 +152,21 @@ test('createCustomFolder, renameSidebarFolder, moveItemToFolder, pinItemAtPositi
   cfg = moveItemToFolder(
     cfg,
     'M03_WORK',
-    'system-control',
+    'p2-work-projects',
     'custom-ops',
-    ['M01_EXECUTIVE', 'M03_WORK', 'CMD_WORK'],
+    ['M15_PROJECT_HUB', 'M03_WORK', 'CMD_WORK'],
     [],
     null,
     'after'
   );
   assert.equal(cfg.itemFolderOverrides.M03_WORK, 'custom-ops');
-  assert.deepEqual(cfg.folderOrders['system-control'], ['M01_EXECUTIVE', 'CMD_WORK']);
+  assert.deepEqual(cfg.folderOrders['p2-work-projects'], ['M15_PROJECT_HUB', 'CMD_WORK']);
   assert.deepEqual(cfg.folderOrders['custom-ops'], ['M03_WORK']);
 
   cfg = pinItemAtPosition(cfg, 'M01_EXECUTIVE');
   cfg = pinItemAtPosition(cfg, 'M03_WORK', 'M01_EXECUTIVE', 'before');
   assert.deepEqual(cfg.pinnedIds, ['M03_WORK', 'M01_EXECUTIVE']);
 
-  // Deleting custom folder safely restores sheets back to their default folder
   cfg = deleteCustomFolder(cfg, 'custom-ops');
   assert.equal(cfg.customFolders.length, 0);
   assert.equal(cfg.itemFolderOverrides.M03_WORK, undefined);

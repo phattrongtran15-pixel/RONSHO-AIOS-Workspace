@@ -28,6 +28,7 @@ import { useSettings } from '../../state/SettingsContext';
 import { useAiosAdapter } from '../../state/AiosAdapterContext';
 import type { ModuleId } from '../../types/controlCenter';
 import {
+  SIDEBAR_CUSTOM_STORAGE_KEY,
   SIDEBAR_LONG_PRESS_MS,
   applyFolderOrder,
   cloneDefaultSidebarConfig,
@@ -51,6 +52,7 @@ import {
   type SidebarFolderId,
   type SidebarGroupId,
 } from './sidebarCustomConfig';
+import { GEN3_SIX_PROJECTS } from '../../config/gen3SixProjectRegistry';
 import { SidebarItemRow, type SidebarRowItem } from './SidebarItemRow';
 
 interface NavFolderItem {
@@ -80,6 +82,7 @@ type DragState =
 interface DefaultNavFolder {
   id: DefaultSidebarFolderId;
   title: string;
+  commitmentVi?: string;
   items: NavFolderItem[];
 }
 
@@ -98,9 +101,12 @@ export const SidebarNav: React.FC = () => {
   const collapsed = sidebarCollapsed;
 
   const [openFolders, setOpenFolders] = useState<Record<string, boolean>>({
-    'system-control': true,
-    'workspace-ai': true,
-    more: true,
+    'p1-ai-command': true,
+    'p2-work-projects': true,
+    'p3-a2a-automation': true,
+    'p4-truth-governance': true,
+    'p5-system-control': true,
+    'p6-arsenal-assets': true,
   });
   const [customConfig, setCustomConfig] = useState<SidebarCustomConfig>(() => loadSidebarCustomConfig());
   const [openMenuKey, setOpenMenuKey] = useState<string | null>(null);
@@ -138,7 +144,7 @@ export const SidebarNav: React.FC = () => {
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key === 'ronsho.sidebar.custom.v1') {
+      if (event.key === SIDEBAR_CUSTOM_STORAGE_KEY) {
         setCustomConfig(loadSidebarCustomConfig());
       }
     };
@@ -183,75 +189,33 @@ export const SidebarNav: React.FC = () => {
   );
 
   const rawNavFolders: DefaultNavFolder[] = useMemo(
-    () => [
-      {
-        id: 'system-control',
-        title: 'System Control',
-        items: [
-          { id: 'M01_EXECUTIVE', label: 'Tổng quan Hệ thống' },
-          {
-            id: 'M03_WORK',
-            label: 'Quản lý Công việc & Phê duyệt',
-            shortTag: p0Decisions > 0 ? `${p0Decisions} P0` : `${snapshot.works.length}`,
-            severity: p0Decisions > 0 ? 'warning' : 'nominal',
-          },
-          { id: 'CMD_WORK', label: 'Bảng Điều phối Công việc' },
-          { id: 'M09_ASSETS', label: 'Quản trị Tài sản Hệ thống' },
-          {
-            id: 'M16_SELF_HEALTH',
-            label: 'Giám sát Sức khỏe Hệ thống',
-            shortTag:
-              degradedServices + diagnosticReport.sick_count > 0
-                ? `${degradedServices + diagnosticReport.sick_count} lỗi`
-                : 'Ổn định',
-            severity:
-              degradedServices + diagnosticReport.sick_count > 0 ? 'critical' : 'nominal',
-          },
-          { id: 'M14_AGENT_LIVE_TRACE', label: 'Nhật ký Truy vết Trực tiếp' },
-          { id: 'M08_ARCHITECTURE', label: 'Kiến trúc Sống & Hợp đồng' },
-          { id: 'M20_AUTOMATION_CONTROL', label: 'Tự động hóa & Tiến trình nền' },
-        ],
-      },
-      {
-        id: 'workspace-ai',
-        title: 'Workspace AI',
-        items: [
-          { id: 'M17_AI_STEWARD', label: 'Trợ lý AI & Hội thoại' },
-          {
-            id: 'WS_ROUTING_43',
-            label: 'Điều phối Mô hình AI (43)',
-            shortTag: '43',
-            severity: 'nominal',
-          },
-          { id: 'WS_BLOCKNOTE', label: 'Trình soạn thảo Tài liệu' },
-          { id: 'M21_SYSTEM_ARSENAL', label: 'Kho Công cụ & Kỹ năng AI' },
-          { id: 'M22_WORKFLOWS', label: 'Quy trình trực quan (Workflows)' },
-          { id: 'M23_LIBRARY', label: 'Thư viện hệ thống' },
-        ],
-      },
-      {
-        id: 'more',
-        title: 'More',
-        items: [
-          { id: 'SUB_LIVING_ARCH_V2', label: 'Hồ sơ Kiến trúc 4 Tầng & MCP', subReportOrigin: 'Kiến trúc Sống & Hợp đồng' },
-          { id: 'M15_PROJECT_HUB', label: 'Quản lý Dự án' },
-          { id: 'M10_KNOWLEDGE', label: 'Quy trình Vận hành (SOP)' },
-          { id: 'M11_REPORTS', label: 'Trung tâm Xuất Báo cáo' },
-          { id: 'M19_CHAT_TRUTH', label: 'Phân tích Tri thức Hội thoại' },
-          { id: 'M18_AI_NOTES', label: 'Ghi chú AI & Bảng vẽ', subReportOrigin: 'Trợ lý AI & Hội thoại' },
-          { id: 'M07_VERIFICATION', label: 'Kiểm định Chất lượng Độc lập', subReportOrigin: 'Quản lý Công việc & Phê duyệt' },
-          { id: 'M05_SAFETY_LOCKS', label: 'Phiên AI & Khóa Tệp Độc quyền', subReportOrigin: 'Giám sát Sức khỏe Hệ thống' },
-          { id: 'M06_RUNTIME_OPS', label: 'Hạ tầng Mạng, Uptime & Hiệu suất', subReportOrigin: 'Giám sát Sức khỏe Hệ thống' },
-          { id: 'M12_A2A_INSPECTOR', label: 'Liên kết Tác nhân & Sự cố', subReportOrigin: 'Giám sát Sức khỏe Hệ thống' },
-          { id: 'SUB_CIRCUIT_PROBE', label: 'Kiểm thử Chủ động (Probes)', subReportOrigin: 'Giám sát Sức khỏe Hệ thống' },
-          { id: 'SUB_CODE_TOPOLOGY', label: 'Bản đồ Phụ thuộc Mã nguồn', subReportOrigin: 'Kiến trúc Hệ thống' },
-          { id: 'SUB_MCP_BRIDGE', label: 'Cổng Kết nối MCP & Tích hợp', subReportOrigin: 'Kiến trúc Hệ thống' },
-          { id: 'SUB_BIN_GUARDIAN', label: 'Cách ly & Dọn dẹp Hệ thống', subReportOrigin: 'Kiến trúc Hệ thống' },
-          { id: 'SUB_AI_NOTE_SOUL', label: 'Bộ nhớ & Nhân cách AI', subReportOrigin: 'Trợ lý AI & Hội thoại' },
-          { id: 'SUB_AI_MORE_TOOLS', label: 'Tiện ích AI Mở rộng', subReportOrigin: 'Trợ lý AI & Hội thoại' },
-        ],
-      },
-    ],
+    () =>
+      GEN3_SIX_PROJECTS.map((proj) => ({
+        id: proj.folderId,
+        title: proj.titleVi,
+        commitmentVi: proj.commitmentVi,
+        items: proj.sheets.map((sh) => {
+          const item: NavFolderItem = {
+            id: sh.moduleId,
+            label: sh.labelVi,
+          };
+          if (sh.moduleId === 'M03_WORK') {
+            item.shortTag = p0Decisions > 0 ? `${p0Decisions} P0` : `${snapshot.works.length}`;
+            item.severity = p0Decisions > 0 ? 'warning' : 'nominal';
+          } else if (sh.moduleId === 'M16_SELF_HEALTH') {
+            const totalSick = degradedServices + diagnosticReport.sick_count;
+            item.shortTag = totalSick > 0 ? `${totalSick} lỗi` : 'Ổn định';
+            item.severity = totalSick > 0 ? 'critical' : 'nominal';
+          } else if (sh.moduleId === 'WS_ROUTING_43') {
+            item.shortTag = '43';
+            item.severity = 'nominal';
+          } else if (sh.moduleId === 'M19_CHAT_TRUTH') {
+            item.shortTag = 'Gen3';
+            item.severity = 'nominal';
+          }
+          return item;
+        }),
+      })),
     [p0Decisions, snapshot.works.length, degradedServices, diagnosticReport.sick_count]
   );
 
@@ -279,7 +243,7 @@ export const SidebarNav: React.FC = () => {
     const folderBuckets = new Map<SidebarFolderId, NavFolderItem[]>();
     const folderDefs = new Map<
       SidebarFolderId,
-      { defaultTitle: string; title: string; isRenamed: boolean; isCustom: boolean }
+      { defaultTitle: string; title: string; commitmentVi?: string; isRenamed: boolean; isCustom: boolean }
     >();
 
     for (const def of rawNavFolders) {
@@ -289,6 +253,7 @@ export const SidebarNav: React.FC = () => {
       folderDefs.set(def.id, {
         defaultTitle: def.title,
         title: hasOverride ? customLabel : def.title,
+        commitmentVi: def.commitmentVi,
         isRenamed: hasOverride,
         isCustom: false,
       });
@@ -322,6 +287,7 @@ export const SidebarNav: React.FC = () => {
           id,
           defaultTitle: meta.defaultTitle,
           title: meta.title,
+          commitmentVi: meta.commitmentVi,
           isRenamed: meta.isRenamed,
           isCustom: meta.isCustom,
           items: applyFolderOrder(bucket, customConfig.folderOrders[id]).map(toRowItem),
@@ -381,7 +347,7 @@ export const SidebarNav: React.FC = () => {
   const handleMoveToFolder = useCallback(
     (id: ModuleId, fromGroupId: SidebarGroupId, targetFolderId: SidebarFolderId) => {
       const sourceFolder =
-        fromGroupId === 'pinned' ? itemEffectiveFolderMap.get(id) ?? 'system-control' : fromGroupId;
+        fromGroupId === 'pinned' ? itemEffectiveFolderMap.get(id) ?? 'p5-system-control' : fromGroupId;
       if (sourceFolder === targetFolderId) return;
       setOpenFolders((prev) => ({ ...prev, [targetFolderId]: true }));
       setCustomConfig((p) =>
@@ -748,7 +714,7 @@ export const SidebarNav: React.FC = () => {
         ) : (
           <>
             <div className="px-1 pt-0.5 flex items-center justify-between gap-1 text-[10.5px] font-mono-tech text-[var(--text-muted)]">
-              <span className="truncate">{orderedFolders.length} THƯ MỤC · {totalReportCount} BÁO CÁO</span>
+              <span className="truncate">{orderedFolders.length} DỰ ÁN · {totalReportCount} TRANG</span>
               <span className="inline-flex items-center gap-1 shrink-0">
                 <button
                   type="button"
@@ -1049,7 +1015,11 @@ export const SidebarNav: React.FC = () => {
                           toggleFolder(folder.id);
                         }}
                         aria-expanded={isOpen}
-                        title={`${folder.title} · Giữ chuột 0.3s / kéo ⋮⋮ để đổi vị trí · Double-click đổi tên`}
+                        title={
+                          folder.commitmentVi
+                            ? `${folder.title} — ${folder.commitmentVi}`
+                            : `${folder.title} · Giữ chuột 0.3s / kéo ⋮⋮ để đổi vị trí · Double-click đổi tên`
+                        }
                         className={`flex-1 min-w-0 flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg text-[11.5px] font-medium select-none transition-colors cursor-pointer ${
                           folderHasActive
                             ? 'text-[var(--text-primary)]'

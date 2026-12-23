@@ -171,26 +171,29 @@ export interface LivingArchRepoModel {
 }
 
 const FOLDER_META: Record<string, { group: C4LayerGroup; roleVi: string }> = {
-  '00_control_plane': { group: 'CONTROL_PLANE', roleVi: 'Mặt phẳng điều khiển trung tâm, bootstrap & cấu hình hệ thống' },
-  '01_governance_and_security': { group: 'GOVERNANCE_AUDIT', roleVi: 'Hiến pháp quản trị, chính sách bảo mật & phân quyền T4' },
-  '02_domains': { group: 'DOMAINS_PRODUCTS', roleVi: 'Miền nghiệp vụ chuyên sâu & tài sản tri thức lĩnh vực' },
-  '02_core_x_engine': { group: 'CORE_ENGINE', roleVi: 'Động cơ xử lý lõi bổ trợ (Core X Engine)' },
-  '03_capabilities_and_assets': { group: 'CORE_ENGINE', roleVi: 'Kho năng lực tái sử dụng, công cụ & tài sản chuẩn' },
-  '04_orchestration': { group: 'CONTROL_PLANE', roleVi: 'Điều phối tác nhân AI, định tuyến luồng & hợp đồng A2A' },
-  '05_data_and_state': { group: 'CORE_ENGINE', roleVi: 'Kho dữ liệu trạng thái lõi (AIOS.db), snapshot & bàn giao' },
-  '06_assurance_and_audit': { group: 'GOVERNANCE_AUDIT', roleVi: 'Kiểm định độc lập, biên lai bằng chứng & kiểm toán' },
-  '07_deploy_and_ops': { group: 'RUNTIME_OPS', roleVi: 'Triển khai vận hành, dịch vụ nền, CI/CD & giám sát' },
-  '08_DOCUMENT_CONTROL': { group: 'GOVERNANCE_AUDIT', roleVi: 'Kiểm soát tài liệu chuẩn, SOP & danh mục ban hành' },
-  '98_SANDBOX': { group: 'SANDBOX_EXTERNAL', roleVi: 'Khu cách ly thử nghiệm (Sandbox) chờ đối soát hoặc dọn dẹp' },
-  core: { group: 'CORE_ENGINE', roleVi: '10 mô-đun lõi kiến trúc (B01–B10) & mã nguồn nền tảng' },
-  runtime: { group: 'RUNTIME_OPS', roleVi: 'Tiến trình chạy thực tế, API Gateway, MCP Bridge & worker' },
-  products: { group: 'DOMAINS_PRODUCTS', roleVi: 'Các sản phẩm hoàn chỉnh & giao diện người dùng (Studio)' },
-  capabilities: { group: 'CORE_ENGINE', roleVi: 'Kho kỹ năng chuẩn SSOT (capabilities/skills) & công cụ' },
-  '.agents': { group: 'RUNTIME_OPS', roleVi: 'Cấu hình phiên tác nhân AI cục bộ & liên kết kỹ năng' },
-  tests: { group: 'GOVERNANCE_AUDIT', roleVi: 'Bộ kiểm thử tự động, kiểm thử tích hợp & E2E' },
-  governance: { group: 'GOVERNANCE_AUDIT', roleVi: 'Quy tắc chuẩn hóa, lược đồ và chính sách cấp kho' },
-  docs: { group: 'GOVERNANCE_AUDIT', roleVi: 'Tài liệu kiến trúc & hướng dẫn kỹ thuật' },
-  '<USER_HOME>': { group: 'SANDBOX_EXTERNAL', roleVi: 'Liên kết cấu hình môi trường người dùng ngoài kho chính' },
+  // Canonical 7+1 Repository Topology (governance/ROOT_TREE_CONTRACT.yaml)
+  governance: { group: 'GOVERNANCE_AUDIT', roleVi: 'Hiến pháp SYSTEM_LAW, danh bạ dịch vụ, chính sách & manifest Gen 3' },
+  core: { group: 'CORE_ENGINE', roleVi: '10 mô-đun lõi kiến trúc (B01–B10 · 3-2-4+1) & mã nguồn nền tảng' },
+  runtime: { group: 'RUNTIME_OPS', roleVi: 'Bootstrap, Hooks, MCP Bridge :8001, Chính sách biên dịch & Ops' },
+  capabilities: { group: 'CORE_ENGINE', roleVi: 'Kho kỹ năng chuẩn SSOT (skills), Chat Truth 4-nhà & Vision Recon' },
+  products: { group: 'DOMAINS_PRODUCTS', roleVi: 'Các sản phẩm hoàn chỉnh & giao diện điều hành RON-SHO Workspace' },
+  docs: { group: 'GOVERNANCE_AUDIT', roleVi: 'Bách khoa 10 Blocks, Hiến chương, SOP & Runbook vận hành' },
+  tests: { group: 'GOVERNANCE_AUDIT', roleVi: 'Bộ kiểm thử hợp đồng, kiểm định hồi quy & cổng kiến trúc' },
+  sandbox: { group: 'SANDBOX_EXTERNAL', roleVi: 'Vùng thử nghiệm cách ly (+1) — cấm mã sản xuất import ngược' },
+  '.agents': { group: 'RUNTIME_OPS', roleVi: 'Cấu hình phiên tác nhân AI cục bộ & liên kết kỹ năng SSOT' },
+  '<USER_HOME>': { group: 'SANDBOX_EXTERNAL', roleVi: 'Liên kết cấu hình Single Vault ngoài kho chính (%LOCALAPPDATA%)' },
+  // Historical legacy aliases (only shown when importing pre-7+1 snapshots)
+  '00_control_plane': { group: 'CONTROL_PLANE', roleVi: '[LEGACY] Đã hợp nhất về runtime/bootstrap & governance/' },
+  '01_governance_and_security': { group: 'GOVERNANCE_AUDIT', roleVi: '[LEGACY] Đã hợp nhất về governance/' },
+  '02_domains': { group: 'DOMAINS_PRODUCTS', roleVi: '[LEGACY] Đã hợp nhất về products/ & capabilities/' },
+  '02_core_x_engine': { group: 'CORE_ENGINE', roleVi: '[LEGACY] Đã hợp nhất về core/' },
+  '03_capabilities_and_assets': { group: 'CORE_ENGINE', roleVi: '[LEGACY] Đã hợp nhất về capabilities/' },
+  '04_orchestration': { group: 'CONTROL_PLANE', roleVi: '[LEGACY] Đã hợp nhất về core/b06 & core/b10' },
+  '05_data_and_state': { group: 'CORE_ENGINE', roleVi: '[LEGACY] Đã tách sang Single Vault ngoài kho (core/b07)' },
+  '06_assurance_and_audit': { group: 'GOVERNANCE_AUDIT', roleVi: '[LEGACY] Đã hợp nhất về core/b08 & tests/' },
+  '07_deploy_and_ops': { group: 'RUNTIME_OPS', roleVi: '[LEGACY] Đã hợp nhất về runtime/ops & runtime/bridge' },
+  '08_DOCUMENT_CONTROL': { group: 'GOVERNANCE_AUDIT', roleVi: '[LEGACY] Đã hợp nhất về docs/' },
+  '98_SANDBOX': { group: 'SANDBOX_EXTERNAL', roleVi: '[LEGACY] Đã hợp nhất về sandbox/' },
 };
 
 export function normalizeRepoRelPath(rawEndpoint: string | undefined): string {
@@ -294,24 +297,17 @@ function buildCanonicalArchitectureLinks(
     });
   };
 
-  // Core operational & data architecture links in RON-SHO
-  pushIfBoth('products', 'runtime', 'Gọi API Gateway & SSE Live Stream', 'DATA_FLOW', 28);
-  pushIfBoth('runtime', 'core', 'Thực thi 10 Mô-đun Lõi (B01–B10)', 'DEPENDENCY', 32);
-  pushIfBoth('runtime', '05_data_and_state', 'Đọc/Ghi trạng thái & AIOS.db', 'DATA_FLOW', 30);
-  pushIfBoth('core', '05_data_and_state', 'Lưu trữ giao dịch, khóa tệp & biên lai', 'DATA_FLOW', 26);
-  pushIfBoth('00_control_plane', 'core', 'Cấp cấu hình khởi tạo & ràng buộc phiên', 'DEPENDENCY', 22);
-  pushIfBoth('00_control_plane', '04_orchestration', 'Định tuyến chính sách & quyền điều phối', 'DEPENDENCY', 18);
-  pushIfBoth('04_orchestration', 'runtime', 'Điều phối tác nhân A2A & hàng đợi', 'DATA_FLOW', 20);
-  pushIfBoth('04_orchestration', '.agents', 'Nạp hồ sơ tác nhân & phiên cục bộ', 'DEPENDENCY', 16);
-  pushIfBoth('.agents', 'capabilities', 'Liên kết Junction kho kỹ năng SSOT', 'DEPENDENCY', 24);
-  pushIfBoth('03_capabilities_and_assets', 'capabilities', 'Chuẩn hóa năng lực & danh mục công cụ', 'DEPENDENCY', 15);
-  pushIfBoth('01_governance_and_security', '00_control_plane', 'Áp đặt hiến pháp & cổng phê duyệt T4', 'GOVERNANCE', 21);
-  pushIfBoth('06_assurance_and_audit', 'core', 'Kiểm định độc lập & đối soát SHA-256', 'GOVERNANCE', 19);
-  pushIfBoth('06_assurance_and_audit', '05_data_and_state', 'Ghi biên lai xác minh & nhật ký kiểm toán', 'GOVERNANCE', 17);
-  pushIfBoth('07_deploy_and_ops', 'runtime', 'Quản lý tiến trình nền, cổng & Uptime', 'DEPENDENCY', 23);
-  pushIfBoth('tests', 'core', 'Kiểm thử hợp đồng & hồi quy E2E', 'GOVERNANCE', 14);
-  pushIfBoth('02_domains', '05_data_and_state', 'Đồng bộ tri thức miền & sản phẩm đầu ra', 'DATA_FLOW', 16);
-  pushIfBoth('08_DOCUMENT_CONTROL', '01_governance_and_security', 'Ban hành SOP & chuẩn hóa tài liệu', 'GOVERNANCE', 12);
+  // Canonical 7+1 Architecture Links (governance/ROOT_TREE_CONTRACT.yaml)
+  pushIfBoth('products', 'runtime', 'Gọi API Gateway & SSE Live Stream (:8001 / :8791)', 'DATA_FLOW', 28);
+  pushIfBoth('runtime', 'core', 'Thực thi 10 Mô-đun Lõi B01–B10 & Rào chắn B03', 'DEPENDENCY', 32);
+  pushIfBoth('governance', 'runtime', 'Áp đặt Hiến pháp SYSTEM_LAW & Manifest Gen 3', 'GOVERNANCE', 26);
+  pushIfBoth('governance', 'core', 'Đóng dấu ranh giới 10 Core Blocks & 7+1', 'GOVERNANCE', 24);
+  pushIfBoth('runtime', 'capabilities', 'Gọi kỹ năng SSOT, 4-Nhà Free & Vision Recon', 'DATA_FLOW', 22);
+  pushIfBoth('.agents', 'capabilities', 'Liên kết kho kỹ năng SSOT (GP-09)', 'DEPENDENCY', 24);
+  pushIfBoth('tests', 'core', 'Kiểm thử hợp đồng 10 Blocks & hồi quy E2E', 'GOVERNANCE', 20);
+  pushIfBoth('tests', 'runtime', 'Kiểm định GP-04 Temp DB & Governance Compiler', 'GOVERNANCE', 18);
+  pushIfBoth('docs', 'governance', 'Xuất bản 1 chiều Bách khoa & Runbook từ SSOT', 'GOVERNANCE', 15);
+  pushIfBoth('sandbox', 'tests', 'Cách ly thử nghiệm (+1) trước khi vào sản xuất', 'GOVERNANCE', 12);
 
   // Add real migration-debt links inferred directly from placement_guidance!
   const debtPairs = new Map<string, number>();
@@ -384,8 +380,8 @@ function buildArchifyFlows(hasMisplaced: boolean, hasSandbox: boolean): ArchifyL
         },
         {
           step: 4,
-          service: 'Core DB (05_data_and_state)',
-          folderRef: '05_data_and_state',
+          service: 'Single Vault DB (core/b07)',
+          folderRef: 'core',
           eventName: 'db.transaction.commit',
           contractRule: 'Ghi nguyên tử + đọc lại xác minh (Readback)',
           latencyMs: 21,
@@ -394,8 +390,8 @@ function buildArchifyFlows(hasMisplaced: boolean, hasSandbox: boolean): ArchifyL
         },
         {
           step: 5,
-          service: 'Audit Ledger (06_assurance_and_audit)',
-          folderRef: '06_assurance_and_audit',
+          service: 'Audit Ledger (core/b08 · tests)',
+          folderRef: 'tests',
           eventName: 'audit.receipt.append',
           contractRule: 'Ghi biên lai SHA-256 không thể sửa xóa',
           latencyMs: 6,
@@ -414,8 +410,8 @@ function buildArchifyFlows(hasMisplaced: boolean, hasSandbox: boolean): ArchifyL
       spans: [
         {
           step: 1,
-          service: 'Orchestrator (04_orchestration)',
-          folderRef: '04_orchestration',
+          service: 'Orchestrator (core/b06 · b10)',
+          folderRef: 'core',
           eventName: 'lock.acquire.request',
           contractRule: 'Khai báo scope_path & TTL rõ ràng',
           latencyMs: 7,
@@ -444,8 +440,8 @@ function buildArchifyFlows(hasMisplaced: boolean, hasSandbox: boolean): ArchifyL
         },
         {
           step: 4,
-          service: 'Telemetry Stream (07_deploy_and_ops)',
-          folderRef: '07_deploy_and_ops',
+          service: 'Telemetry Stream (runtime/bridge)',
+          folderRef: 'runtime',
           eventName: 'trace.conflict.emitted',
           contractRule: 'Đẩy sự kiện lên Nhật ký Truy vết Trực tiếp < 100ms',
           latencyMs: 9,
@@ -456,9 +452,9 @@ function buildArchifyFlows(hasMisplaced: boolean, hasSandbox: boolean): ArchifyL
     },
     {
       id: 'FLOW-LOG-03',
-      name: 'Luồng Đối soát Vị trí Kho & Cách ly Tệp Sai Phân khu',
+      name: 'Luồng Đối soát Vị trí Kho 7+1 & Cách ly Tệp Sai Phân khu',
       trigger: 'CRON /api/assets/placement-audit',
-      description: 'Kiểm thử luồng quét cây thư mục phát hiện tệp đặt nhầm phân khu hoặc tồn đọng trong Sandbox trước khi đóng gói phát hành.',
+      description: 'Kiểm thử luồng quét cây thư mục 7+1 phát hiện tệp đặt nhầm phân khu hoặc tồn đọng trong sandbox/ trước khi đóng gói phát hành.',
       overallStatus: hasMisplaced || hasSandbox ? 'WARN' : 'PASS',
       totalLatencyMs: 142,
       spans: [
@@ -474,10 +470,10 @@ function buildArchifyFlows(hasMisplaced: boolean, hasSandbox: boolean): ArchifyL
         },
         {
           step: 2,
-          service: 'Governance Policy (01_governance_and_security)',
-          folderRef: '01_governance_and_security',
+          service: 'Governance Policy (governance/)',
+          folderRef: 'governance',
           eventName: 'placement.rules.eval',
-          contractRule: 'Không còn tệp sản xuất nằm sai phân khu kiến trúc',
+          contractRule: 'Không còn tệp sản xuất nằm sai phân khu kiến trúc 7+1',
           latencyMs: 41,
           status: hasMisplaced ? 'WARN' : 'PASS',
           sampleLog: hasMisplaced
@@ -486,18 +482,18 @@ function buildArchifyFlows(hasMisplaced: boolean, hasSandbox: boolean): ArchifyL
         },
         {
           step: 3,
-          service: 'Quarantine Guard (98_SANDBOX)',
-          folderRef: '98_SANDBOX',
+          service: 'Quarantine Guard (sandbox/)',
+          folderRef: 'sandbox',
           eventName: 'sandbox.boundary.check',
-          contractRule: 'Tệp trong Sandbox không được import trực tiếp vào core/runtime',
+          contractRule: 'Tệp trong sandbox/ không được import trực tiếp vào core/runtime',
           latencyMs: 28,
           status: hasSandbox ? 'WARN' : 'PASS',
           sampleLog: '{"span":"03","sandbox_isolated":true,"cross_import_violations":0,"pending_triage":true}',
         },
         {
           step: 4,
-          service: 'Evidence Exporter (06_assurance_and_audit)',
-          folderRef: '06_assurance_and_audit',
+          service: 'Evidence Exporter (tests/)',
+          folderRef: 'tests',
           eventName: 'audit.report.persisted',
           contractRule: 'Xuất báo cáo đối soát JSON kèm checklist hành động',
           latencyMs: 19,
@@ -526,8 +522,8 @@ function buildArchifyFlows(hasMisplaced: boolean, hasSandbox: boolean): ArchifyL
         },
         {
           step: 2,
-          service: 'Webhook Relay (07_deploy_and_ops)',
-          folderRef: '07_deploy_and_ops',
+          service: 'Webhook Relay (runtime/ops)',
+          folderRef: 'runtime',
           eventName: 'upstream.http.error',
           contractRule: 'Nhận diện HTTP 503 / TLS hết hạn và kích hoạt Circuit Breaker',
           latencyMs: 486,
@@ -536,8 +532,8 @@ function buildArchifyFlows(hasMisplaced: boolean, hasSandbox: boolean): ArchifyL
         },
         {
           step: 3,
-          service: 'Dead Letter Queue (04_orchestration)',
-          folderRef: '04_orchestration',
+          service: 'Dead Letter Queue (core/b10)',
+          folderRef: 'core',
           eventName: 'dlq.enqueue.persisted',
           contractRule: 'Không đánh rơi payload — lưu nguyên bản vào DLQ để giao lại thủ công',
           latencyMs: 16,
@@ -699,7 +695,7 @@ export function buildLivingArchRepoModel(input: LivingArchCatalogInput): LivingA
       threshold: '0 tệp sai phân khu',
       affectedCount: misplacedTotal,
       affectedPaths: misplacedFolders,
-      recommendation: 'Thực hiện di dời theo lộ trình từ 00_control_plane và 05_data_and_state về đúng phân khu đích.',
+      recommendation: 'Thực hiện di dời theo lộ trình 7+1 (governance/core/runtime/capabilities/products/docs/tests) và giữ Single Vault ngoài kho.',
     },
     {
       id: 'ARCH-03',
@@ -710,7 +706,7 @@ export function buildLivingArchRepoModel(input: LivingArchCatalogInput): LivingA
       threshold: '≤ 20 mục tồn đọng định kỳ',
       affectedCount: sandboxTotal,
       affectedPaths: sandboxFolders,
-      recommendation: 'Định kỳ phân loại 98_SANDBOX: nâng cấp lên sản xuất hoặc lưu trữ/xóa bỏ.',
+      recommendation: 'Định kỳ phân loại sandbox/ (vùng +1): nâng cấp lên sản xuất hoặc cách ly/xóa bỏ qua B09.',
     },
     {
       id: 'ARCH-04',
@@ -875,8 +871,8 @@ export function buildAiRepoContextMarkdown(model: LivingArchRepoModel): string {
     ...ruleLines,
     '',
     '## 5. AI Navigation Guidance',
-    '- Treat `core/`, `runtime/`, and `05_data_and_state/` as primary high-convergence hubs (verify blast radius before modifying).',
-    '- Never import production code from `98_SANDBOX/`.',
+    '- Treat `core/`, `runtime/`, and `governance/` as primary high-convergence hubs in the 7+1 topology (verify blast radius before modifying).',
+    '- Never import production code from `sandbox/` (the +1 isolated zone).',
     '- Keep all skill definitions inside SSOT `capabilities/skills/` (junctioned to `.agents/skills/`).',
   ].join('\n');
 }

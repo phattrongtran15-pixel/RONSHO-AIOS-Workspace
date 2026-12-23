@@ -1,6 +1,7 @@
 import type { ModuleId } from '../../types/controlCenter';
+import type { Gen3ProjectFolderId } from '../../config/gen3SixProjectRegistry';
 
-export type DefaultSidebarFolderId = 'system-control' | 'workspace-ai' | 'more';
+export type DefaultSidebarFolderId = Gen3ProjectFolderId;
 export type CustomSidebarFolderId = `custom-${string}`;
 export type SidebarFolderId = DefaultSidebarFolderId | CustomSidebarFolderId;
 export type SidebarGroupId = 'pinned' | SidebarFolderId;
@@ -11,13 +12,16 @@ export interface CustomSidebarFolder {
 }
 
 export const DEFAULT_MAIN_FOLDER_ORDER: DefaultSidebarFolderId[] = [
-  'system-control',
-  'workspace-ai',
-  'more',
+  'p1-ai-command',
+  'p2-work-projects',
+  'p3-a2a-automation',
+  'p4-truth-governance',
+  'p5-system-control',
+  'p6-arsenal-assets',
 ];
 
 export interface SidebarCustomConfig {
-  version: 1;
+  version: 2;
   pinnedIds: ModuleId[];
   customLabels: Partial<Record<ModuleId, string>>;
   customFolderLabels: Partial<Record<SidebarFolderId, string>>;
@@ -28,7 +32,8 @@ export interface SidebarCustomConfig {
   pinnedOpen: boolean;
 }
 
-export const SIDEBAR_CUSTOM_STORAGE_KEY = 'ronsho.sidebar.custom.v1';
+export const SIDEBAR_CUSTOM_STORAGE_KEY = 'ronsho.sidebar.custom.v2';
+export const LEGACY_SIDEBAR_STORAGE_KEY_V1 = 'ronsho.sidebar.custom.v1';
 export const SIDEBAR_LONG_PRESS_MS = 280;
 
 export interface StorageLike {
@@ -78,7 +83,7 @@ export function normalizeMainFolderOrder(
 
 export function cloneDefaultSidebarConfig(): SidebarCustomConfig {
   return {
-    version: 1,
+    version: 2,
     pinnedIds: [],
     customLabels: {},
     customFolderLabels: {},
@@ -94,8 +99,10 @@ export function loadSidebarCustomConfig(storage?: StorageLike): SidebarCustomCon
   const store = getSafeStorage(storage);
   if (!store) return cloneDefaultSidebarConfig();
   try {
-    const raw = store.getItem(SIDEBAR_CUSTOM_STORAGE_KEY);
+    const rawV2 = store.getItem(SIDEBAR_CUSTOM_STORAGE_KEY);
+    const raw = rawV2 ?? store.getItem(LEGACY_SIDEBAR_STORAGE_KEY_V1);
     if (!raw) return cloneDefaultSidebarConfig();
+    const isMigratingV1 = !rawV2;
     const parsed = JSON.parse(raw) as Partial<SidebarCustomConfig>;
 
     const customFolders: CustomSidebarFolder[] = [];
@@ -130,8 +137,26 @@ export function loadSidebarCustomConfig(storage?: StorageLike): SidebarCustomCon
       }
     }
 
+    const customFolderLabels: Partial<Record<SidebarFolderId, string>> = {};
+    if (!isMigratingV1 && parsed.customFolderLabels && typeof parsed.customFolderLabels === 'object') {
+      for (const [fId, lbl] of Object.entries(parsed.customFolderLabels)) {
+        if (validFolders.has(fId as SidebarFolderId) && typeof lbl === 'string') {
+          customFolderLabels[fId as SidebarFolderId] = lbl;
+        }
+      }
+    }
+
+    const folderOrders: Partial<Record<SidebarFolderId, ModuleId[]>> = {};
+    if (!isMigratingV1 && parsed.folderOrders && typeof parsed.folderOrders === 'object') {
+      for (const [fId, ids] of Object.entries(parsed.folderOrders)) {
+        if (validFolders.has(fId as SidebarFolderId) && Array.isArray(ids)) {
+          folderOrders[fId as SidebarFolderId] = ids.filter((x): x is ModuleId => typeof x === 'string');
+        }
+      }
+    }
+
     return {
-      version: 1,
+      version: 2,
       pinnedIds: Array.isArray(parsed.pinnedIds)
         ? Array.from(new Set(parsed.pinnedIds.filter((id): id is ModuleId => typeof id === 'string')))
         : [],
@@ -139,17 +164,14 @@ export function loadSidebarCustomConfig(storage?: StorageLike): SidebarCustomCon
         parsed.customLabels && typeof parsed.customLabels === 'object'
           ? (parsed.customLabels as Partial<Record<ModuleId, string>>)
           : {},
-      customFolderLabels:
-        parsed.customFolderLabels && typeof parsed.customFolderLabels === 'object'
-          ? (parsed.customFolderLabels as Partial<Record<SidebarFolderId, string>>)
-          : {},
+      customFolderLabels,
       customFolders,
       itemFolderOverrides,
-      folderOrders:
-        parsed.folderOrders && typeof parsed.folderOrders === 'object'
-          ? (parsed.folderOrders as Partial<Record<SidebarFolderId, ModuleId[]>>)
-          : {},
-      mainFolderOrder: normalizeMainFolderOrder(parsed.mainFolderOrder, customFolders),
+      folderOrders,
+      mainFolderOrder: normalizeMainFolderOrder(
+        isMigratingV1 ? undefined : parsed.mainFolderOrder,
+        customFolders
+      ),
       pinnedOpen: typeof parsed.pinnedOpen === 'boolean' ? parsed.pinnedOpen : true,
     };
   } catch {
