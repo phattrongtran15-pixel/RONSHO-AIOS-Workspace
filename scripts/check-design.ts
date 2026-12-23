@@ -54,7 +54,10 @@ function discoverAllModuleFiles(): string[] {
   }
   const guardedComponents = [
     'src/components/ai-workspace/AiCommTab.tsx',
+    'src/components/ai-workspace/AiCommMessageStream.tsx',
+    'src/components/ai-workspace/AiCommTopBar.tsx',
     'src/components/ai-workspace/ChatAgentsSidebar.tsx',
+    'src/components/ai-workspace/ChatSidebarBotAndSessions.tsx',
     'src/components/ai-workspace/AiNoteSoulTab.tsx',
     'src/components/ai-workspace/AiCommToolbar.tsx',
     'src/components/ai-workspace/ChatRoutingDrawer.tsx',

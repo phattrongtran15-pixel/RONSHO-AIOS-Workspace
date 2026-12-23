@@ -1,13 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AlertTriangle,
-  ArrowDown,
-  ArrowUp,
-  PanelLeft,
-  PanelRight,
-  Plus,
-  X,
-} from 'lucide-react';
+import { AlertTriangle, X } from 'lucide-react';
 import {
   cancelWsRun,
   createWsSession,
@@ -44,19 +36,12 @@ import {
   splitRollingChunks,
   splitThinkingLines,
 } from './chatFlowUtils';
-import { AgentAvatar } from './AgentAvatar';
 import { BtwSideChatPanel, type BtwSideMessage } from './BtwSideChatPanel';
 import { ChatAgentsSidebar } from './ChatAgentsSidebar';
 import { ChatRoutingDrawer } from './ChatRoutingDrawer';
 import { PillComposer } from './PillComposer';
-import {
-  InteractivePollCard,
-  PlanChecklistCard,
-  SubAgentsCard,
-  TelemetryMemoryPill,
-  ThinkingStream,
-} from './RichTurnBlocks';
-import { StewardMarkdown } from '../steward/StewardMarkdown';
+import { AiCommMessageStream } from './AiCommMessageStream';
+import { AiCommTopBar } from './AiCommTopBar';
 import { useControlCenter } from '../../state/ControlCenterContext';
 import {
   commitOpenBotTransferApi,
@@ -1047,169 +1032,50 @@ export const AiCommTab: React.FC<AiCommTabProps> = ({
 
       {/* Center Chat Workspace (85%+ height belongs to stream & pill composer) */}
       <div className="flex-1 flex flex-col min-w-0 h-full">
-        {/* Single 44px TopBar matching reference_ui/01 — tuned cleanly down to 360px Galaxy S21 */}
-        <header
-          data-testid="chat-topbar"
-          className="h-11 shrink-0 bg-[var(--bg-canvas)] border-b border-[var(--border-hairline)] px-2 sm:px-2.5 flex items-center justify-between gap-1.5 sm:gap-2"
-        >
-          {/* Left: Sidebar Toggle + Active Agent Tabs + New Tab */}
-          <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto no-scrollbar">
-            <button
-              type="button"
-              data-testid="chat-toggle-sidebar-btn"
-              onClick={() => {
-                if (window.innerWidth < 768) {
-                  setMobileSidebarOpen((v) => !v);
-                } else {
-                  setSidebarOpen((v) => !v);
-                }
-              }}
-              title="Đóng mở danh sách tác nhân"
-              aria-label="Đóng mở danh sách tác nhân"
-              className="w-8 h-8 sm:w-7 sm:h-7 rounded-[var(--radius-xs)] inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] shrink-0 cursor-pointer"
-            >
-              <PanelLeft className="w-4 h-4" strokeWidth={1.75} />
-            </button>
-
-            {openAgentTabs.map((tabId) => {
-              const ch =
-                STUDIO_AGENT_CHANNELS.find((c) => c.id === tabId) ?? STUDIO_AGENT_CHANNELS[1];
-              const isCurrent = tabId === activeAgentId;
-              return (
-                <button
-                  key={tabId}
-                  type="button"
-                  onClick={() => handleSelectAgent(ch)}
-                  className={`h-8 px-2 sm:px-2.5 rounded-[var(--radius-sm)] inline-flex items-center gap-1.5 sm:gap-2 shrink-0 transition-colors cursor-pointer ${
-                    isCurrent
-                      ? 'bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)]'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] border border-transparent'
-                  }`}
-                >
-                  <AgentAvatar tone={ch.tone} size="xs" />
-                  <span className="text-[12.5px] font-semibold whitespace-nowrap">{ch.name}</span>
-                  <span className="hidden md:inline text-[11.5px] text-[var(--text-muted)] whitespace-nowrap">
-                    · {ch.role}
-                  </span>
-                </button>
-              );
-            })}
-
-            <button
-              type="button"
-              onClick={() => void handleNewChat()}
-              title="Tạo phiên chat mới"
-              aria-label="Tạo phiên chat mới"
-              className="hidden sm:inline-flex w-7 h-7 rounded-[var(--radius-xs)] items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] shrink-0 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
-            </button>
-          </div>
-
-          {/* Right: Quiet micro status dot + Settings Drawer Toggle (Max 3-Control Rule) */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span
-              data-testid="chat-session-status-dot"
-              title={
-                killSwitchLocked
-                  ? 'Kill-Switch 423 đang kích hoạt'
-                  : online
-                    ? 'Đang kết nối trực tiếp :8001'
-                    : 'Chế độ xem trước ngoại tuyến'
+        {/* TopBar & Active Group Channel Bar (extracted to AiCommTopBar.tsx — Wave 1) */}
+        <AiCommTopBar
+          openAgentTabs={openAgentTabs}
+          activeAgentId={activeAgentId}
+          onSelectAgent={handleSelectAgent}
+          onToggleSidebar={() => {
+            if (window.innerWidth < 768) {
+              setMobileSidebarOpen((v) => !v);
+            } else {
+              setSidebarOpen((v) => !v);
+            }
+          }}
+          onNewChat={() => void handleNewChat()}
+          killSwitchLocked={killSwitchLocked}
+          online={online}
+          routingDrawerOpen={routingDrawerOpen}
+          onToggleRoutingDrawer={() => setRoutingDrawerOpen((v) => !v)}
+          activeChannel={activeChannel}
+          activeRecipientPreview={activeRecipientPreview}
+          agentWaits={agentWaits}
+          onWakeWait={(waitId) => void wakeOpenBotWaitApi(waitId).then(() => reloadChannelWorkspace())}
+          onRegisterWait={() => {
+            if (!activeChannel) return;
+            void registerOpenBotWaitApi({
+              fromAgentId: activeChannel.leadAgentId,
+              toAgentId: activeChannel.members.find((m) => m.agentId !== activeChannel.leadAgentId)?.agentId || activeChannel.leadAgentId,
+              channelId: activeChannel.id,
+              reason: 'Cross-agent wait',
+            }).then(() => reloadChannelWorkspace());
+          }}
+          onCommitTransfer={() => {
+            if (!activeChannel) return;
+            void commitOpenBotTransferApi({
+              fromAgentId: activeChannel.leadAgentId,
+              toAgentId: activeChannel.members.find((m) => m.agentId !== activeChannel.leadAgentId)?.agentId || activeChannel.leadAgentId,
+              fileName: `handoff-${Date.now().toString(36)}.md`,
+              content: `# Shared Transfer from ${activeChannel.name}`,
+            }).then((r) => {
+              if (r.ok && r.transferId) {
+                setHindsightBanner(`Đã gửi tệp qua Shared/Transfers/${r.transferId}/`);
               }
-              className="w-7 h-7 inline-flex items-center justify-center"
-            >
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  killSwitchLocked
-                    ? 'bg-[var(--status-danger)]'
-                    : online
-                      ? 'bg-[var(--status-ok)]'
-                      : 'bg-[var(--text-muted)]/60'
-                }`}
-              />
-            </span>
-
-            <button
-              type="button"
-              data-testid="chat-routing-drawer-toggle"
-              onClick={() => setRoutingDrawerOpen((v) => !v)}
-              title="Cấu hình phiên (Workspace, Git, 8-Key, MCP :8001)"
-              aria-label="Mở cấu hình phiên"
-              className={`w-8 h-8 sm:w-7 sm:h-7 rounded-[var(--radius-xs)] inline-flex items-center justify-center transition-colors cursor-pointer ${
-                routingDrawerOpen
-                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
-              }`}
-            >
-              <PanelRight className="w-4 h-4" strokeWidth={1.75} />
-            </button>
-          </div>
-        </header>
-
-        {/* Active Group Channel Bar (`#recipients`, `agent_waits`, `Shared/Transfers`) */}
-        {activeChannel && (
-          <div className="px-3.5 py-2 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <span className="font-semibold text-[var(--text-primary)]">{activeChannel.name}</span>
-              <span className="font-mono-tech text-[10.5px] text-[var(--accent-kicker)]">
-                Lead: {activeChannel.members.find((m) => m.agentId === activeChannel.leadAgentId)?.name || activeChannel.leadAgentId}
-              </span>
-              {activeRecipientPreview && (
-                <span className="font-mono-tech text-[10.5px] text-[var(--text-secondary)]">
-                  Đích nhận: {activeRecipientPreview.recipientIds.join(', ')} ({activeRecipientPreview.mode})
-                  {activeRecipientPreview.idleIds.length > 0 ? ` · Idle: ${activeRecipientPreview.idleIds.join(', ')}` : ''}
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              {agentWaits.filter((w) => !w.wokenAtUtc).slice(0, 1).map((w) => (
-                <button
-                  key={w.waitId}
-                  type="button"
-                  onClick={() => void wakeOpenBotWaitApi(w.waitId).then(() => reloadChannelWorkspace())}
-                  className="h-7 px-2 rounded-[var(--radius-xs)] border border-[var(--accent-primary)] text-[11px] font-medium text-[var(--accent-primary)] cursor-pointer"
-                >
-                  Đánh thức {w.fromAgentId}
-                </button>
-              ))}
-              {activeChannel.members.length >= 2 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    void registerOpenBotWaitApi({
-                      fromAgentId: activeChannel.leadAgentId,
-                      toAgentId: activeChannel.members.find((m) => m.agentId !== activeChannel.leadAgentId)?.agentId || activeChannel.leadAgentId,
-                      channelId: activeChannel.id,
-                      reason: 'Cross-agent wait',
-                    }).then(() => reloadChannelWorkspace())
-                  }
-                  className="h-7 px-2 rounded-[var(--radius-xs)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[11px] text-[var(--text-secondary)] cursor-pointer"
-                >
-                  Ngủ chờ 0-tok ({agentWaits.filter((w) => !w.wokenAtUtc).length})
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() =>
-                  void commitOpenBotTransferApi({
-                    fromAgentId: activeChannel.leadAgentId,
-                    toAgentId: activeChannel.members.find((m) => m.agentId !== activeChannel.leadAgentId)?.agentId || activeChannel.leadAgentId,
-                    fileName: `handoff-${Date.now().toString(36)}.md`,
-                    content: `# Shared Transfer from ${activeChannel.name}`,
-                  }).then((r) => {
-                    if (r.ok && r.transferId) {
-                      setHindsightBanner(`Đã gửi tệp qua Shared/Transfers/${r.transferId}/`);
-                    }
-                  })
-                }
-                className="h-7 px-2 rounded-[var(--radius-xs)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[11px] text-[var(--text-primary)] cursor-pointer"
-              >
-                Gửi Shared/Transfers
-              </button>
-            </div>
-          </div>
-        )}
+            });
+          }}
+        />
 
         {/* Subtle Non-Intrusive Feedback Banners */}
         {hindsightBanner && (
@@ -1269,161 +1135,21 @@ export const AiCommTab: React.FC<AiCommTabProps> = ({
           </div>
         )}
 
-        {/* Main Scrollable Rich Chat Stream (relative wrapper keeps scroll-to-bottom cleanly anchored above composer) */}
-        <div className="flex-1 min-h-0 relative flex flex-col">
-          <div
-            ref={scrollContainerRef}
-            onScroll={handleScroll}
-            data-testid="chat-stream-scroll"
-            className="flex-1 overflow-y-auto px-3 sm:px-6 pt-4 pb-8"
-          >
-            <div className="max-w-3xl mx-auto space-y-4 sm:space-y-5">
-            {messages.map((msg) => {
-              if (msg.role === 'user') {
-                return (
-                  <div key={msg.message_id} className="space-y-2">
-                    {msg.rich?.timestampLabel && (
-                      <div className="text-center text-[11.5px] text-[var(--text-muted)]">
-                        {msg.rich.timestampLabel}
-                      </div>
-                    )}
-                    <div className="flex justify-end">
-                      <div
-                        data-testid="chat-user-bubble"
-                        className="max-w-[85%] sm:max-w-[78%] px-4 py-2.5 rounded-2xl rounded-tr-sm bg-[var(--accent-bubble)] text-[var(--accent-bubble-ink)] text-[13.5px] font-medium leading-relaxed break-words"
-                      >
-                        {msg.content}
-                      </div>
-                    </div>
-                  </div>
-                );
-              }
-
-              // Derive Telemetry & Memory Pill even for real streamed messages
-              const derivedTelemetry = msg.rich?.telemetryPill ?? {
-                stepsCount: Math.max(1, (msg.tool_cards?.length ?? 0) + 1),
-                memorySavedCount: msg.continuity_hydrated ? 1 : 0,
-                durationLabel: msg.latency_ms
-                  ? `${(msg.latency_ms / 1000).toFixed(1)}s`
-                  : '1.2s',
-                memorySummary: msg.provider
-                  ? `${msg.provider}${msg.model_id ? ` · ${msg.model_id}` : ''}`
-                  : 'Phản hồi đã hoàn tất và sẵn sàng lưu vào Thủ vệ Bin.',
-                stepsDetail:
-                  msg.tool_cards && msg.tool_cards.length > 0
-                    ? msg.tool_cards.map((tc) => ({
-                        title: tc.title,
-                        status: tc.status || 'done',
-                        durationMs: tc.duration_ms ?? 180,
-                      }))
-                    : [
-                        {
-                          title: msg.model_id || 'Workspace Model Route',
-                          status: msg.status || 'done',
-                          durationMs: msg.latency_ms || 640,
-                        },
-                      ],
-              };
-
-              return (
-                <div
-                  key={msg.message_id}
-                  data-testid="chat-assistant-turn"
-                  className="space-y-3"
-                >
-                  {/* 0. Ultra-Light Borderless Scrollable Thinking Stream (collapsed single-line by default) */}
-                  {msg.reasoning_trace && (
-                    <ThinkingStream
-                      trace={msg.reasoning_trace}
-                      isStreaming={streamingMsgId === msg.message_id || msg.status === 'STREAMING'}
-                      durationLabel={msg.rich?.telemetryPill?.durationLabel}
-                      defaultOpen={false}
-                    />
-                  )}
-
-                  {/* 1. Collapsible Plan Checklist Card */}
-                  {msg.rich?.planChecklist && (
-                    <PlanChecklistCard plan={msg.rich.planChecklist} />
-                  )}
-
-                  {/* 2. Collapsible Sub-Agent Card */}
-                  {msg.rich?.subAgents && <SubAgentsCard subAgents={msg.rich.subAgents} />}
-
-                  {/* 3. Interactive Poll / Decision Card */}
-                  {msg.rich?.poll && <InteractivePollCard poll={msg.rich.poll} />}
-
-                  {/* 4. Compact 1-line Telemetry & Permanent Memory Pill */}
-                  {msg.status !== 'STREAMING' && (
-                    <TelemetryMemoryPill
-                      telemetry={derivedTelemetry}
-                      onSaveMemory={() =>
-                        handleRetainMemory(msg.content.slice(0, 320))
-                      }
-                    />
-                  )}
-
-                  {/* 5. Main Structured Response Card (Markdown Tables + Mermaid Viewer) */}
-                  {msg.content && (
-                    <div className="p-4 sm:p-5 rounded-[var(--radius-card)] bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
-                      <StewardMarkdown content={msg.content} />
-                    </div>
-                  )}
-
-                  {/* Optional Parallel Branches (Council / GP-07) */}
-                  {msg.parallel_branches && msg.parallel_branches.length > 0 && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                      {msg.parallel_branches.map((br, idx) => (
-                        <div
-                          key={`${br.branch_id ?? idx}`}
-                          className="p-3 rounded-[var(--radius-card)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-1.5"
-                        >
-                          <div className="text-[11.5px] font-mono-tech font-semibold text-[var(--accent-kicker)]">
-                            {br.provider || br.model_id || `Nhánh #${idx + 1}`}
-                          </div>
-                          <StewardMarkdown content={br.output || ''} compact />
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-              <div ref={bottomRef} />
-            </div>
-          </div>
-
-          {/* Floating Rolling Chat Controls (jump to top / resume rolling to latest) */}
-          {(showScrollBottom || showScrollTop) && (
-            <div className="absolute bottom-3 right-4 flex items-center gap-1.5 z-20">
-              {showScrollTop && (
-                <button
-                  type="button"
-                  onClick={scrollToTop}
-                  title="Cuộn lên đầu hội thoại"
-                  aria-label="Cuộn lên đầu hội thoại"
-                  className="w-8 h-8 rounded-full bg-[var(--bg-elevated)]/95 border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] shadow-md inline-flex items-center justify-center cursor-pointer backdrop-blur-xs"
-                >
-                  <ArrowUp className="w-3.5 h-3.5" />
-                </button>
-              )}
-              {showScrollBottom && (
-                <button
-                  type="button"
-                  data-testid="rolling-resume-btn"
-                  onClick={() => scrollToBottom(true)}
-                  aria-label="Cuộn xuống tin nhắn mới nhất"
-                  className="h-8 px-3 rounded-full bg-[var(--bg-elevated)]/95 border border-[var(--border-strong)] text-[var(--text-primary)] shadow-lg inline-flex items-center gap-1.5 text-[11.5px] font-medium hover:bg-[var(--bg-hover)] cursor-pointer backdrop-blur-xs"
-                >
-                  {(hasUnseenRollingDelta || isRunning) && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-ok)] animate-pulse" />
-                  )}
-                  <ArrowDown className="w-3.5 h-3.5" />
-                  <span>{hasUnseenRollingDelta || isRunning ? 'Theo dòng mới' : 'Cuối dòng'}</span>
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+        {/* Main Scrollable Rich Chat Stream (extracted to AiCommMessageStream.tsx — Wave 1) */}
+        <AiCommMessageStream
+          messages={messages}
+          streamingMsgId={streamingMsgId}
+          scrollContainerRef={scrollContainerRef}
+          bottomRef={bottomRef}
+          onScroll={handleScroll}
+          onRetainMemory={handleRetainMemory}
+          showScrollTop={showScrollTop}
+          showScrollBottom={showScrollBottom}
+          hasUnseenRollingDelta={hasUnseenRollingDelta}
+          isRunning={isRunning}
+          onScrollToTop={scrollToTop}
+          onScrollToBottom={scrollToBottom}
+        />
 
         {/* Single-Pill Gemini-style Composer */}
         <PillComposer
