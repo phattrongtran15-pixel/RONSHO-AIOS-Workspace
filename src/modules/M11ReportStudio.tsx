@@ -8,8 +8,10 @@ import { useSettings } from '../state/SettingsContext';
 import { CompactKpiStrip, OneNextActionStrip, ReportMasthead } from '../components/editorial/EditorialKit';
 import { ReportStudioPreviewBody } from '../components/editorial/ReportStudioPreviewBody';
 import { readStoredProjectCount } from '../data/projectHub';
+import { Settings5GroupPanel } from '../components/gen3/Settings5GroupPanel';
 
 type PreviewLayout = 'DESKTOP' | 'MOBILE' | 'PRESENTATION_16_9' | 'PRINT_A4' | 'FULLSCREEN';
+type S63Tab = 'SETTINGS_5GROUP' | 'REPORT_STUDIO';
 
 function triggerBrowserDownload(filename: string, content: string, mimeType: string) {
   const blob = new Blob([content], { type: mimeType });
@@ -24,6 +26,7 @@ export const M11ReportStudio: React.FC = () => {
   const { snapshot } = useControlCenter();
   const { adapter, config: bridgeConfig } = useAiosAdapter();
   const { resolvedTheme } = useSettings();
+  const [studioTab, setStudioTab] = useState<S63Tab>('SETTINGS_5GROUP');
   const [reportMode, setReportMode] = useState<ReportMode>('EXECUTIVE_BRIEF');
   const [domainScope, setDomainScope] = useState<ReportDomainScope>('ALL');
   const [layout, setLayout] = useState<PreviewLayout>('DESKTOP');
@@ -94,6 +97,43 @@ export const M11ReportStudio: React.FC = () => {
   const statusTextColor = health.statusCode === 'CRITICAL' ? 'text-[var(--data-coral)]' : health.statusCode === 'WARNING' ? 'text-amber-400' : 'text-[var(--data-emerald)]';
   return (
     <div className='space-y-4'>
+      <div
+        role='tablist'
+        className='no-print flex flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1 border-b border-[var(--border-hairline)]'
+      >
+        <button
+          type='button'
+          role='tab'
+          data-testid='s63-tab-settings'
+          aria-selected={studioTab === 'SETTINGS_5GROUP'}
+          onClick={() => setStudioTab('SETTINGS_5GROUP')}
+          className={`shrink-0 h-8 px-3 rounded-[var(--ui-radius-xs)] border text-[12px] font-semibold cursor-pointer ${
+            studioTab === 'SETTINGS_5GROUP'
+              ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] border-[var(--accent-primary)]'
+              : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-hairline)]'
+          }`}
+        >
+          Cài đặt 5 Nhóm &amp; Che kín API Key (S6.3)
+        </button>
+        <button
+          type='button'
+          role='tab'
+          data-testid='s63-tab-reports'
+          aria-selected={studioTab === 'REPORT_STUDIO'}
+          onClick={() => setStudioTab('REPORT_STUDIO')}
+          className={`shrink-0 h-8 px-3 rounded-[var(--ui-radius-xs)] border text-[12px] font-semibold cursor-pointer ${
+            studioTab === 'REPORT_STUDIO'
+              ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] border-[var(--accent-primary)]'
+              : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-hairline)]'
+          }`}
+        >
+          Trung tâm Xuất Báo cáo (M11)
+        </button>
+      </div>
+      {studioTab === 'SETTINGS_5GROUP' ? (
+        <Settings5GroupPanel />
+      ) : (
+        <>
       <ReportMasthead hideOnPrint title={t('mod.M11_REPORTS.title')} scope={bi('Xem trước song song 7 chế độ dữ liệu sống · xuất HTML (Sáng/Tối), Markdown, CSV, JSON, PDF A4.', 'Side-by-side 7-mode live preview · export HTML (Light/Dark), Markdown, CSV, JSON, PDF A4.')} summaryText={`RON-SHO Report Studio · Mode: ${activeModeInfo.id} · Scope: ${domainScope} · Live Exports: HTML/MD/CSV/JSON/PDF · HEAD: ${shortHash(snapshot.meta.gitHead, 10)}`} primaryCta={{ label: bi('Xuất HTML', 'Export HTML'), onClick: handleExportHtml }} />
       <div className='no-print space-y-4'>
         <CompactKpiStrip items={[{ id: 'modes', label: bi('Chế độ báo cáo', 'Report Modes'), value: `${reportModes.length} / 7`, sublabel: bi('100% nối dữ liệu sống', '100% live-data wired'), tone: 'ok' }, { id: 'adapters', label: bi('Định dạng xuất', 'Export Formats'), value: '5', sublabel: 'HTML · MD · CSV · JSON · PDF', tone: 'ok' }, { id: 'source-mode', label: bi('Nguồn & Nhịp chụp', 'Source & Capture'), value: snapshot.meta.dataMode, sublabel: `${shortHash(snapshot.meta.gitHead, 10)} · ${capturedVn}`, tone: 'neutral' }]} />
@@ -140,6 +180,8 @@ export const M11ReportStudio: React.FC = () => {
         </div>
       </section>
       <div className='no-print'><OneNextActionStrip directive={bi('Xuất báo cáo HTML (Sáng/Tối) để trình chiếu hoặc Markdown (.md) để lưu thẳng vào Gói Di Sản B09', 'Export HTML (Light/Dark) or Markdown (.md) for B09 Heritage Pack archival')} detail={bi('Mọi tệp tải xuống đều gắn đúng phạm vi miền (ALL/SYS/AI/PRJ), mốc thời gian VN (+07) và Git HEAD thực tế.', 'Every download carries exact domain scope, VN timestamp (+07), and live Git HEAD.')} primaryAction={{ label: bi('Tải Báo cáo HTML', 'Download HTML Report'), onClick: handleExportHtml }} secondaryAction={{ label: bi('Tải Báo cáo Markdown', 'Download Markdown'), onClick: handleExportMarkdown }} /></div>
+        </>
+      )}
     </div>
   );
 };
