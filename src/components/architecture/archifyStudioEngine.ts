@@ -434,7 +434,7 @@ export function buildArchifyStudioSpec(params: {
         health: isHappy ? 'OK' : tasksErr > 0 ? 'FAIL' : 'WARN',
         position: { x: 690, y: 210 },
         size: { width: 260, height: 84 },
-        folderRef: '07_deploy_and_ops',
+        folderRef: 'runtime',
         metrics: isHappy ? '0 ERR' : `${tasksErr} TASK ERR`,
         evidenceLines: [
           ...audit.failingTasks.map((t) => `FAIL: ${t.TaskName} (LastResult=${t.LastResult})`),
@@ -444,13 +444,13 @@ export function buildArchifyStudioSpec(params: {
       {
         id: 'aios-vault',
         label: 'Single Vault AIOS.db (B07)',
-        subtitle: `05_data_and_state/ · ${BACKEND_CLUSTERS.length} Cụm 5-Trụ cô lập`,
+        subtitle: `core/b07_db_backplane · ${BACKEND_CLUSTERS.length} Cụm 5-Trụ cô lập`,
         zone: 'DATA',
         techTag: 'SQLITE WAL VAULT',
         health: isFault ? 'BLOCKED' : isDrift ? 'WARN' : 'OK',
         position: { x: 1030, y: 24 },
         size: { width: 260, height: 84 },
-        folderRef: '05_data_and_state',
+        folderRef: 'core',
         metrics: '0 VA CHẠM',
         evidenceLines: [
           `${BACKEND_CLUSTERS.length}/6 cụm đủ 5 trụ (Input→Rule→DB→PreJournal→Output)`,
@@ -467,7 +467,7 @@ export function buildArchifyStudioSpec(params: {
         health: isHappy ? 'OK' : isDrift || repoModel.stats.misplacedCount > 50 ? 'WARN' : 'OK',
         position: { x: 1030, y: 210 },
         size: { width: 260, height: 84 },
-        folderRef: '06_assurance_and_audit',
+        folderRef: 'tests',
         metrics: `${audit.summary.verificationPass} PASS`,
         evidenceLines: [
           `Tổng biên lai GP-07: ${audit.summary.verificationTotal} (${audit.summary.verificationPass} PASS, ${audit.summary.verificationFail} FAIL)`,
@@ -568,7 +568,7 @@ export function buildArchifyStudioSpec(params: {
         health: isFault ? 'BLOCKED' : 'OK',
         position: { x: 325, y: 120 },
         size: { width: 235, height: 82 },
-        folderRef: '01_governance_and_security',
+        folderRef: 'governance',
         metrics: isFault ? 'DENIED' : 'PAU OK',
         evidenceLines: ['Kiểm tra approved_by="RON" trong AIOS.db', 'Chặn nhảy cóc khi thiếu chữ ký chủ quyền T4'],
       },
@@ -581,7 +581,7 @@ export function buildArchifyStudioSpec(params: {
         health: isHappy ? 'OK' : 'WARN',
         position: { x: 625, y: 24 },
         size: { width: 245, height: 82 },
-        folderRef: '04_orchestration',
+        folderRef: 'core',
         metrics: isHappy ? '4/4 READY' : `${audit.degradedWorkers.length} LEASE EXP`,
         evidenceLines: [
           'Cấp Fencing Token FCFS chống 2 AI ghi đè 1 tệp',
@@ -610,7 +610,7 @@ export function buildArchifyStudioSpec(params: {
         health: isFault ? 'FAIL' : 'OK',
         position: { x: 940, y: 120 },
         size: { width: 250, height: 82 },
-        folderRef: '06_assurance_and_audit',
+        folderRef: 'tests',
         metrics: isFault ? 'REJECT' : 'VERIFIED',
         evidenceLines: audit.recentVerifications.slice(0, 3).map((v) => `${v.verification_id} [${v.verdict}] ${v.verifier_id}`),
       },
@@ -623,7 +623,7 @@ export function buildArchifyStudioSpec(params: {
         health: isFault ? 'IDLE' : isHappy ? 'OK' : 'WARN',
         position: { x: 1255, y: 120 },
         size: { width: 240, height: 82 },
-        folderRef: '07_deploy_and_ops',
+        folderRef: 'runtime',
         metrics: isFault ? 'HOLD' : 'READY',
         evidenceLines: ['POST http://127.0.0.1:8001/a2a/bridge/sync_and_reload', 'Cấm copy tay Program Files (THK-A2A-NO-RAW-PROGRAMFILES-COPY)'],
       },
@@ -682,8 +682,8 @@ export function buildArchifyStudioSpec(params: {
       { id: 'sq-1', label: '1. Studio / CLI Caller', subtitle: 'Gửi lệnh kèm correlation_id', zone: 'CALLER', techTag: 'T=0ms', health: 'OK', position: { x: 24, y: 120 }, size: { width: 230, height: 82 }, folderRef: 'products', evidenceLines: ['Actor: RON_T4 / AI Agent', 'Header: Bearer + work_id'] },
       { id: 'sq-2', label: '2. PreToolUse Hook', subtitle: 'aios_lifecycle_hook.py', zone: 'HOOK', techTag: 'T=+12ms', health: isFault ? 'BLOCKED' : 'OK', position: { x: 310, y: 120 }, size: { width: 230, height: 82 }, folderRef: 'runtime', evidenceLines: ['Timeout: 10s · script_exists=true', 'Soi luật GP-02 / GP-11 / GP-12'] },
       { id: 'sq-3', label: '3. Bridge :8001 RLock', subtitle: 'POL-MCP-FLEET-01 Multi-Session', zone: 'BRIDGE', techTag: 'T=+28ms', health: 'OK', position: { x: 596, y: 120 }, size: { width: 235, height: 82 }, folderRef: 'runtime', evidenceLines: ['25–30 đọc / 4–6 ghi song song', 'Khiên Reload 409 + Khóa Git tuần tự'] },
-      { id: 'sq-4', label: '4. B07 SQLite Commit', subtitle: 'AIOS.db WAL + Readback', zone: 'DB', techTag: 'T=+49ms', health: isDrift ? 'WARN' : 'OK', position: { x: 886, y: 120 }, size: { width: 235, height: 82 }, folderRef: '05_data_and_state', evidenceLines: ['Atomic transaction + Readback match', 'Pre-Journal WAL checkpoint persisted'] },
-      { id: 'sq-5', label: '5. GP-07 Verifier Receipt', subtitle: 'CODEX_EXEC / GOOSE_EXEC', zone: 'AUDIT', techTag: 'T=+84ms', health: isFault ? 'FAIL' : 'OK', position: { x: 1176, y: 120 }, size: { width: 245, height: 82 }, folderRef: '06_assurance_and_audit', evidenceLines: [`${audit.summary.verificationPass} PASS / ${audit.summary.verificationFail} FAIL`, 'Ký SHA-256 không thể sửa xóa'] },
+      { id: 'sq-4', label: '4. B07 SQLite Commit', subtitle: 'AIOS.db WAL + Readback', zone: 'DB', techTag: 'T=+49ms', health: isDrift ? 'WARN' : 'OK', position: { x: 886, y: 120 }, size: { width: 235, height: 82 }, folderRef: 'core', evidenceLines: ['Atomic transaction + Readback match', 'Pre-Journal WAL checkpoint persisted'] },
+      { id: 'sq-5', label: '5. GP-07 Verifier Receipt', subtitle: 'CODEX_EXEC / GOOSE_EXEC', zone: 'AUDIT', techTag: 'T=+84ms', health: isFault ? 'FAIL' : 'OK', position: { x: 1176, y: 120 }, size: { width: 245, height: 82 }, folderRef: 'tests', evidenceLines: [`${audit.summary.verificationPass} PASS / ${audit.summary.verificationFail} FAIL`, 'Ký SHA-256 không thể sửa xóa'] },
     ];
 
     edges = [
@@ -699,28 +699,28 @@ export function buildArchifyStudioSpec(params: {
       { step: 3, title: 'Chặng 5: Ghi Biên lai Kiểm định Chéo GP-07', narrationVi: 'Verifier độc lập đối chiếu SHA-256 trên đĩa khớp với báo cáo QA và lưu vĩnh viễn vào work_verifications.', status: isFault ? 'FAIL' : 'OK', activeNodeIds: ['sq-4', 'sq-5'], activeEdgeIds: ['s4'], triggerCommand: 'AIOS.db::work_verifications', evidenceLog: `[SEQ 05] Receipt ${audit.recentVerifications[0]?.verification_id ?? 'VRF'} persisted` },
     ];
   } else if (diagramType === 'DATAFLOW') {
-    title = 'Archify · Đường ống Dữ liệu & Đồng bộ Chân lý 4 Tầng (Dataflow View)';
+    title = 'Archify · Đường ống Dữ liệu & Đồng bộ Chân lý 7+1 (Dataflow View)';
     subtitle =
-      'Dòng chảy dữ liệu thực: Kho tệp vật lý (2.115 tài sản) → Bộ quét B09 → Danh mục JSON & AIOS.db → Xuất bản 1 chiều Context Baseline ra 8 Nhà AI.';
+      'Dòng chảy dữ liệu thực trên cây 7+1: Kho tệp vật lý → Bộ quét B09 → Danh mục JSON & Single Vault AIOS.db → Xuất bản 1 chiều ra 8 Nhà AI.';
 
     nodes = [
-      { id: 'df-disk', label: 'Kho Tệp Đĩa (33 Thư mục)', subtitle: `${repoModel.stats.pathedAssets} tệp · ${repoModel.stats.totalSubfolderCount} thư mục con`, zone: 'SRC', techTag: 'FILESYSTEM SSOT', health: isDrift ? 'WARN' : 'OK', position: { x: 24, y: 120 }, size: { width: 250, height: 84 }, folderRef: '00_control_plane', evidenceLines: [`${repoModel.stats.misplacedCount} tệp sai vị trí quy hoạch`, `Tỷ lệ có SHA-256: ${repoModel.stats.hashedPct}%`] },
-      { id: 'df-scanner', label: 'Bộ quét Địa chính (B09)', subtitle: 'root_tree_drift_check.py + dossier_scanner', zone: 'ETL', techTag: 'CRON + STOP HOOK', health: isHappy ? 'OK' : tasksErr > 0 ? 'FAIL' : 'WARN', position: { x: 350, y: 24 }, size: { width: 260, height: 84 }, folderRef: 'core', evidenceLines: ['Quét trôi kiến trúc 3 tầng (0 thư viện ngoài)', `RON_AIOS_B09_Daily_Suite: ${isHappy ? 'exit=0' : 'exit=1 (cần xử lý)'}`] },
-      { id: 'df-catalog', label: 'Unified Asset Catalog', subtitle: 'unified_asset_catalog.json (2.115 mục)', zone: 'STORE', techTag: 'LIVE_DB SNAPSHOT', health: 'OK', position: { x: 350, y: 214 }, size: { width: 260, height: 84 }, folderRef: '05_data_and_state', evidenceLines: [`${repoModel.stats.flowCount} Flows · ${repoModel.stats.toolCount} Tools · ${repoModel.stats.skillCount} Skills`, `${repoModel.stats.productCount} Products · 10 Core Blocks`] },
-      { id: 'df-db', label: 'AIOS.db Single Vault', subtitle: 'work_register · verifications · heartbeats', zone: 'VAULT', techTag: 'SQLITE WAL', health: 'OK', position: { x: 690, y: 120 }, size: { width: 255, height: 84 }, folderRef: '05_data_and_state', evidenceLines: [`${audit.summary.verificationTotal} biên lai GP-07`, '1.170 nhịp tim daemon B06'] },
+      { id: 'df-disk', label: 'Kho Tệp Đĩa (7+1 Topology)', subtitle: `${repoModel.stats.pathedAssets} tệp · ${repoModel.stats.totalSubfolderCount} thư mục con`, zone: 'SRC', techTag: 'FILESYSTEM SSOT', health: isDrift ? 'WARN' : 'OK', position: { x: 24, y: 120 }, size: { width: 250, height: 84 }, folderRef: 'governance', evidenceLines: [`${repoModel.stats.misplacedCount} tệp sai vị trí quy hoạch`, `Tỷ lệ có SHA-256: ${repoModel.stats.hashedPct}%`] },
+      { id: 'df-scanner', label: 'Bộ quét Địa chính (B09)', subtitle: 'root_tree_drift_check.py + dossier_scanner', zone: 'ETL', techTag: 'CRON + STOP HOOK', health: isHappy ? 'OK' : tasksErr > 0 ? 'FAIL' : 'WARN', position: { x: 350, y: 24 }, size: { width: 260, height: 84 }, folderRef: 'core', evidenceLines: ['Quét trôi kiến trúc 7+1 (0 thư viện ngoài)', `RON_AIOS_B09_Daily_Suite: ${isHappy ? 'exit=0' : 'exit=1 (cần xử lý)'}`] },
+      { id: 'df-catalog', label: 'Unified Asset Catalog', subtitle: 'governance/GEN3_6PROJECT_UNIFIED_MANIFEST.json', zone: 'STORE', techTag: 'LIVE_DB SNAPSHOT', health: 'OK', position: { x: 350, y: 214 }, size: { width: 260, height: 84 }, folderRef: 'governance', evidenceLines: [`${repoModel.stats.flowCount} Flows · ${repoModel.stats.toolCount} Tools · ${repoModel.stats.skillCount} Skills`, `${repoModel.stats.productCount} Products · 10 Core Blocks`] },
+      { id: 'df-db', label: 'AIOS.db Single Vault', subtitle: 'work_register · verifications · heartbeats', zone: 'VAULT', techTag: 'SQLITE WAL', health: 'OK', position: { x: 690, y: 120 }, size: { width: 255, height: 84 }, folderRef: 'core', evidenceLines: [`${audit.summary.verificationTotal} biên lai GP-07`, '1.170 nhịp tim daemon B06'] },
       { id: 'df-baseline', label: 'Xuất bản 1 Chiều 8 Nhà AI', subtitle: 'CLAUDE.md · .goosehints · MCP :8001', zone: 'OUT', techTag: 'AUTO-SYN-B09-CR-001', health: 'OK', position: { x: 1020, y: 120 }, size: { width: 260, height: 84 }, folderRef: '.agents', evidenceLines: ['publish_context_baseline.py --check', 'Đồng bộ 1 chiều từ governance/ ra toàn bộ bề mặt AI'] },
     ];
 
     edges = [
       { id: 'd1', source: 'df-disk', target: 'df-scanner', label: 'Quét cây + SHA-256', kind: isDrift ? 'DRIFT' : 'DATA', animated: true },
-      { id: 'd2', source: 'df-disk', target: 'df-catalog', label: 'Lập chỉ mục 2.115 tệp', kind: 'DATA', animated: true },
+      { id: 'd2', source: 'df-disk', target: 'df-catalog', label: 'Lập chỉ mục tài sản 7+1', kind: 'DATA', animated: true },
       { id: 'd3', source: 'df-scanner', target: 'df-db', label: isHappy ? 'Báo cáo sạch' : 'Cảnh báo lệch chuẩn', kind: isHappy ? 'DATA' : 'FAULT', animated: true },
       { id: 'd4', source: 'df-catalog', target: 'df-db', label: 'Đối soát Registry', kind: 'DATA', animated: true },
       { id: 'd5', source: 'df-db', target: 'df-baseline', label: 'Xuất Context Baseline', kind: 'CONTROL', animated: true },
     ];
 
     stories = [
-      { step: 1, title: 'Thu thập & Băm SHA-256 toàn bộ 33 thư mục gốc', narrationVi: 'Hệ thống quét đĩa thu thập 2.070 tệp có đường dẫn, kiểm tra tính toàn vẹn SHA-256 và phát hiện tệp đặt sai phân khu.', status: isDrift ? 'WARN' : 'OK', activeNodeIds: ['df-disk', 'df-scanner', 'df-catalog'], activeEdgeIds: ['d1', 'd2'], triggerCommand: 'python runtime/ops/root_tree_drift_check.py', evidenceLog: `[SCAN] ${repoModel.stats.totalAssets} assets indexed · ${repoModel.stats.misplacedCount} misplaced` },
+      { step: 1, title: 'Thu thập & Băm SHA-256 toàn bộ cây 7+1', narrationVi: 'Hệ thống quét đĩa thu thập tài sản có đường dẫn, kiểm tra tính toàn vẹn SHA-256 và phát hiện tệp đặt sai phân khu 7+1.', status: isDrift ? 'WARN' : 'OK', activeNodeIds: ['df-disk', 'df-scanner', 'df-catalog'], activeEdgeIds: ['d1', 'd2'], triggerCommand: 'python runtime/ops/root_tree_drift_check.py', evidenceLog: `[SCAN] ${repoModel.stats.totalAssets} assets indexed · ${repoModel.stats.misplacedCount} misplaced` },
       { step: 2, title: 'Hợp nhất vào AIOS.db & Xuất bản Ngữ cảnh 1 Chiều', narrationVi: 'Dữ liệu chuẩn hóa đổ về Single Vault AIOS.db rồi xuất bản 1 chiều ra CLAUDE.md, .goosehints và MCP Bridge :8001 để mọi AI nhìn cùng một sự thật.', status: 'OK', activeNodeIds: ['df-db', 'df-baseline'], activeEdgeIds: ['d4', 'd5'], triggerCommand: 'python runtime/ops/publish_context_baseline.py --check', evidenceLog: '[SYNC] 1-way Context Baseline ready for 8 AI surfaces' },
     ];
   } else {
@@ -736,11 +736,11 @@ export function buildArchifyStudioSpec(params: {
 
     nodes = [
       { id: 'st-demand', label: 'DEMAND', subtitle: `Tiếp nhận & Khóa phạm vi (${byStage.DEMAND ?? 0})`, zone: 'S1', techTag: 'ENTRY STATE', health: 'OK', position: { x: 24, y: 120 }, size: { width: 225, height: 82 }, folderRef: 'core', evidenceLines: ['Mọi việc bắt đầu từ Demand hợp lệ', 'Gán owner_block & ưu tiên P0–P2'] },
-      { id: 'st-inproc', label: 'IN_PROCESS', subtitle: `Đang thực thi trên Worktree (${byStage.IN_PROCESS ?? 0})`, zone: 'S2', techTag: 'ACTIVE LEASE', health: isHappy ? 'OK' : 'WARN', position: { x: 300, y: 120 }, size: { width: 235, height: 82 }, folderRef: '04_orchestration', evidenceLines: ['Bắt buộc giữ Lease còn hạn tại B06', `${audit.degradedWorkers.length} phiên cũ hết hạn Lease cần thu hồi`] },
-      { id: 'st-hold', label: 'HOLD / BLOCKED', subtitle: `Tạm dừng chờ mở khóa (${byStage.HOLD ?? 7} HOLD · ${byStage.BLOCKED ?? 0} BLK)`, zone: 'S_ERR', techTag: 'FAIL-CLOSED', health: isFault ? 'BLOCKED' : 'WARN', position: { x: 300, y: 260 }, size: { width: 235, height: 82 }, folderRef: '01_governance_and_security', evidenceLines: ['Kích hoạt khi thiếu code thật (GP-12), chạm Rate Limit hoặc lỗi kiểm định', 'Chỉ mở lại sau khi khắc phục nguyên nhân gốc'] },
+      { id: 'st-inproc', label: 'IN_PROCESS', subtitle: `Đang thực thi trên Worktree (${byStage.IN_PROCESS ?? 0})`, zone: 'S2', techTag: 'ACTIVE LEASE', health: isHappy ? 'OK' : 'WARN', position: { x: 300, y: 120 }, size: { width: 235, height: 82 }, folderRef: 'core', evidenceLines: ['Bắt buộc giữ Lease còn hạn tại B06', `${audit.degradedWorkers.length} phiên cũ hết hạn Lease cần thu hồi`] },
+      { id: 'st-hold', label: 'HOLD / BLOCKED', subtitle: `Tạm dừng chờ mở khóa (${byStage.HOLD ?? 7} HOLD · ${byStage.BLOCKED ?? 0} BLK)`, zone: 'S_ERR', techTag: 'FAIL-CLOSED', health: isFault ? 'BLOCKED' : 'WARN', position: { x: 300, y: 260 }, size: { width: 235, height: 82 }, folderRef: 'governance', evidenceLines: ['Kích hoạt khi thiếu code thật (GP-12), chạm Rate Limit hoặc lỗi kiểm định', 'Chỉ mở lại sau khi khắc phục nguyên nhân gốc'] },
       { id: 'st-done', label: 'DONE', subtitle: `Hoàn tất mã & chờ GP-07 (${byStage.DONE ?? 0})`, zone: 'S3', techTag: 'EXECUTED ≠ VERIFIED', health: 'OK', position: { x: 590, y: 120 }, size: { width: 230, height: 82 }, folderRef: 'runtime', evidenceLines: ['Stop Gate 3 khối kiểm tra đủ hồ sơ truyền thừa T1/T2/T3', 'Không được nhảy thẳng sang ACCEPTED'] },
-      { id: 'st-verified', label: 'VERIFIED (GP-07)', subtitle: `Đạt kiểm định chéo độc lập (${byStage.VERIFIED ?? 0})`, zone: 'S4', techTag: 'VERIFIED ≠ ACCEPTED', health: isFault ? 'FAIL' : 'OK', position: { x: 876, y: 120 }, size: { width: 240, height: 82 }, folderRef: '06_assurance_and_audit', evidenceLines: [`${audit.summary.verificationPass} biên lai PASS đã ghi sổ AIOS.db`, 'Bắt buộc AI khác họ xác minh read-only'] },
-      { id: 'st-accepted', label: 'ACCEPTED (T4 RON)', subtitle: `Nghiệm thu Chủ quyền (${byStage.ACCEPTED ?? 187})`, zone: 'S5', techTag: 'TERMINAL STATE', health: 'OK', position: { x: 1170, y: 120 }, size: { width: 240, height: 82 }, folderRef: '01_governance_and_security', evidenceLines: ['Chỉ duy nhất Ron (T4 Sovereign) có quyền đóng dấu ACCEPTED', 'Lưu vết vĩnh viễn vào AIOS.db & Cold Backup'] },
+      { id: 'st-verified', label: 'VERIFIED (GP-07)', subtitle: `Đạt kiểm định chéo độc lập (${byStage.VERIFIED ?? 0})`, zone: 'S4', techTag: 'VERIFIED ≠ ACCEPTED', health: isFault ? 'FAIL' : 'OK', position: { x: 876, y: 120 }, size: { width: 240, height: 82 }, folderRef: 'tests', evidenceLines: [`${audit.summary.verificationPass} biên lai PASS đã ghi sổ AIOS.db`, 'Bắt buộc AI khác họ xác minh read-only'] },
+      { id: 'st-accepted', label: 'ACCEPTED (T4 RON)', subtitle: `Nghiệm thu Chủ quyền (${byStage.ACCEPTED ?? 187})`, zone: 'S5', techTag: 'TERMINAL STATE', health: 'OK', position: { x: 1170, y: 120 }, size: { width: 240, height: 82 }, folderRef: 'governance', evidenceLines: ['Chỉ duy nhất Ron (T4 Sovereign) có quyền đóng dấu ACCEPTED', 'Lưu vết vĩnh viễn vào AIOS.db & Cold Backup'] },
     ];
 
     edges = [
@@ -1054,7 +1054,7 @@ export function buildArchifyDiagnosisStarMap(
       severity: r.status === 'FAIL' ? 'FAIL' : 'WARN',
       titleVi: r.title,
       detailVi: `${r.measured} (Chuẩn: ${r.threshold}) — ${r.recommendation}`,
-      targetFolder: r.affectedPaths[0]?.replace(/\/$/, '') || '00_control_plane',
+      targetFolder: r.affectedPaths[0]?.replace(/\/$/, '') || 'governance',
     }));
 
   return {

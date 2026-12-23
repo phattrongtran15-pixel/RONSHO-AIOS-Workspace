@@ -13,6 +13,7 @@ import { ChatTruthLlmTab } from './ChatTruthLlmTab';
 import { ChatTruthChessboardTab } from './ChatTruthChessboardTab';
 import { ChatTruthExportBar } from './ChatTruthExportBar';
 import { ChatTruthIssueRadar, type RadarPayload } from './ChatTruthIssueRadar';
+import { Gen3GovernancePanel } from './Gen3GovernancePanel';
 interface SummaryStats {
   initialized: boolean;
   total_available_convs: number;
@@ -64,7 +65,7 @@ export const M19ChatTruthDomino: React.FC = () => {
   const [detail, setDetail] = useState<DetailPayload | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const fetchList = useCallback(async () => {
-    if (tab === 'dictionary' || tab === 'llm' || tab === 'chessboard') return;
+    if (tab === 'dictionary' || tab === 'llm' || tab === 'chessboard' || tab === 'governance') return;
     setLoading(true);
     setError(null);
     try {
@@ -141,15 +142,15 @@ export const M19ChatTruthDomino: React.FC = () => {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-violet-500/20 border border-violet-500/40 px-2 py-0.5 text-[11px] font-semibold text-violet-200">
-              PRJ-04 · CHAT-TO-TRUTH · TRI THỨC NGỮ NGHĨA
+              P4 · TRUTH MINING &amp; EXECUTABLE GOVERNANCE GEN 3
             </span>
             <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
-              GP-04 READ-ONLY · GỘP CHỦ THỂ · TỰ KHÉP SỰ CỐ · GEN-3.2 AUTO-SYNC
+              GP-04 READ-ONLY · ZERO-MEMORY COMPILER · 8 AI HOMES
             </span>
           </div>
-          <h1 className="mt-1.5 text-lg font-bold text-[var(--text-primary)]">Chat-to-Truth · Khai khoáng Tri thức Ngữ nghĩa</h1>
+          <h1 className="mt-1.5 text-lg font-bold text-[var(--text-primary)]">Chat-to-Truth &amp; Biên dịch Luật Máy Gen 3</h1>
           <p className="text-xs text-[var(--text-muted)]">
-            LLM Trạm Phụ trích xuất tri thức, gộp chủ thể trùng và tự đồng bộ kho chat.
+            Khai khoáng lịch sử chat và biên dịch tuyên ngôn thành luật thực thi.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -190,6 +191,7 @@ export const M19ChatTruthDomino: React.FC = () => {
           <div className="flex flex-wrap gap-1.5">
             {([
               ['chessboard', 'Bàn cờ Sự thật (Gen-4.0)', LayoutGrid],
+              ['governance', 'Biên dịch Luật Máy Gen 3', CheckCircle2],
               ['llm', 'Diễn giải LLM (Gen-3.1)', SmartRouteIcon],
               ...(showLegacy ? [
                 ['sessions', 'Phiên chat (Regex)', Database],
@@ -236,7 +238,7 @@ export const M19ChatTruthDomino: React.FC = () => {
           <span className="truncate">{TAB_GUIDE[tab]}</span>
         </div>
 
-        {tab === 'chessboard' ? <ChatTruthChessboardTab searchQuery={queryText} /> : tab === 'llm' ? <ChatTruthLlmTab searchQuery={queryText} /> : tab === 'dictionary' ? <ChatTruthDictionaryTab searchQuery={queryText} /> : (<><div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)]/80 pt-2.5 text-xs">
+        {tab === 'chessboard' ? <ChatTruthChessboardTab searchQuery={queryText} /> : tab === 'governance' ? <Gen3GovernancePanel /> : tab === 'llm' ? <ChatTruthLlmTab searchQuery={queryText} /> : tab === 'dictionary' ? <ChatTruthDictionaryTab searchQuery={queryText} /> : (<><div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)]/80 pt-2.5 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             {tab === 'sessions' && (
               <>

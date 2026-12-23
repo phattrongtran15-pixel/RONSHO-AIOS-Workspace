@@ -39,6 +39,7 @@ import {
   type WorkflowNodeKind,
   type WorkflowRunLog,
 } from '../components/workflows/workflowModel';
+import { buildWorkflowFromVietnamese } from '../components/workflows/autoFlowBuilder';
 
 type OpsFsmState = 'running' | 'approval' | 'stopping' | 'done' | 'failed' | 'stopped';
 type OpsConcurrencyMode = 'skip' | 'queue' | 'parallel';
@@ -128,6 +129,7 @@ export const M22WorkflowsStudio: React.FC = () => {
   const [copiedJson, setCopiedJson] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [backendOnline, setBackendOnline] = useState(false);
+  const [autoFlowPrompt, setAutoFlowPrompt] = useState('');
 
   // OpenBot 9-Node FSM, Concurrency, Versions & Routines Vault Sync
   const [opsFsmState, setOpsFsmState] = useState<OpsFsmState>('stopped');
@@ -510,6 +512,19 @@ export const M22WorkflowsStudio: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
+  const handleAutoBuildVietnamese = () => {
+    const clean = autoFlowPrompt.trim();
+    if (!clean) return;
+    const generated = buildWorkflowFromVietnamese(clean);
+    setWorkflows((prev) => [generated, ...prev]);
+    setActiveId(generated.id);
+    setShowWelcomeHero(false);
+    setSelectedNodeId(generated.nodes[0]?.id ?? null);
+    setRunLogs({});
+    setAutoFlowPrompt('');
+    setSyncNotice(`Đã tự dựng sơ đồ "${generated.name}" (${generated.nodes.length} nút · 9-Node OpenBot).`);
+  };
+
   const handleApplyImport = () => {
     setImportError(null);
     const res = importWorkflowFromJson(importDraft);
@@ -630,6 +645,38 @@ export const M22WorkflowsStudio: React.FC = () => {
           </button>
         </div>
       </header>
+
+      {/* Gen-3 Vietnamese Natural-Language Auto-Flow Builder Bar */}
+      <div
+        data-testid="workflow-vn-autobuild-bar"
+        className="px-3 sm:px-4 py-1.5 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex flex-wrap items-center gap-2"
+      >
+        <span className="inline-flex items-center gap-1 font-mono-tech text-[10.5px] font-semibold text-[var(--accent-kicker)] shrink-0">
+          <RSIcon name="orchestration/smart-route" size={13} state="idle" />
+          <span>AUTO-FLOW VN</span>
+        </span>
+        <input
+          type="text"
+          data-testid="workflow-vn-autobuild-input"
+          value={autoFlowPrompt}
+          onChange={(e) => setAutoFlowPrompt(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') handleAutoBuildVietnamese();
+          }}
+          placeholder="Nói tiếng Việt để tự dựng luồng (vd: 8h sáng quét chat 4 nhà free, đối chiếu lỗi rồi chờ anh duyệt xuất báo cáo)..."
+          className="flex-1 min-w-[200px] h-7 px-2.5 rounded-[var(--radius-xs)] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[11.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+        />
+        <button
+          type="button"
+          data-testid="workflow-vn-autobuild-submit"
+          disabled={!autoFlowPrompt.trim()}
+          onClick={handleAutoBuildVietnamese}
+          className="h-7 px-2.5 rounded-[var(--radius-xs)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-45 shrink-0"
+        >
+          <Zap className="w-3 h-3" />
+          <span>Tự Build Luồng</span>
+        </button>
+      </div>
 
       {syncNotice && (
         <div className="px-4 py-1.5 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] text-[11.5px] text-[var(--text-secondary)] flex items-center justify-between">
