@@ -81,7 +81,7 @@ print(json.dumps(out, ensure_ascii=False))
 async function querySwarmAndLean(targetSwarmId = '') {
   const pyBin = fs.existsSync(PYTHON_BIN) ? PYTHON_BIN : 'python';
   const { stdout } = await execFileAsync(pyBin, ['-c', READ_PY, AIOS_DB, LEAN_DB, targetSwarmId], {
-    env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
+    env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
     timeout: 10000,
     maxBuffer: 8 * 1024 * 1024,
   });

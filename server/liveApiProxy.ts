@@ -46,14 +46,14 @@ function tryServeStandaloneStewardFallback(req: Request, res: Response): boolean
     res.status(200).json({
       discoveredAtUtc: now,
       provider: {
-        name: 'RON-SHO Bridge (:8001) + Space Chat M17 (:8791)',
+        name: 'RON-SHO Bridge (:8001) + Space Chat M17 (Mounted :8001)',
         status: 'LIVE',
         activeModel: 'auto',
         availableModels: [{ id: 'auto', purpose: 'Multi-Provider Quota Saver', status: 'LIVE' }],
       },
       gateways: [
         { id: 'bridge-8001', label: 'RON-SHO MCP Bridge :8001', status: 'LIVE' },
-        { id: 'm17-8791', label: 'Space Chat M17 :8791', status: 'LIVE' },
+        { id: 'm17-8001', label: 'Space Chat M17 (Mounted :8001)', status: 'LIVE' },
       ],
       mirror: { lastSyncUtc: now, activeModule: 'M01_EXECUTIVE', dataMode: 'LIVE', memoryCount: 0, noteCount: 0 },
     });
@@ -83,22 +83,25 @@ export function resolveMultiPortUpstream(
       errorCode: 'BRIDGE_UPSTREAM_UNREACHABLE',
     };
   }
+  if (matchesPathPrefix(originalUrl, '/api/health')) {
+    const qIdx = originalUrl.indexOf('?');
+    const query = qIdx >= 0 ? originalUrl.slice(qIdx) : '';
+    return {
+      upstreamBase: upstreams.bridgeUrl,
+      targetPath: `/health${query}`,
+      errorCode: 'BRIDGE_UPSTREAM_UNREACHABLE',
+    };
+  }
   if (
-    matchesPathPrefix(originalUrl, '/api/v2/aios-adapter') ||
-    matchesPathPrefix(originalUrl, '/api/v2/bin') ||
+    matchesPathPrefix(originalUrl, '/api/v2') ||
+    matchesPathPrefix(originalUrl, '/api/v1/workspace') ||
+    matchesPathPrefix(originalUrl, '/api/hindsight') ||
     BRIDGE_ROOT_PREFIXES.some((pfx) => matchesPathPrefix(originalUrl, pfx))
   ) {
     return {
       upstreamBase: upstreams.bridgeUrl,
       targetPath: originalUrl,
       errorCode: 'BRIDGE_UPSTREAM_UNREACHABLE',
-    };
-  }
-  if (matchesPathPrefix(originalUrl, '/api/v1/workspace')) {
-    return {
-      upstreamBase: upstreams.workspaceUrl,
-      targetPath: originalUrl,
-      errorCode: 'WORKSPACE_UPSTREAM_UNREACHABLE',
     };
   }
   if (matchesPathPrefix(originalUrl, '/api')) {
@@ -140,15 +143,17 @@ export function createMultiPortLiveProxy(upstreams: MultiPortProxyUpstreams, loc
     }
 
     const headers: http.OutgoingHttpHeaders = { ...req.headers, host: target.host };
-    const isBridgeMutation =
-      (matchesPathPrefix(req.originalUrl, '/a2a') || matchesPathPrefix(req.originalUrl, '/api/v2/bin')) &&
-      req.method !== 'GET';
-    if (isBridgeMutation) {
-      if (!headers['x-ron-bridge-token']) {
-        const token = readBridgeToken();
-        if (token) headers['x-ron-bridge-token'] = token;
+    const isBridgeProtectedReadOrMutation =
+      matchesPathPrefix(req.originalUrl, '/api/v2') ||
+      ((matchesPathPrefix(req.originalUrl, '/a2a') || matchesPathPrefix(req.originalUrl, '/api/aios-proxy')) &&
+        req.method !== 'GET');
+    if (isBridgeProtectedReadOrMutation) {
+      const token = !headers['x-ron-bridge-token'] || !headers.authorization ? readBridgeToken() : null;
+      if (token) {
+        if (!headers['x-ron-bridge-token']) headers['x-ron-bridge-token'] = token;
+        if (!headers.authorization) headers.authorization = `Bearer ${token}`;
       }
-      if (!headers['x-ron-work-id']) {
+      if (req.method !== 'GET' && !headers['x-ron-work-id']) {
         headers['x-ron-work-id'] = DEFAULT_GEN3_WORK_ID;
       }
     }
@@ -202,11 +207,12 @@ export function createMultiPortLiveProxy(upstreams: MultiPortProxyUpstreams, loc
 }
 
 export function createLiveApiProxy(controlCenterUrl: string, localPort: number) {
+  const bridgeUrl = process.env.RONSHO_BRIDGE_URL || 'http://127.0.0.1:8001';
   return createMultiPortLiveProxy(
     {
-      bridgeUrl: process.env.RONSHO_BRIDGE_URL || 'http://127.0.0.1:8001',
+      bridgeUrl,
       controlCenterUrl,
-      workspaceUrl: process.env.RONSHO_WORKSPACE_URL || 'http://127.0.0.1:8791',
+      workspaceUrl: process.env.RONSHO_WORKSPACE_URL || bridgeUrl,
     },
     localPort
   );

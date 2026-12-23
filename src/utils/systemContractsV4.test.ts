@@ -88,10 +88,15 @@ test('3-Port Multi-Upstream Proxy & localhost default LIVE mode route :8001, :30
   assert.equal(resolveMultiPortUpstream('/health/shift-board', upstreams)?.upstreamBase, 'http://127.0.0.1:8001');
   assert.equal(resolveMultiPortUpstream('/a2a/bridge/fleet_radar', upstreams)?.upstreamBase, 'http://127.0.0.1:8001');
   assert.equal(resolveMultiPortUpstream('/api/v2/aios-adapter/overview', upstreams)?.upstreamBase, 'http://127.0.0.1:8001');
+  assert.equal(resolveMultiPortUpstream('/api/v2/blocks/wiring_status', upstreams)?.upstreamBase, 'http://127.0.0.1:8001');
+  assert.equal(resolveMultiPortUpstream('/api/v2/control-channel/schema', upstreams)?.upstreamBase, 'http://127.0.0.1:8001');
+  const apiHealth = resolveMultiPortUpstream('/api/health', upstreams);
+  assert.equal(apiHealth?.upstreamBase, 'http://127.0.0.1:8001');
+  assert.equal(apiHealth?.targetPath, '/health');
   const aiosProxy = resolveMultiPortUpstream('/api/aios-proxy/works?limit=10', upstreams);
   assert.equal(aiosProxy?.upstreamBase, 'http://127.0.0.1:8001');
   assert.equal(aiosProxy?.targetPath, '/api/v2/aios-adapter/works?limit=10');
-  assert.equal(resolveMultiPortUpstream('/api/v1/workspace/capabilities', upstreams)?.upstreamBase, 'http://127.0.0.1:8791');
+  assert.equal(resolveMultiPortUpstream('/api/v1/workspace/capabilities', upstreams)?.upstreamBase, 'http://127.0.0.1:8001');
   assert.equal(resolveMultiPortUpstream('/api/system/automation-control', upstreams)?.upstreamBase, 'http://127.0.0.1:3000');
   assert.equal(resolveMultiPortUpstream('/api/canary/10-core', upstreams)?.upstreamBase, 'http://127.0.0.1:3000');
 

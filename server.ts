@@ -17,7 +17,7 @@ const workspaceRoot = __dirname;
 const PORT = Number(process.env.PORT || 3001);
 const BRIDGE_URL = process.env.RONSHO_BRIDGE_URL || 'http://127.0.0.1:8001';
 const CONTROL_CENTER_URL = process.env.RONSHO_BACKEND_URL || 'http://127.0.0.1:3000';
-const WORKSPACE_URL = process.env.RONSHO_WORKSPACE_URL || 'http://127.0.0.1:8791';
+const WORKSPACE_URL = process.env.RONSHO_WORKSPACE_URL || BRIDGE_URL;
 const isProduction = process.env.NODE_ENV === 'production';
 
 async function startServer() {
@@ -36,7 +36,7 @@ async function startServer() {
   app.use('/api/openbot/channels', express.json({ limit: '2mb' }), createOpenBotChannelsRouter());
   app.use('/api/openbot/ops', express.json({ limit: '2mb' }), createOpenBotWorkflowsMemoryRouter());
 
-  // 2. 3-Port Live Data Proxy (:8001 MCP Bridge + :3000 Control Center + :8791 Workspace API)
+  // 2. Unified Live Data Proxy (:8001 MCP Bridge + Mounted Workspace API)
   app.use(
     createMultiPortLiveProxy(
       {
