@@ -1,4 +1,4 @@
-export type SubTab = 'chessboard' | 'governance' | 'llm' | 'sessions' | 'truth' | 'dictionary' | 'stream' | 'audit';
+export type SubTab = 'chessboard' | 'governance' | 'channel' | 'llm' | 'sessions' | 'truth' | 'dictionary' | 'stream' | 'audit';
 
 export const fmtNum = (n: unknown) => Number(n || 0).toLocaleString('vi-VN');
 
@@ -87,6 +87,7 @@ export function dominoBadge(kind: string): { cls: string; label: string; short: 
 export const TAB_GUIDE: Record<SubTab, string> = {
   chessboard: 'Bản đồ Tri thức Hội thoại: 10 Mô-đun Lõi & Trụ cột, Kho Ý tưởng 4 Trạng thái và Sổ Quy tắc & Mâu thuẫn. Phân tích Phụ thuộc Mã nguồn đã chuyển sang SYS-07; Kiểm thử Chủ động đã chuyển sang SYS-05.',
   governance: 'Bộ Biên dịch Luật Máy Gen 3: Biến tuyên ngôn chat thành luật thực thi (CANDIDATE_SHADOW -> ENFORCED) phủ 100% AI theo RON-SHO Standard để tiến tới Zero-Memory.',
+  channel: 'Kênh Điều phối Multi-Agent (#67): Mở rộng vòng xoay #0 RON + 2..20 AI Agents, tự động chuyển làn DEADLOCK_HANDOFF và giám sát trực tiếp nối mạch 10/10 Core Blocks (:8001).',
   llm: 'Phân tích Ngữ nghĩa AI: Đọc kho lịch sử hội thoại, tự động gộp chủ thể trùng lặp và tự đóng các sự cố đã được xử lý.',
   sessions: 'Danh sách phiên hội thoại kèm ngày trao đổi, số lượt tương tác, mô hình AI thực tế và mã công việc liên kết từ SYS-02.',
   truth: 'Trạng thái Hiện hành: Mỗi thực thể hiển thị 1 dòng đại diện trạng thái đang hiệu lực, công việc xử lý và số lần thay đổi.',

@@ -14,6 +14,7 @@ import { ChatTruthChessboardTab } from './ChatTruthChessboardTab';
 import { ChatTruthExportBar } from './ChatTruthExportBar';
 import { ChatTruthIssueRadar, type RadarPayload } from './ChatTruthIssueRadar';
 import { Gen3GovernancePanel } from './Gen3GovernancePanel';
+import { MultiAgentChannelPanel } from './MultiAgentChannelPanel';
 interface SummaryStats {
   initialized: boolean;
   total_available_convs: number;
@@ -65,7 +66,7 @@ export const M19ChatTruthDomino: React.FC = () => {
   const [detail, setDetail] = useState<DetailPayload | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const fetchList = useCallback(async () => {
-    if (tab === 'dictionary' || tab === 'llm' || tab === 'chessboard' || tab === 'governance') return;
+    if (tab === 'dictionary' || tab === 'llm' || tab === 'chessboard' || tab === 'governance' || tab === 'channel') return;
     setLoading(true);
     setError(null);
     try {
@@ -192,6 +193,7 @@ export const M19ChatTruthDomino: React.FC = () => {
             {([
               ['chessboard', 'Bàn cờ Sự thật (Gen-4.0)', LayoutGrid],
               ['governance', 'Biên dịch Luật Máy Gen 3', CheckCircle2],
+              ['channel', 'Kênh Multi-Agent (#67)', Network],
               ['llm', 'Diễn giải LLM (Gen-3.1)', SmartRouteIcon],
               ...(showLegacy ? [
                 ['sessions', 'Phiên chat (Regex)', Database],
@@ -238,7 +240,7 @@ export const M19ChatTruthDomino: React.FC = () => {
           <span className="truncate">{TAB_GUIDE[tab]}</span>
         </div>
 
-        {tab === 'chessboard' ? <ChatTruthChessboardTab searchQuery={queryText} /> : tab === 'governance' ? <Gen3GovernancePanel /> : tab === 'llm' ? <ChatTruthLlmTab searchQuery={queryText} /> : tab === 'dictionary' ? <ChatTruthDictionaryTab searchQuery={queryText} /> : (<><div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)]/80 pt-2.5 text-xs">
+        {tab === 'chessboard' ? <ChatTruthChessboardTab searchQuery={queryText} /> : tab === 'governance' ? <Gen3GovernancePanel /> : tab === 'channel' ? <MultiAgentChannelPanel /> : tab === 'llm' ? <ChatTruthLlmTab searchQuery={queryText} /> : tab === 'dictionary' ? <ChatTruthDictionaryTab searchQuery={queryText} /> : (<><div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)]/80 pt-2.5 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             {tab === 'sessions' && (
               <>
