@@ -35,15 +35,40 @@ function isModuleCandidate(relPath: string): boolean {
 }
 
 function discoverAllModuleFiles(): string[] {
+  const results: string[] = [];
   const modulesDir = path.join(root, 'src/modules');
-  if (!fs.existsSync(modulesDir)) {
-    return [];
+  if (fs.existsSync(modulesDir)) {
+    for (const name of fs.readdirSync(modulesDir).sort()) {
+      if (name.endsWith('.tsx') && !/\.(test|spec)\.tsx$/.test(name)) {
+        results.push(`src/modules/${name}`);
+      }
+    }
   }
-  return fs
-    .readdirSync(modulesDir)
-    .filter((name) => name.endsWith('.tsx') && !/\.(test|spec)\.tsx$/.test(name))
-    .sort()
-    .map((name) => `src/modules/${name}`);
+  const gen3Dir = path.join(root, 'src/components/gen3');
+  if (fs.existsSync(gen3Dir)) {
+    for (const name of fs.readdirSync(gen3Dir).sort()) {
+      if (name.endsWith('.tsx') && !/\.(test|spec)\.tsx$/.test(name)) {
+        results.push(`src/components/gen3/${name}`);
+      }
+    }
+  }
+  const guardedComponents = [
+    'src/components/ai-workspace/AiCommTab.tsx',
+    'src/components/ai-workspace/ChatAgentsSidebar.tsx',
+    'src/components/ai-workspace/AiNoteSoulTab.tsx',
+    'src/components/ai-workspace/AiCommToolbar.tsx',
+    'src/components/ai-workspace/ChatRoutingDrawer.tsx',
+    'src/components/shell/CommandBar.tsx',
+    'src/components/shell/RonDynamicIsland.tsx',
+    'src/components/shell/RuntimeModeBadge.tsx',
+    'src/components/projects/UncategorizedInboxCard.tsx',
+  ];
+  for (const rel of guardedComponents) {
+    if (fs.existsSync(path.join(root, rel))) {
+      results.push(rel);
+    }
+  }
+  return Array.from(new Set(results));
 }
 
 function parseExplicitFiles(argv: string[]): string[] {
@@ -196,7 +221,38 @@ function auditTargetFiles(targets: string[], violations: Violation[]): void {
         message: 'Generic Sparkles icon detected; use SF-grade <RSIcon name="orchestration/smart-route" />',
       });
     }
-    checkCopyMinimalism(relPath, content, violations);
+    if (relPath.endsWith('AiCommTab.tsx')) {
+      const bubbleMatch = /data-testid="chat-user-bubble"[\s\S]{0,220}?(rounded-\[var\(--radius-pill\)\]|rounded-full)/.exec(
+        content
+      );
+      if (bubbleMatch) {
+        violations.push({
+          ruleId: 'G17-NO-PILL-MULTILINE-BUBBLE',
+          file: relPath,
+          line: 1,
+          message: 'chat-user-bubble must not use pill/full border-radius on multi-line messages',
+        });
+      }
+    }
+    checkLinePattern(
+      relPath,
+      content,
+      'G18-NO-STALE-8791-LABEL',
+      /(?:Phiên\s*:8791|Local\s*:8791|Offline\s*:8791|OFFLINE\s*:8791|LIVE\s*:8791|Workspace\s*:8791)/,
+      'Stale :8791 runtime label detected; unify status copy onto :8001',
+      violations
+    );
+    checkLinePattern(
+      relPath,
+      content,
+      'G19-NO-SYNTHETIC-CHAT-ECHO',
+      /(?:Đã tiếp nhận lượt trao đổi|Hoàn tất lượt #)/,
+      'Hardcoded synthetic chat echo fallback detected; wire real backend LLM completion',
+      violations
+    );
+    if (relPath.startsWith('src/modules/')) {
+      checkCopyMinimalism(relPath, content, violations);
+    }
   }
 }
 

@@ -10,6 +10,7 @@ import { registerFunnelAccessGate } from './server/funnelAccessGate.ts';
 import { createOpenBotBotsRouter } from './server/openbotBotsRouter.ts';
 import { createOpenBotChannelsRouter } from './server/openbotChannelsRouter.ts';
 import { createOpenBotWorkflowsMemoryRouter } from './server/openbotWorkflowsMemoryRouter.ts';
+import { createStewardLiveRouter } from './server/stewardLiveRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,6 +36,7 @@ async function startServer() {
   app.use('/api/openbot/bots', express.json({ limit: '2mb' }), createOpenBotBotsRouter());
   app.use('/api/openbot/channels', express.json({ limit: '2mb' }), createOpenBotChannelsRouter());
   app.use('/api/openbot/ops', express.json({ limit: '2mb' }), createOpenBotWorkflowsMemoryRouter());
+  app.use(createStewardLiveRouter(BRIDGE_URL));
 
   // 2. Unified Live Data Proxy (:8001 MCP Bridge + Mounted Workspace API)
   app.use(

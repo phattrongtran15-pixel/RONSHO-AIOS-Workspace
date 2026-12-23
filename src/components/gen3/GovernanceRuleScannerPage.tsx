@@ -254,7 +254,7 @@ export const GovernanceRuleScannerPage: React.FC = () => {
         detail:
           badServices > 0
             ? `${badServices} dịch vụ đang suy giảm hoặc 404.`
-            : 'Cổng :3001, :8001, :8791 và danh bạ dịch vụ phản hồi 200 OK.',
+            : 'Cổng :3001, :8001 và danh bạ dịch vụ phản hồi 200 OK.',
         targetModule: 'M14_AGENT_LIVE_TRACE',
         targetLabel: 'Trung tâm A2A',
       },

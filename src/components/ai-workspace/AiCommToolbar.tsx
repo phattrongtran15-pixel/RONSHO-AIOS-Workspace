@@ -60,10 +60,10 @@ export const AiCommToolbar: React.FC<AiCommToolbarProps> = (props) => {
   const statusBadge = props.killSwitchLocked
     ? { text: '423 FROZEN', cls: 'border-[var(--status-danger)] text-[var(--status-danger)]' }
     : !props.online
-      ? { text: 'OFFLINE :8791', cls: 'border-[var(--status-danger)] text-[var(--status-danger)]' }
+      ? { text: 'OFFLINE :8001', cls: 'border-[var(--status-danger)] text-[var(--status-danger)]' }
       : props.noAiAvailable
         ? { text: 'NO_AI_AVAILABLE', cls: 'border-[var(--status-warn)] text-[var(--status-warn)]' }
-        : { text: 'LIVE :8791 · SSE', cls: 'border-[var(--status-ok)] text-[var(--status-ok)]' };
+        : { text: 'LIVE :8001 · SSE', cls: 'border-[var(--status-ok)] text-[var(--status-ok)]' };
 
   return (
     <div
@@ -72,7 +72,7 @@ export const AiCommToolbar: React.FC<AiCommToolbarProps> = (props) => {
     >
       {/* Row 1: Execution Modes + Status + New Session */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Chế độ điều phối AI">
+        <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap no-scrollbar" role="tablist" aria-label="Chế độ điều phối AI">
           {EXEC_MODES.map((m) => {
             const active = props.execMode === m.id;
             return (

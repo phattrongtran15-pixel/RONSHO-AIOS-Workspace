@@ -38,3 +38,9 @@
 - **`G15-SUBTITLE-BUDGET`:** `PageHeader` tối đa `<= 6` từ tiêu đề và `0–1` dòng phụ đề `<= 65` ký tự (`<p>` mặt tiền `<= 75` ký tự); thẻ KPI chỉ gồm đúng **3 lớp**: Nhãn (`<= 4` từ) · Số lớn · 1 dòng phụ (`<= 36` ký tự).
 - **`G16-NO-HELPER-BANNER`:** Cấm câu hướng dẫn thừa đầu bảng/biểu đồ (`"Bấm vào cột..."`, `"Nhấn cột để..."`, `"Biểu đồ đa chiều..."`, `"bấm cột để hỏi AI"`, `"Điều phối luồng công việc qua..."`); nhãn nút/tab gọn `1–3` từ (`<= 22` ký tự).
 - **Khóa Ratchet (`COPY_CLEAN_MODULES`):** Từng trang sau khi Thuyền trưởng Ron duyệt gọn chữ được đưa vào `COPY_CLEAN_MODULES` trong `scripts/check-design.ts` để `npm run check:design` và `npm run build` chặn phình chữ vĩnh viễn.
+
+## 7. Luật Bảo Vệ Khung Chat, Chống Trễ Cổng Cũ & Chống Trả Lời Giả (`G17–G19`)
+- **`G17-NO-PILL-MULTILINE-BUBBLE`:** Cấm dùng `rounded-[var(--radius-pill)]` hoặc `rounded-full` trên `data-testid="chat-user-bubble"` (khung tin nhắn nhiều dòng bắt buộc dùng bo góc hộp `rounded-2xl rounded-tr-sm` để không biến thành hình tròn khổng lồ).
+- **`G18-NO-STALE-8791-LABEL`:** Cấm hiển thị nhãn trạng thái cổng đã nghỉ hưu (`Phiên :8791`, `Local :8791`, `Offline :8791`, `OFFLINE :8791`, `LIVE :8791`, `Workspace :8791`) trên các thành phần giao diện đã chuẩn hóa sang `:8001`.
+- **`G19-NO-SYNTHETIC-CHAT-ECHO`:** Cấm giữ chuỗi trả lời giả cục bộ (`"Đã tiếp nhận lượt trao đổi"`, `"Hoàn tất lượt #"`) trong các mô-đun Gen-3 Chat 1-1 và Phòng họp Đa AI.
+- **Khóa Kiến trúc Liên kho (`tests/architecture_protection_gate.py`):** Bảo vệ cấu trúc `7+1`, đủ `10` Core Blocks (`B01..B10`), `0` import ngược từ `sandbox/`, khớp `1:1` giữa `PRODUCT_MANIFEST.json` và `6` Dự án × `20` Trang trong `gen3SixProjectRegistry.ts`.

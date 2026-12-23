@@ -72,7 +72,7 @@ export const UncategorizedInboxCard: React.FC<UncategorizedInboxCardProps> = ({
               HỘP CHƯA PHÂN LOẠI (ZERO-ORPHAN INBOX · MR-01)
             </div>
             <p className="text-[12px] text-[var(--text-secondary)]">
-              Gom toàn bộ Work, Phiên AI (:8791) và Tài sản chưa gắn dự án để phân loại hoặc mở lại trực tiếp khi đổi phiên.
+              Gom toàn bộ Work, Phiên AI (:8001) và Tài sản chưa gắn dự án để phân loại hoặc mở lại trực tiếp khi đổi phiên.
             </p>
           </div>
         </div>

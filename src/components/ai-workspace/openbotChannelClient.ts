@@ -226,3 +226,45 @@ export async function commitOpenBotTransferApi(input: {
     error?: string;
   };
 }
+
+export interface UiCustomBotRecord {
+  id: string;
+  name: string;
+  role: string;
+  primaryModelId?: string | null;
+  providerId?: string | null;
+}
+
+export async function listOpenBotBotsApi(): Promise<{ ok: boolean; bots?: UiCustomBotRecord[]; error?: string }> {
+  try {
+    const res = await fetch('/api/openbot/bots', { cache: 'no-store' });
+    return (await res.json()) as { ok: boolean; bots?: UiCustomBotRecord[]; error?: string };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+export async function createOpenBotBotApi(input: {
+  name: string;
+  role: string;
+  primaryModelId?: string;
+  providerId?: string;
+}): Promise<{ ok: boolean; bot?: UiCustomBotRecord; error?: string }> {
+  const res = await fetch('/api/openbot/bots', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      input: {
+        name: input.name,
+        role: input.role,
+        primaryModelId: input.primaryModelId || 'gemini-3.5-flash-lite',
+        providerId: input.providerId || 'gemini',
+        workspaceAccess: 'workspace',
+        computerUse: false,
+        reasoningEffort: 'medium',
+      },
+      operationId: `bot-${Date.now().toString(36)}`,
+    }),
+  });
+  return (await res.json()) as { ok: boolean; bot?: UiCustomBotRecord; error?: string };
+}

@@ -60,8 +60,10 @@ import { StewardMarkdown } from '../steward/StewardMarkdown';
 import { useControlCenter } from '../../state/ControlCenterContext';
 import {
   commitOpenBotTransferApi,
+  createOpenBotBotApi,
   createOpenBotChannelApi,
   fetchOpenBotChannelWorkspace,
+  listOpenBotBotsApi,
   postOpenBotChannelMessageApi,
   previewChannelRecipients,
   registerOpenBotWaitApi,
@@ -69,6 +71,7 @@ import {
   wakeOpenBotWaitApi,
   type UiAgentWait,
   type UiChannelRecord,
+  type UiCustomBotRecord,
   type UiSidebarFolderSection,
 } from './openbotChannelClient';
 
@@ -144,11 +147,12 @@ export const AiCommTab: React.FC<AiCommTabProps> = ({
   const [hasUnseenRollingDelta, setHasUnseenRollingDelta] = useState(false);
   const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
 
-  // OpenBot Group Channels, Sidebar Folders & `agent_waits`
+  // OpenBot Group Channels, Sidebar Folders, Custom Bots & `agent_waits`
   const [channels, setChannels] = useState<UiChannelRecord[]>([]);
   const [activeChannelId, setActiveChannelId] = useState<string | null>(null);
   const [agentWaits, setAgentWaits] = useState<UiAgentWait[]>([]);
   const [customFolders, setCustomFolders] = useState<UiSidebarFolderSection[]>([]);
+  const [customBots, setCustomBots] = useState<UiCustomBotRecord[]>([]);
 
   // Ephemeral /btw Side-Question Chat state (isolated from main thread)
   const [btwOpen, setBtwOpen] = useState(false);
@@ -161,10 +165,26 @@ export const AiCommTab: React.FC<AiCommTabProps> = ({
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
-  const activeAgent: StudioAgentChannel = useMemo(
-    () => STUDIO_AGENT_CHANNELS.find((c) => c.id === activeAgentId) ?? STUDIO_AGENT_CHANNELS[1],
-    [activeAgentId]
-  );
+  const activeAgent: StudioAgentChannel = useMemo(() => {
+    const builtIn = STUDIO_AGENT_CHANNELS.find((c) => c.id === activeAgentId);
+    if (builtIn) return builtIn;
+    const custom = customBots.find((b) => b.id === activeAgentId);
+    if (custom) {
+      return {
+        id: custom.id,
+        name: custom.name,
+        role: custom.role,
+        group: 'Launch',
+        tone: 'atlas',
+        timeLabel: 'LIVE',
+        unread: 0,
+        preview: custom.primaryModelId || 'OpenBot Vault',
+        defaultModel: custom.primaryModelId || 'gemini-3.5-flash-lite',
+        systemHint: `Bạn là Bot ${custom.name} (${custom.role}) trong RONSHO-AIOS.`,
+      };
+    }
+    return STUDIO_AGENT_CHANNELS[1];
+  }, [activeAgentId, customBots]);
 
   const activeChannel = useMemo(
     () => channels.find((c) => c.id === activeChannelId) ?? null,
@@ -229,10 +249,13 @@ export const AiCommTab: React.FC<AiCommTabProps> = ({
   );
 
   const reloadChannelWorkspace = useCallback(async () => {
-    const ws = await fetchOpenBotChannelWorkspace();
+    const [ws, botsRes] = await Promise.all([fetchOpenBotChannelWorkspace(), listOpenBotBotsApi()]);
     setChannels(ws.channels);
     setAgentWaits(ws.waits);
     setCustomFolders(ws.sections);
+    if (botsRes.ok && Array.isArray(botsRes.bots)) {
+      setCustomBots(botsRes.bots);
+    }
   }, []);
 
   const bootstrapAll = useCallback(async () => {
@@ -975,6 +998,19 @@ export const AiCommTab: React.FC<AiCommTabProps> = ({
               setActiveChannelId(null);
               void handleNewChat();
             }}
+            customBots={customBots}
+            onCreateBot={async (botInput) => {
+              const res = await createOpenBotBotApi(botInput);
+              if (res.ok && res.bot) {
+                await reloadChannelWorkspace();
+                setActiveChannelId(null);
+                setActiveAgentId(res.bot.id);
+                setOpenAgentTabs((prev) => (prev.includes(res.bot!.id) ? prev : [...prev, res.bot!.id]));
+                setHindsightBanner(`Đã tạo Bot "${res.bot.name}" (${res.bot.role}) vào kho OpenBot Vault.`);
+              } else if (res.error) {
+                setErrorText(res.error);
+              }
+            }}
             unreadByAgent={unreadByAgent}
             resizable
             onCollapse={() => setSidebarOpen(false)}
@@ -1078,7 +1114,7 @@ export const AiCommTab: React.FC<AiCommTabProps> = ({
                 killSwitchLocked
                   ? 'Kill-Switch 423 đang kích hoạt'
                   : online
-                    ? 'Đang kết nối trực tiếp :8791'
+                    ? 'Đang kết nối trực tiếp :8001'
                     : 'Chế độ xem trước ngoại tuyến'
               }
               className="w-7 h-7 inline-flex items-center justify-center"
@@ -1254,7 +1290,7 @@ export const AiCommTab: React.FC<AiCommTabProps> = ({
                     <div className="flex justify-end">
                       <div
                         data-testid="chat-user-bubble"
-                        className="max-w-[85%] sm:max-w-[78%] px-4 py-2.5 rounded-[var(--radius-pill)] bg-[var(--accent-bubble)] text-[var(--accent-bubble-ink)] text-[13.5px] font-medium leading-relaxed"
+                        className="max-w-[85%] sm:max-w-[78%] px-4 py-2.5 rounded-2xl rounded-tr-sm bg-[var(--accent-bubble)] text-[var(--accent-bubble-ink)] text-[13.5px] font-medium leading-relaxed break-words"
                       >
                         {msg.content}
                       </div>

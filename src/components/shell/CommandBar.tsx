@@ -15,6 +15,7 @@ import { useSettings } from '../../state/SettingsContext';
 import { useI18n } from '../../i18n/I18nContext';
 import { useUnifiedSplit } from '../../state/UnifiedSplitContext';
 import { RuntimeModeBadge } from './RuntimeModeBadge';
+import { RonDynamicIsland } from './RonDynamicIsland';
 
 export const CommandBar: React.FC = () => {
   const { t, bi } = useI18n();
@@ -82,10 +83,10 @@ export const CommandBar: React.FC = () => {
         </div>
       </div>
 
-      {/* Desktop Unified Top Bar (md+) — Clean 3-Zone Contract */}
-      <div className="hidden md:flex flex-1 items-center justify-between gap-6 px-4 lg:px-6 min-w-0">
-        {/* Zone 1: Back/Forward + Breadcrumb (capped width so top-center Dynamic Island stays clear) */}
-        <div className="flex items-center gap-2.5 min-w-0 max-w-[35%]">
+      {/* Desktop Unified Top Bar (md+) — Clean Non-Overlapping 3-Zone Flex Layout */}
+      <div className="hidden md:flex flex-1 items-center justify-between gap-3 px-4 lg:px-5 min-w-0">
+        {/* Zone 1: Back/Forward + Breadcrumb */}
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div className="flex items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] shrink-0 overflow-hidden">
             <button
               type="button"
@@ -130,8 +131,11 @@ export const CommandBar: React.FC = () => {
           </nav>
         </div>
 
-        {/* Zone 2 & 3: Right Utility Cluster (leaves top-center open for Dynamic Island) */}
-        <div className="flex items-center gap-2 shrink-0 ml-auto">
+        {/* Zone 2: Center Telemetry Capsule (Inline flex guarantees 0px breadcrumb overlap) */}
+        <RonDynamicIsland inline />
+
+        {/* Zone 3: Right Utility Cluster */}
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             data-testid="topbar-command-palette-btn"

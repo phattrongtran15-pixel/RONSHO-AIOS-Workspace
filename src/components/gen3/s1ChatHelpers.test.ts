@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { EIGHT_KEY_POOL, dispatchLiveChatCompletion } from './s1ChatHelpers';
+import { fetchBridge8001 } from '../../services/bridge8001Client';
 
 test('EIGHT_KEY_POOL configures 8 real slots across 4 live providers without fake vendors', () => {
   assert.equal(EIGHT_KEY_POOL.length, 8);
@@ -75,6 +76,56 @@ test('dispatchLiveChatCompletion sends {role, text} and Stores.sessions sync pay
     assert.equal(syncBody.device_id, 'ronsho-workspace-s11');
     assert.equal(syncBody.stores.sessions[0].id, 'S11-UNIT-1');
     assert.equal(syncBody.stores.sessions[0].messages.length, 2);
+  } finally {
+    globalThis.fetch = origFetch;
+    if (origWindow === undefined) {
+      delete (globalThis as Record<string, unknown>).window;
+    } else {
+      (globalThis as Record<string, unknown>).window = origWindow;
+    }
+  }
+});
+
+test('fetchBridge8001 refreshes X-RON-Work-Id and retries once on HTTP 403 L1_WORK_STATE_BANNED', async () => {
+  const seenWorkIds: string[] = [];
+  const origFetch = globalThis.fetch;
+  const origWindow = (globalThis as Record<string, unknown>).window;
+  (globalThis as Record<string, unknown>).window = { setTimeout, clearTimeout };
+
+  let postCount = 0;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const hdrs = new Headers(init?.headers || {});
+    if (url.includes('/api/v2/aios-adapter/works')) {
+      return new Response(
+        JSON.stringify({ data: [{ id: 'WRK-FRESH-ACTIVE-01', state: 'ACCEPTED' }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    postCount += 1;
+    seenWorkIds.push(hdrs.get('X-RON-Work-Id') || '');
+    if (postCount === 1) {
+      return new Response(JSON.stringify({ reason_code: 'L1_WORK_STATE_BANNED' }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    return new Response(JSON.stringify({ ok: true, retried: true }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch;
+
+  try {
+    const res = await fetchBridge8001<{ ok?: boolean; retried?: boolean }>('/api/v2/control-channel/next-route', {
+      method: 'POST',
+      body: JSON.stringify({ sender: 'AGY-1' }),
+    });
+    assert.equal(res.ok, true);
+    assert.equal(res.status, 200);
+    assert.equal(res.data?.retried, true);
+    assert.equal(postCount, 2);
+    assert.equal(seenWorkIds[1], 'WRK-FRESH-ACTIVE-01');
   } finally {
     globalThis.fetch = origFetch;
     if (origWindow === undefined) {

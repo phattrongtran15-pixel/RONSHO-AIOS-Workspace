@@ -18,7 +18,11 @@ import { useSteward } from '../../state/StewardContext';
  * RonDynamicIsland — OpenBot-inspired top-center telemetry & quick-pulse capsule (`03_dynamic_island.png`).
  * Sits cleanly in the center notch above CommandBar without overlapping search or content rows.
  */
-export const RonDynamicIsland: React.FC = () => {
+interface RonDynamicIslandProps {
+  inline?: boolean;
+}
+
+export const RonDynamicIsland: React.FC<RonDynamicIslandProps> = ({ inline = false }) => {
   const { settings, openSettings } = useSettings();
   const { snapshot, navigate, isRefreshing, deepFocusMode, presentationMode } = useControlCenter();
   const { connectionBadge, isWriteBlocked, testConnection } = useAiosAdapter();
@@ -72,7 +76,11 @@ export const RonDynamicIsland: React.FC = () => {
     <div
       ref={rootRef}
       data-testid="ron-dynamic-island"
-      className="no-print fixed top-1.5 left-1/2 -translate-x-1/2 z-40 hidden md:flex flex-col items-center pointer-events-none"
+      className={
+        inline
+          ? 'no-print relative z-40 hidden lg:flex flex-col items-center shrink-0'
+          : 'no-print fixed top-1.5 left-1/2 -translate-x-1/2 z-40 hidden md:flex flex-col items-center pointer-events-none'
+      }
     >
       {/* Collapsed Compact Capsule (Matches 03_dynamic_island.png proportions) */}
       <button
@@ -81,7 +89,7 @@ export const RonDynamicIsland: React.FC = () => {
         onClick={() => setExpanded((prev) => !prev)}
         aria-expanded={expanded}
         aria-label="Mở Đảo Động trạng thái hệ thống"
-        className="pointer-events-auto h-9 px-3 rounded-full border border-[var(--border-strong)] openbot-glass-panel shadow-lg inline-flex items-center gap-2.5 cursor-pointer openbot-sliding-tab hover:border-[var(--accent-primary)]"
+        className="pointer-events-auto h-8 px-3 rounded-full border border-[var(--border-strong)] openbot-glass-panel shadow-sm inline-flex items-center gap-2 cursor-pointer openbot-sliding-tab hover:border-[var(--accent-primary)]"
       >
         <span className="relative w-5 h-5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-hairline)] inline-flex items-center justify-center shrink-0">
           <Bot className="w-3 h-3 text-[var(--text-primary)]" />
@@ -121,7 +129,9 @@ export const RonDynamicIsland: React.FC = () => {
         <section
           role="dialog"
           aria-label="Chi tiết Đảo Động RON-SHO"
-          className="pointer-events-auto mt-2 w-88 rounded-2xl border border-[var(--border-strong)] openbot-glass-panel shadow-2xl overflow-hidden openbot-sliding-tab"
+          className={`pointer-events-auto mt-2 w-88 rounded-2xl border border-[var(--border-strong)] openbot-glass-panel shadow-2xl overflow-hidden openbot-sliding-tab ${
+            inline ? 'absolute top-full left-1/2 -translate-x-1/2 z-50' : ''
+          }`}
         >
           <div className="px-3.5 py-2.5 border-b border-[var(--border-hairline)] bg-[var(--bg-frame,var(--bg-surface))]/80 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">

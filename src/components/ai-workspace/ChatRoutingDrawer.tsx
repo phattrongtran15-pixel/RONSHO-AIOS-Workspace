@@ -172,7 +172,7 @@ export const ChatRoutingDrawer: React.FC<ChatRoutingDrawerProps> = ({
           <div className="flex items-center justify-between text-[12px]">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
               <Server className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-              <span>Workspace :8791</span>
+              <span>Workspace :8001</span>
             </span>
             <span
               className={`font-mono-tech text-[11px] font-semibold ${
@@ -192,8 +192,8 @@ export const ChatRoutingDrawer: React.FC<ChatRoutingDrawerProps> = ({
           </div>
           <p className="text-[11.5px] text-[var(--text-muted)] leading-snug">
             {online
-              ? 'Đang kết nối trực tiếp tới Workspace API :8791 và MCP :8001.'
-              : 'Dịch vụ local :8791 đang tạm vắng trong bản xem trước. Toàn bộ đường dẫn API thật được giữ nguyên.'}
+              ? 'Đang kết nối trực tiếp tới Workspace API :8001.'
+              : 'Dịch vụ local :8001 đang tạm vắng trong bản xem trước. Toàn bộ đường dẫn API thật được giữ nguyên.'}
           </p>
         </div>
 

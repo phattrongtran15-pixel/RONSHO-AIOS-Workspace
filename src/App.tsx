@@ -226,7 +226,6 @@ const ControlCenterShell: React.FC = () => {
       {!deepFocusMode && <MobileBottomNav />}
 
       {/* Global Overlays */}
-      <RonDynamicIsland />
       <RonAgentEdgeDock />
       <ContextualSelectionBar />
       <SettingsWorkspace />

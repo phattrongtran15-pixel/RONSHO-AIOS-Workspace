@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Bot,
   ChevronDown,
   ChevronRight,
   Folder,
@@ -37,6 +38,8 @@ interface ChatAgentsSidebarProps {
   activeSessionId: string | null;
   onSelectSession: (sid: string) => void;
   onNewChat: () => void;
+  customBots?: Array<{ id: string; name: string; role: string; primaryModelId?: string | null }>;
+  onCreateBot?: (input: { name: string; role: string; primaryModelId: string; providerId: string }) => Promise<void> | void;
   unreadByAgent: Record<string, number>;
   resizable?: boolean;
   onCollapse?: () => void;
@@ -55,6 +58,8 @@ export const ChatAgentsSidebar: React.FC<ChatAgentsSidebarProps> = ({
   activeSessionId,
   onSelectSession,
   onNewChat,
+  customBots = [],
+  onCreateBot,
   unreadByAgent,
   resizable = false,
   onCollapse,
@@ -68,6 +73,11 @@ export const ChatAgentsSidebar: React.FC<ChatAgentsSidebarProps> = ({
   const [leadId, setLeadId] = useState('atlas');
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [folderName, setFolderName] = useState('');
+  const [newBotOpen, setNewBotOpen] = useState(false);
+  const [botName, setBotName] = useState('');
+  const [botRole, setBotRole] = useState('');
+  const [botModel, setBotModel] = useState('gemini-3.5-flash-lite|gemini');
+  const [creatingBot, setCreatingBot] = useState(false);
 
   const pane = useResizablePane({
     storageKey: 'ronsho_sidebar_width_chat',
@@ -198,6 +208,128 @@ export const ChatAgentsSidebar: React.FC<ChatAgentsSidebarProps> = ({
 
       {/* Grouped Projects & Agents */}
       <div className="flex-1 overflow-y-auto p-2 space-y-3">
+        {/* Custom OpenBot Agents (+ Tạo Bot thật qua /api/openbot/bots) */}
+        <div className="space-y-1.5">
+          <div className="px-2 py-1 flex items-center justify-between text-[11.5px] font-medium text-[var(--text-muted)]">
+            <span className="inline-flex items-center gap-1.5">
+              <Bot className="w-3.5 h-3.5 text-[var(--accent-primary)]" strokeWidth={1.75} />
+              <span>Bot Tùy Biến ({customBots.length})</span>
+            </span>
+            {onCreateBot && (
+              <button
+                type="button"
+                data-testid="sidebar-new-bot-btn"
+                onClick={() => setNewBotOpen((v) => !v)}
+                className="px-1.5 py-0.5 rounded-[var(--radius-xs)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[10.5px] text-[var(--text-primary)] cursor-pointer"
+              >
+                + Tạo Bot
+              </button>
+            )}
+          </div>
+
+          {newBotOpen && onCreateBot && (
+            <form
+              data-testid="sidebar-new-bot-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const name = botName.trim();
+                if (!name || creatingBot) return;
+                const [primaryModelId, providerId] = botModel.split('|');
+                setCreatingBot(true);
+                try {
+                  await onCreateBot({
+                    name,
+                    role: botRole.trim() || 'Chuyên gia AI Tùy Biến',
+                    primaryModelId: primaryModelId || 'gemini-3.5-flash-lite',
+                    providerId: providerId || 'gemini',
+                  });
+                  setBotName('');
+                  setBotRole('');
+                  setNewBotOpen(false);
+                } finally {
+                  setCreatingBot(false);
+                }
+              }}
+              className="p-2 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] border border-[var(--border-strong)] space-y-1.5"
+            >
+              <input
+                type="text"
+                data-testid="new-bot-name-input"
+                value={botName}
+                onChange={(e) => setBotName(e.target.value)}
+                placeholder="Tên Bot (vd: Bot Kiểm Toán)"
+                aria-label="Tên Bot mới"
+                className="w-full h-7 px-2 rounded-[var(--radius-xs)] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[11.5px] text-[var(--text-primary)]"
+              />
+              <input
+                type="text"
+                data-testid="new-bot-role-input"
+                value={botRole}
+                onChange={(e) => setBotRole(e.target.value)}
+                placeholder="Vai trò / Nghiệp vụ..."
+                aria-label="Vai trò Bot mới"
+                className="w-full h-7 px-2 rounded-[var(--radius-xs)] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[11.5px] text-[var(--text-primary)]"
+              />
+              <div className="flex items-center gap-1.5">
+                <select
+                  value={botModel}
+                  onChange={(e) => setBotModel(e.target.value)}
+                  aria-label="Chọn Model cho Bot"
+                  className="flex-1 min-w-0 h-7 px-1.5 rounded-[var(--radius-xs)] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[11px] text-[var(--text-primary)]"
+                >
+                  <option value="gemini-3.5-flash-lite|gemini">Gemini 3.5 Flash Lite</option>
+                  <option value="openai/gpt-oss-120b|groq">Groq GPT-OSS 120B</option>
+                  <option value="@cf/meta/llama-3.1-8b-instruct|cloudflare">Cloudflare Llama 3.1</option>
+                  <option value="openrouter/free|openrouter">OpenRouter Free</option>
+                </select>
+                <button
+                  type="submit"
+                  data-testid="new-bot-submit-btn"
+                  disabled={creatingBot}
+                  className="h-7 px-2.5 rounded-[var(--radius-xs)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  {creatingBot ? 'Đang lưu...' : 'Tạo Bot'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {customBots.map((bot) => {
+            const active = activeAgentId === bot.id;
+            return (
+              <button
+                key={bot.id}
+                type="button"
+                data-testid={`custom-bot-${bot.id}`}
+                onClick={() =>
+                  onSelectAgent({
+                    id: bot.id,
+                    name: bot.name,
+                    role: bot.role,
+                    group: 'Launch',
+                    tone: 'atlas',
+                    timeLabel: 'LIVE',
+                    unread: 0,
+                    preview: bot.primaryModelId || 'OpenBot Vault',
+                    defaultModel: bot.primaryModelId || 'gemini-3.5-flash-lite',
+                    systemHint: `Bạn là Bot ${bot.name} (${bot.role}) trong RONSHO-AIOS.`,
+                  })
+                }
+                className={`w-full px-2.5 py-1.5 rounded-[var(--radius-sm)] text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                  active
+                    ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-strong)]'
+                    : 'hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-transparent'
+                }`}
+              >
+                <span className="min-w-0 truncate text-[12px] font-semibold">{bot.name}</span>
+                <span className="font-mono-tech text-[10px] text-[var(--text-muted)] truncate max-w-[90px]">
+                  {bot.role}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Group Channels (OpenBot OPS-AGT-02 / projection_channels) */}
         <div className="space-y-1.5">
           <div className="px-2 py-1 flex items-center justify-between text-[11.5px] font-medium text-[var(--text-muted)]">
@@ -455,11 +587,11 @@ export const ChatAgentsSidebar: React.FC<ChatAgentsSidebarProps> = ({
           );
         })}
 
-        {/* Live Backend Sessions (when :8791 returns real sessions) */}
+        {/* Live Backend Sessions (:8001) */}
         {filteredSessions.length > 0 && (
           <div className="pt-2 border-t border-[var(--border-hairline)] space-y-1">
             <div className="px-2 text-[11px] font-medium text-[var(--text-muted)]">
-              Phiên :8791 gần đây ({filteredSessions.length})
+              Phiên :8001 gần đây ({filteredSessions.length})
             </div>
             {filteredSessions.slice(0, 8).map((sess) => {
               const active = activeSessionId === sess.session_id;

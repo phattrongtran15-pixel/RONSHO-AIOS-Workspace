@@ -61,7 +61,7 @@ export const AiNoteSoulTab: React.FC = () => {
         method: 'PATCH',
         body: JSON.stringify({ layer: activeLayer, content: layerDraft }),
       });
-      setNotice(`Đã lưu tầng ${activeLayer.toUpperCase()} vào kho Trí nhớ :8791.`);
+      setNotice(`Đã lưu tầng ${activeLayer.toUpperCase()} vào kho Trí nhớ :8001.`);
       await loadSoulAndModes();
     } catch (err) {
       setNotice(`Lỗi lưu tầng nhớ: ${err instanceof Error ? err.message : String(err)}`);
@@ -72,11 +72,11 @@ export const AiNoteSoulTab: React.FC = () => {
     <div data-testid="ai-note-soul-tab" className="space-y-3">
       {/* Sub-view Bar */}
       <div className="p-2.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Phân khu Note, Soul & 8 Modes">
+        <div className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap no-scrollbar" role="tablist" aria-label="Phân khu Note, Soul & 8 Modes">
           {([
             ['NOTES_CANVAS', 'Ghi chú & Canvas (M18)', <FileText key="n" className="w-3.5 h-3.5" />],
             ['SOUL_5_LAYERS', 'Bản sắc & Trí nhớ 5 Tầng (Soul / Memory)', <RSIcon key="s" name="knowledge/memory-vault" size={14} state="idle" />],
-            ['THINKING_8_MODES', '8 Mode & Khung Tư duy (:8791)', <RSIcon key="m" name="orchestration/smart-route" size={14} state="idle" />],
+            ['THINKING_8_MODES', '8 Mode & Khung Tư duy (:8001)', <RSIcon key="m" name="orchestration/smart-route" size={14} state="idle" />],
           ] as Array<[NoteSubView, string, React.ReactNode]>).map(([id, label, icon]) => (
             <button
               key={id}
@@ -103,7 +103,7 @@ export const AiNoteSoulTab: React.FC = () => {
             onClick={() => void loadSoulAndModes()}
             className="h-8 px-2.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tech text-[10.5px] text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer"
           >
-            <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} /> Đồng bộ :8791
+            <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} /> Đồng bộ :8001
           </button>
         )}
       </div>
