@@ -39,37 +39,6 @@ export function matchesPathPrefix(urlPath: string, prefix: string): boolean {
   return urlPath === prefix || urlPath.startsWith(`${prefix}/`) || urlPath.startsWith(`${prefix}?`);
 }
 
-function tryServeStandaloneStewardFallback(req: Request, res: Response): boolean {
-  const u = req.originalUrl.split('?')[0];
-  if (req.method === 'GET' && u === '/api/ai/steward/capabilities') {
-    const now = new Date().toISOString();
-    res.status(200).json({
-      discoveredAtUtc: now,
-      provider: {
-        name: 'RON-SHO Bridge (:8001) + Space Chat M17 (Mounted :8001)',
-        status: 'LIVE',
-        activeModel: 'auto',
-        availableModels: [{ id: 'auto', purpose: 'Multi-Provider Quota Saver', status: 'LIVE' }],
-      },
-      gateways: [
-        { id: 'bridge-8001', label: 'RON-SHO MCP Bridge :8001', status: 'LIVE' },
-        { id: 'm17-8001', label: 'Space Chat M17 (Mounted :8001)', status: 'LIVE' },
-      ],
-      mirror: { lastSyncUtc: now, activeModule: 'M01_EXECUTIVE', dataMode: 'LIVE', memoryCount: 0, noteCount: 0 },
-    });
-    return true;
-  }
-  if (req.method === 'GET' && (u === '/api/ai/platform/config' || u === '/api/system/proactive-audit')) {
-    res.status(200).json({ ok: false, standalone: true });
-    return true;
-  }
-  if (req.method === 'POST' && u === '/api/ai/steward/sync') {
-    res.status(200).json({ ok: true, standalone: true });
-    return true;
-  }
-  return false;
-}
-
 export function resolveMultiPortUpstream(
   originalUrl: string,
   upstreams: MultiPortProxyUpstreams
@@ -118,6 +87,14 @@ export function createMultiPortLiveProxy(upstreams: MultiPortProxyUpstreams, loc
   return function multiPortLiveProxy(req: Request, res: Response, next: NextFunction) {
     const resolved = resolveMultiPortUpstream(req.originalUrl, upstreams);
     if (!resolved) return next();
+
+    if (!resolved.upstreamBase) {
+      return res.status(404).json({
+        ok: false,
+        error: 'API_ROUTE_NOT_MOUNTED',
+        path: req.originalUrl,
+      });
+    }
 
     let upstreamBase = resolved.upstreamBase;
     const headerOverride = req.headers['x-aios-target-url'];
@@ -180,12 +157,6 @@ export function createMultiPortLiveProxy(upstreams: MultiPortProxyUpstreams, loc
 
     proxyReq.on('error', (err) => {
       if (!res.headersSent) {
-        if (
-          resolved.errorCode === 'CONTROL_CENTER_UNREACHABLE' &&
-          tryServeStandaloneStewardFallback(req, res)
-        ) {
-          return;
-        }
         res.status(502).json({
           ok: false,
           error: resolved.errorCode,

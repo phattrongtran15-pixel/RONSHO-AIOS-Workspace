@@ -16,7 +16,7 @@ const __dirname = path.dirname(__filename);
 const workspaceRoot = __dirname;
 const PORT = Number(process.env.PORT || 3001);
 const BRIDGE_URL = process.env.RONSHO_BRIDGE_URL || 'http://127.0.0.1:8001';
-const CONTROL_CENTER_URL = process.env.RONSHO_BACKEND_URL || 'http://127.0.0.1:3000';
+const CONTROL_CENTER_URL = (process.env.RONSHO_BACKEND_URL || '').trim();
 const WORKSPACE_URL = process.env.RONSHO_WORKSPACE_URL || BRIDGE_URL;
 const isProduction = process.env.NODE_ENV === 'production';
 

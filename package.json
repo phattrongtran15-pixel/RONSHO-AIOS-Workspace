@@ -9,6 +9,7 @@
     "build": "npm run check:design && npm run check:ops && vite build",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
+    "test": "node --import tsx --test \"server/*.test.ts\" \"src/**/*.test.ts\"",
     "check:design": "tsx scripts/check-design.ts",
     "check:ops": "tsx scripts/check-operation-contract.ts"
   },

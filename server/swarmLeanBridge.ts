@@ -101,6 +101,17 @@ export function createSwarmLeanRouter() {
     });
   });
 
+  router.get('/status', (_req, res) => {
+    res.json({
+      ok: true,
+      service: 'swarm-lean-bridge',
+      status: 'ONLINE',
+      aiosDbExists: fs.existsSync(AIOS_DB),
+      leanDbExists: fs.existsSync(LEAN_DB),
+      timestampUtc: new Date().toISOString(),
+    });
+  });
+
   router.get('/overview', async (_req, res) => {
     try {
       const payload = await querySwarmAndLean('');

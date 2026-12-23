@@ -41,12 +41,12 @@ test('buildLivingArchRepoModel constructs accurate multi-level C4 tree, Archify 
       },
       {
         asset_id: 'A3',
-        name_vi: 'Core DB Hub',
+        name_vi: 'Governance Constitution',
         asset_type: 'DATA',
         domain: 'DATA',
         placement_status: 'CORRECTLY_PLACED',
         evidence_hash: 'ghi789',
-        location_endpoint: '<WORKSPACE_ROOT>\\05_data_and_state\\db\\aios.db',
+        location_endpoint: '<WORKSPACE_ROOT>\\governance\\policy\\aios.yaml',
       },
       {
         asset_id: 'A4',
@@ -90,7 +90,7 @@ test('buildLivingArchRepoModel constructs accurate multi-level C4 tree, Archify 
   assert.equal(model.stats.pathedAssets, 5);
   assert.equal(model.stats.unpathedAssets, 1);
   assert.equal(model.stats.topLevelFolderCount, 5);
-  assert.equal(model.stats.totalSubfolderCount, 4); // 00_bootstrap, b01_bootstrap, db, gateway
+  assert.equal(model.stats.totalSubfolderCount, 4); // 00_bootstrap, b01_bootstrap, policy, gateway
   assert.equal(model.stats.misplacedCount, 1);
 
   // Migration debt link should be inferred from placement_guidance
