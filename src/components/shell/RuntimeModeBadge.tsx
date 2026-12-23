@@ -43,18 +43,18 @@ export const RuntimeModeBadge: React.FC<RuntimeModeBadgeProps> = ({ inline = fal
 
   const pillLabel = isLocal
     ? isLive
-      ? 'Local :8791'
-      : 'Offline :8791'
+      ? 'Local :8001'
+      : 'Offline :8001'
     : isLive
       ? 'Local Live'
       : 'Cloud Preview';
 
   const statusHeading = isLocal
     ? isLive
-      ? 'Local Live (:8791)'
-      : 'Local Harness (:8791)'
+      ? 'Local Live (:8001)'
+      : 'Local Bridge (:8001)'
     : isLive
-      ? 'Local Live (:8791)'
+      ? 'Local Live (:8001)'
       : 'Cloud Preview Snapshot';
 
   return (
@@ -119,7 +119,7 @@ export const RuntimeModeBadge: React.FC<RuntimeModeBadgeProps> = ({ inline = fal
               className="h-7 px-2.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-canvas)] hover:border-[var(--accent-primary)] text-[10.5px] font-mono-tech font-medium text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 shrink-0"
             >
               <RefreshCw className={`w-3 h-3 ${probing ? 'animate-spin' : ''}`} />
-              <span>Thử kết nối :8791</span>
+              <span>Thử kết nối :8001</span>
             </button>
           </div>
         </div>

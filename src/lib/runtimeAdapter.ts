@@ -11,7 +11,7 @@ export interface RuntimeProbeResult {
 }
 
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
-const DEFAULT_HARNESS_URL = 'http://127.0.0.1:8791';
+const DEFAULT_HARNESS_URL = 'http://127.0.0.1:8001';
 const PING_TIMEOUT_MS = 1500;
 const LOCAL_HARNESS_OPTIN_KEY = 'ronsho_local_harness_autoprobing';
 
@@ -47,14 +47,14 @@ export async function probeRuntimeMode(force = false): Promise<RuntimeProbeResul
     const endpoint = getHarnessEndpoint();
     const checkedAtIso = new Date().toISOString();
 
-    // Never probe localhost:8791 from non-localhost Cloud Preview origins
+    // Never probe localhost:8001 from non-localhost Cloud Preview origins
     if (!isLocalHostname()) {
       cachedProbe = {
         mode: 'CLOUD_PREVIEW',
         checkedAtIso,
         latencyMs: null,
         endpoint,
-        reason: 'Chế độ Cloud Preview đang kích hoạt — sử dụng Snapshot xác thực (0 lỗi kết nối :8791).',
+        reason: 'Chế độ Cloud Preview đang kích hoạt — sử dụng Snapshot xác thực (0 lỗi kết nối :8001).',
       };
       notifyListeners(cachedProbe);
       return cachedProbe;
@@ -81,7 +81,7 @@ export async function probeRuntimeMode(force = false): Promise<RuntimeProbeResul
           checkedAtIso,
           latencyMs: ms,
           endpoint,
-          reason: `Local Live :8791 đang trực tuyến (${ms}ms).`,
+          reason: `Local Live :8001 đang trực tuyến (${ms}ms).`,
         };
       } else {
         cachedProbe = {
@@ -89,7 +89,7 @@ export async function probeRuntimeMode(force = false): Promise<RuntimeProbeResul
           checkedAtIso,
           latencyMs: ms,
           endpoint,
-          reason: `Local Harness HTTP ${res.status} — tự động giữ Cloud Preview Snapshot.`,
+          reason: `Local Bridge HTTP ${res.status} — tự động giữ Cloud Preview Snapshot.`,
         };
       }
     } catch {
@@ -103,7 +103,7 @@ export async function probeRuntimeMode(force = false): Promise<RuntimeProbeResul
         checkedAtIso,
         latencyMs: null,
         endpoint,
-        reason: 'Backend :8791 chưa phản hồi — bấm Thử kết nối lại để đồng bộ Local Live.',
+        reason: 'Backend :8001 chưa phản hồi — bấm Thử kết nối lại để đồng bộ Local Live.',
       };
     } finally {
       clearTimeout(timer);

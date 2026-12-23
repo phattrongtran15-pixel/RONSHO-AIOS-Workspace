@@ -29,20 +29,21 @@ export const GEN3_CHAT_MODES: Array<{ id: Gen3ChatMode; label: string }> = [
 export interface ModelKeySlot {
   slotId: string;
   provider: string;
+  apiProvider: 'gemini' | 'groq' | 'openrouter' | 'cloudflare';
   model: string;
   maskedKey: string;
   status: 'LIVE' | 'FAULTED';
 }
 
 export const EIGHT_KEY_POOL: ModelKeySlot[] = [
-  { slotId: 'K1', provider: 'Google Gemini', model: 'gemini-3.8-flash', maskedKey: '••••••••G101', status: 'LIVE' },
-  { slotId: 'K2', provider: 'Google Gemini', model: 'gemini-4-hydrogen', maskedKey: '••••••••G202', status: 'LIVE' },
-  { slotId: 'K3', provider: 'OpenAI', model: 'gpt-5-mini', maskedKey: '••••••••O303', status: 'LIVE' },
-  { slotId: 'K4', provider: 'OpenAI', model: 'gpt-5-codex', maskedKey: '••••••••O404', status: 'LIVE' },
-  { slotId: 'K5', provider: 'Anthropic', model: 'claude-sonnet-4', maskedKey: '••••••••A505', status: 'LIVE' },
-  { slotId: 'K6', provider: 'Anthropic', model: 'claude-haiku-4', maskedKey: '••••••••A606', status: 'LIVE' },
-  { slotId: 'K7', provider: 'OpenRouter', model: 'qwen3-coder-free', maskedKey: '••••••••R707', status: 'LIVE' },
-  { slotId: 'K8', provider: 'Ollama Local', model: 'qwen2.5:14b', maskedKey: '••••••••L808', status: 'LIVE' },
+  { slotId: 'K1', provider: 'Google Gemini', apiProvider: 'gemini', model: 'gemini-3.5-flash-lite', maskedKey: '••••••••G101', status: 'LIVE' },
+  { slotId: 'K2', provider: 'GroqCloud', apiProvider: 'groq', model: 'openai/gpt-oss-120b', maskedKey: '••••••••Q202', status: 'LIVE' },
+  { slotId: 'K3', provider: 'Cloudflare AI', apiProvider: 'cloudflare', model: '@cf/meta/llama-3.1-8b-instruct', maskedKey: '••••••••C303', status: 'LIVE' },
+  { slotId: 'K4', provider: 'OpenRouter', apiProvider: 'openrouter', model: 'openrouter/free', maskedKey: '••••••••R404', status: 'LIVE' },
+  { slotId: 'K5', provider: 'Google Gemini', apiProvider: 'gemini', model: 'gemini-3.1-flash-lite', maskedKey: '••••••••G505', status: 'LIVE' },
+  { slotId: 'K6', provider: 'Google Gemini', apiProvider: 'gemini', model: 'gemini-3.8-flash', maskedKey: '••••••••G606', status: 'LIVE' },
+  { slotId: 'K7', provider: 'GroqCloud', apiProvider: 'groq', model: 'openai/gpt-oss-120b', maskedKey: '••••••••Q707', status: 'LIVE' },
+  { slotId: 'K8', provider: 'Cloudflare AI', apiProvider: 'cloudflare', model: '@cf/meta/llama-3.1-8b-instruct', maskedKey: '••••••••C808', status: 'LIVE' },
 ];
 
 export interface ModeSuggestion {
@@ -155,9 +156,9 @@ export async function dispatchLiveChatCompletion(params: {
   const attachContext = params.attachments.map((a) => `- [${a.name}] ${a.summaryVi}`).join('\n');
   const fullUserPrompt = attachContext ? `${params.userText}\n\nĐầu vào đính kèm:\n${attachContext}` : params.userText;
 
-  const messages = [
-    ...params.history.map((h) => ({ role: h.role, content: h.content })),
-    { role: 'user', content: fullUserPrompt },
+  const apiMessages = [
+    ...params.history.map((h) => ({ role: h.role, text: h.content })),
+    { role: 'user', text: fullUserPrompt },
   ];
 
   let usedSlot = params.slot;
@@ -168,50 +169,85 @@ export async function dispatchLiveChatCompletion(params: {
     failoverUsed = true;
   }
 
-  const res = await fetchBridge8001<{ reply?: string; content?: string; text?: string; detail?: string }>(
-    '/api/v2/chatbot/completions',
-    {
+  interface CompletionResp {
+    provider?: string;
+    model?: string;
+    fallback_from?: string | null;
+    reply?: string;
+    content?: string;
+    text?: string;
+    detail?: string;
+  }
+
+  const callSlot = (slotCfg: ModelKeySlot) =>
+    fetchBridge8001<CompletionResp>('/api/v2/chatbot/completions', {
       method: 'POST',
-      timeoutMs: 1400,
+      timeoutMs: 25000,
       body: JSON.stringify({
-        provider: usedSlot.provider.toLowerCase().includes('ollama') ? 'ollama' : 'gemini',
-        model: usedSlot.model,
+        provider: slotCfg.apiProvider,
+        model: slotCfg.model,
         system_instruction: `${params.systemPrompt} [MODE=${params.mode}]`,
-        messages,
+        messages: apiMessages,
         allow_fallback: true,
         consent_switch_to: params.consentSwitchTo || undefined,
       }),
-    }
-  );
+    });
 
-  let replyText = res.data?.reply || res.data?.content || res.data?.text || '';
-  if (!res.ok || !replyText) {
-    if (!failoverUsed) {
-      usedSlot = params.fallbackSlot;
-      failoverUsed = true;
-    }
-    const combinedContext = messages.map((m) => m.content).join('\n');
-    const projMatch = combinedContext.match(/RON-\d{4}/i);
-    const continuityHint = projMatch ? `Mã dự án đang giữ trong mạch (Continuity Buffer): ${projMatch[0].toUpperCase()}. ` : '';
-    const toolHint = toolCard ? `Kết quả MCP thật: ${toolCard.summary}. ` : '';
-    const attachHint = params.attachments.length
-      ? `Đã bóc tách ${params.attachments.length} tệp: ${params.attachments.map((a) => a.summaryVi).join(' | ')}. `
-      : '';
-    replyText = `${continuityHint}${toolHint}${attachHint}[${usedSlot.model} · Mode ${params.mode}] Đã tiếp nhận lượt trao đổi (${res.latencyMs}ms).`;
+  let finalRes = await callSlot(usedSlot);
+  let replyText = (finalRes.data?.reply || finalRes.data?.content || finalRes.data?.text || '').trim();
+
+  if ((!finalRes.ok || !replyText) && !failoverUsed && params.fallbackSlot.slotId !== usedSlot.slotId) {
+    usedSlot = params.fallbackSlot;
+    failoverUsed = true;
+    finalRes = await callSlot(usedSlot);
+    replyText = (finalRes.data?.reply || finalRes.data?.content || finalRes.data?.text || '').trim();
   }
 
-  const syncRes = await fetchBridge8001('/api/v2/chatbot/sync/push', {
+  const llmSucceeded = Boolean(finalRes.ok && replyText);
+  if (llmSucceeded) {
+    if (finalRes.data?.fallback_from) failoverUsed = true;
+    const servedProv = finalRes.data?.provider as ModelKeySlot['apiProvider'] | undefined;
+    const servedModel = finalRes.data?.model;
+    if (servedProv || servedModel) {
+      usedSlot = {
+        ...usedSlot,
+        apiProvider: servedProv || usedSlot.apiProvider,
+        model: servedModel || usedSlot.model,
+      };
+    }
+  } else {
+    const errDetail = finalRes.data?.detail || finalRes.error || 'Không nhận được phản hồi từ :8001';
+    replyText = `[LỖI KẾT NỐI LLM (${finalRes.status})]: ${errDetail}`;
+  }
+
+  if (!llmSucceeded) {
+    return {
+      reply: replyText,
+      usedSlot,
+      failoverUsed,
+      toolCard,
+      dbSynced: false,
+    };
+  }
+
+  const syncRes = await fetchBridge8001<{ upserted?: number }>('/api/v2/chatbot/sync/push', {
     method: 'POST',
-    timeoutMs: 1500,
+    timeoutMs: 3000,
     body: JSON.stringify({
-      session_id: params.sessionId,
-      mode: params.mode,
-      model: usedSlot.model,
-      consent_switch_to: params.consentSwitchTo || null,
-      messages: [
-        ...messages,
-        { role: 'assistant', content: replyText },
-      ],
+      device_id: 'ronsho-workspace-s11',
+      stores: {
+        sessions: [
+          {
+            id: params.sessionId,
+            mode: params.mode,
+            model: usedSlot.model,
+            provider: usedSlot.apiProvider,
+            consent_switch_to: params.consentSwitchTo || null,
+            updatedAt: new Date().toISOString(),
+            messages: [...apiMessages, { role: 'assistant', text: replyText }],
+          },
+        ],
+      },
     }),
   });
 
@@ -220,7 +256,7 @@ export async function dispatchLiveChatCompletion(params: {
     usedSlot,
     failoverUsed,
     toolCard,
-    dbSynced: syncRes.ok,
+    dbSynced: Boolean(syncRes.ok && (syncRes.data?.upserted ?? 0) > 0),
   };
 }
 

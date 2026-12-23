@@ -254,7 +254,7 @@ export const DEFAULT_ENDPOINTS: LocalServiceEndpoint[] = [
   { id: 'artifacts', name: 'Master Artifact Hub', portLabel: ':5174', url: 'http://127.0.0.1:5174', healthPath: '/artifacts_hub/index.html' },
   { id: 'controlhub', name: 'Control Hub Runtime', portLabel: ':5188', url: 'http://127.0.0.1:5188', healthPath: '/report.json' },
   { id: 'lego', name: 'Visual Lego Studio', portLabel: ':8798', url: 'http://127.0.0.1:8798', healthPath: '/' },
-  { id: 'workspace', name: 'RON-SHO Workspace SSE', portLabel: ':8791', url: 'http://127.0.0.1:8791', healthPath: '/health' },
+  { id: 'workspace', name: 'RON-SHO Workspace API', portLabel: ':8001', url: 'http://127.0.0.1:8001', healthPath: '/api/v1/workspace/health' },
   { id: 'explorer', name: 'System Explorer', portLabel: ':8809', url: 'http://127.0.0.1:8809', healthPath: '/health' },
 ];
 
@@ -393,7 +393,17 @@ function normalizeSettingsPayload(
     },
     endpoints:
       Array.isArray(parsed.endpoints) && parsed.endpoints.length > 0
-        ? parsed.endpoints
+        ? parsed.endpoints.map((ep) =>
+            ep.url && ep.url.includes(':8791')
+              ? {
+                  ...ep,
+                  name: 'RON-SHO Workspace API',
+                  portLabel: ':8001',
+                  url: 'http://127.0.0.1:8001',
+                  healthPath: '/api/v1/workspace/health',
+                }
+              : ep
+          )
         : DEFAULT_ENDPOINTS,
   };
 }

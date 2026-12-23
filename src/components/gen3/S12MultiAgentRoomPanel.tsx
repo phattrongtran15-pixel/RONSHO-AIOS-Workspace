@@ -16,6 +16,20 @@ interface RoomMessage {
 
 const ROOM_STORAGE_KEY = 'ronsho_s12_room_turns_v1';
 
+function resolveSeatModelConfig(seatName: string): { provider: 'gemini' | 'groq' | 'openrouter' | 'cloudflare'; model: string } {
+  const s = seatName.toUpperCase();
+  if (s.includes('CODEX') || s.includes('GROQ')) {
+    return { provider: 'groq', model: 'openai/gpt-oss-120b' };
+  }
+  if (s.includes('KILO') || s.includes('OPENROUTER')) {
+    return { provider: 'openrouter', model: 'openrouter/free' };
+  }
+  if (s.includes('AGY') || s.includes('GEMINI')) {
+    return { provider: 'gemini', model: 'gemini-3.5-flash-lite' };
+  }
+  return { provider: 'cloudflare', model: '@cf/meta/llama-3.1-8b-instruct' };
+}
+
 export const S12MultiAgentRoomPanel: React.FC = () => {
   const [roster, setRoster] = useState<string[]>(['RON', 'AGY-1', 'CODEX-1']);
   const [turn, setTurn] = useState(0);
@@ -24,6 +38,7 @@ export const S12MultiAgentRoomPanel: React.FC = () => {
   const [interruptApplied, setInterruptApplied] = useState(false);
   const [directiveText, setDirectiveText] = useState('');
   const [newAgentName, setNewAgentName] = useState('');
+  const [runningTurn, setRunningTurn] = useState(false);
   const [schemaSource, setSchemaSource] = useState<'LIVE_8001' | 'LOCAL'>('LOCAL');
   const [messages, setMessages] = useState<RoomMessage[]>(() => {
     try {
@@ -46,66 +61,116 @@ export const S12MultiAgentRoomPanel: React.FC = () => {
 
   const persistRoom = async (nextList: RoomMessage[]) => {
     localStorage.setItem(ROOM_STORAGE_KEY, JSON.stringify(nextList));
-    const sync = await fetchBridge8001('/api/v2/chatbot/sync/push', {
+    const sync = await fetchBridge8001<{ upserted?: number }>('/api/v2/chatbot/sync/push', {
       method: 'POST',
+      timeoutMs: 3000,
       body: JSON.stringify({
-        session_id: 'S12-MULTI-AGENT-ROOM',
-        roster,
-        turns: nextList,
+        device_id: 'ronsho-workspace-s12',
+        stores: {
+          sessions: [
+            {
+              id: 'S12-MULTI-AGENT-ROOM',
+              roster,
+              turns: nextList,
+              updatedAt: new Date().toISOString(),
+            },
+          ],
+        },
       }),
     });
-    return sync.ok;
+    return Boolean(sync.ok && (sync.data?.upserted ?? 0) > 0);
   };
 
   const handleNextAiTurn = async () => {
-    const actor = nextActor === 'RON' ? roster[1] || 'AGY-1' : nextActor;
-    const apiRes = await fetchBridge8001<{
-      next_turn?: number;
-      next_cycle?: number;
-      next_actor?: string;
-      route_reason?: string;
-    }>('/api/v2/control-channel/next-route', {
-      method: 'POST',
-      body: JSON.stringify({
+    if (runningTurn) return;
+    setRunningTurn(true);
+    try {
+      const actor = nextActor === 'RON' ? roster[1] || 'AGY-1' : nextActor;
+      const turnInput = turn > 0 ? turn : 1;
+      const apiRes = await fetchBridge8001<{
+        next_turn?: number;
+        next_cycle?: number;
+        next_actor?: string;
+        route_reason?: string;
+      }>('/api/v2/control-channel/next-route', {
+        method: 'POST',
+        body: JSON.stringify({
+          roster,
+          sender: actor,
+          state: 'DONE',
+          current_turn: turnInput,
+          current_cycle: cycle,
+        }),
+      });
+
+      const localRoute = computeLocalNextRoute({
         roster,
-        last_sender: actor,
-        last_state: 'DONE',
-        current_turn: turn,
-        current_cycle: cycle,
-      }),
-    });
+        sender: actor,
+        state: 'DONE',
+        currentTurn: turnInput,
+        currentCycle: cycle,
+        e2eAutonomousMandate: false,
+      });
 
-    const localRoute = computeLocalNextRoute({
-      roster,
-      sender: actor,
-      state: 'DONE',
-      currentTurn: turn,
-      currentCycle: cycle,
-      e2eAutonomousMandate: false,
-    });
+      const nextTurnNum = apiRes.data?.next_turn ?? localRoute.nextTurn;
+      const nextCycleNum = apiRes.data?.next_cycle ?? localRoute.nextCycle;
+      const computedNext = apiRes.data?.next_actor ?? localRoute.nextActor;
 
-    const nextTurnNum = apiRes.data?.next_turn ?? localRoute.nextTurn;
-    const nextCycleNum = apiRes.data?.next_cycle ?? localRoute.nextCycle;
-    const computedNext = apiRes.data?.next_actor ?? localRoute.nextActor;
+      const seatCfg = resolveSeatModelConfig(actor);
+      const roomContext = messages.slice(-6).map((m) => ({
+        role: m.sender.includes('Anh Ron') ? 'user' : 'assistant',
+        text: `[${m.sender}]: ${m.content}`,
+      }));
+      const llmMessages =
+        roomContext.length > 0
+          ? roomContext
+          : [{ role: 'user', text: 'Bắt đầu lượt họp đa AI đầu tiên và báo cáo ngắn gọn cho #0 Anh Ron.' }];
 
-    const entry: RoomMessage = {
-      id: `rm-${Date.now()}`,
-      turn: nextTurnNum,
-      cycle: nextCycleNum,
-      sender: actor,
-      state: 'DONE',
-      content: `[${actor}] Hoàn tất lượt #${nextTurnNum} vòng ${nextCycleNum}. Chuyển tiếp -> ${computedNext}.`,
-      nextActor: computedNext,
-      dbSynced: true,
-    };
-    const updated = [...messages, entry];
-    const synced = await persistRoom(updated);
-    updated[updated.length - 1].dbSynced = synced;
-    setMessages([...updated]);
-    setTurn(nextTurnNum);
-    setCycle(nextCycleNum);
-    setNextActor(computedNext);
-    setInterruptApplied(false);
+      const llmRes = await fetchBridge8001<{
+        provider?: string;
+        model?: string;
+        reply?: string;
+        detail?: string;
+      }>('/api/v2/chatbot/completions', {
+        method: 'POST',
+        timeoutMs: 25000,
+        body: JSON.stringify({
+          provider: seatCfg.provider,
+          model: seatCfg.model,
+          system_instruction: `Bạn là ${actor} trong Phòng họp Vòng tròn Đa AI (#0 Anh Ron chủ trì). Hãy trả lời 1-2 câu ngắn gọn bằng tiếng Việt về chỉ đạo hiện tại và bàn giao cho ${computedNext}.`,
+          messages: llmMessages,
+          allow_fallback: true,
+        }),
+      });
+
+      const replyText = (llmRes.data?.reply || '').trim();
+      const llmOk = Boolean(llmRes.ok && replyText);
+      const actualProv = llmRes.data?.provider || seatCfg.provider;
+      const actualModel = llmRes.data?.model || seatCfg.model;
+
+      const entry: RoomMessage = {
+        id: `rm-${Date.now()}`,
+        turn: nextTurnNum,
+        cycle: nextCycleNum,
+        sender: actor,
+        state: llmOk ? 'DONE' : 'BLOCKED',
+        content: llmOk
+          ? `[${actor} · ${actualProv}/${actualModel}] ${replyText}`
+          : `[${actor} · LỖI LLM (${llmRes.status})]: ${llmRes.data?.detail || llmRes.error || 'Không nhận được phản hồi'}`,
+        nextActor: computedNext,
+        dbSynced: false,
+      };
+      const updated = [...messages, entry];
+      const synced = llmOk ? await persistRoom(updated) : false;
+      updated[updated.length - 1].dbSynced = synced;
+      setMessages([...updated]);
+      setTurn(nextTurnNum);
+      setCycle(nextCycleNum);
+      setNextActor(computedNext);
+      setInterruptApplied(false);
+    } finally {
+      setRunningTurn(false);
+    }
   };
 
   const handleRonInterrupt = async () => {
@@ -117,8 +182,8 @@ export const S12MultiAgentRoomPanel: React.FC = () => {
       method: 'POST',
       body: JSON.stringify({
         roster,
-        last_sender: 'RON',
-        last_state: 'DIRECTIVE',
+        sender: 'RON',
+        state: 'DIRECTIVE',
         current_turn: 0,
         current_cycle: nextCycleNum,
       }),
@@ -231,11 +296,12 @@ export const S12MultiAgentRoomPanel: React.FC = () => {
         <button
           type="button"
           data-testid="s12-next-turn-btn"
+          disabled={runningTurn}
           onClick={() => void handleNextAiTurn()}
-          className="h-8 px-3 rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[12px] inline-flex items-center gap-1 cursor-pointer"
+          className="h-8 px-3 rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[12px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
         >
           <Play className="w-3.5 h-3.5" />
-          <span>Chạy lượt AI kế tiếp</span>
+          <span>{runningTurn ? 'Đang gọi LLM...' : 'Chạy lượt AI kế tiếp'}</span>
         </button>
       </div>
 
