@@ -28,6 +28,9 @@ const ALIAS_MODULE_TO_CANONICAL: Partial<Record<ModuleId, ModuleId>> = {
   SUB_MCP_BRIDGE: 'M21_SYSTEM_ARSENAL',
   SUB_AI_MORE_TOOLS: 'M21_SYSTEM_ARSENAL',
   SUB_BIN_GUARDIAN: 'M09_ASSETS',
+  CMD_WORK: 'M03_WORK',
+  SUB_AI_NOTE_SOUL: 'M17_AI_STEWARD',
+  M11_REPORTS: 'M01_EXECUTIVE',
 };
 
 export function getSheetRunbook(moduleId: ModuleId): SheetRunbookSpec {

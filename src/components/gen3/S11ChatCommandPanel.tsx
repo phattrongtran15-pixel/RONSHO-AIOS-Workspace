@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { AlertTriangle, Wrench } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { AlertTriangle, Bot, Wrench } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { RSIcon } from '../icons/RSIcon';
 import { S11ComposerFooter } from './S11ComposerFooter';
@@ -25,6 +25,32 @@ export const S11ChatCommandPanel: React.FC = () => {
   const [sessionId] = useState(() => `S11-${Date.now().toString(36)}`);
   const [sessionTitle, setSessionTitle] = useState<string>('');
   const [sessionTopicTag, setSessionTopicTag] = useState<string>('');
+  const [bots, setBots] = useState<Array<{ id: string; name: string; role?: string }>>([
+    { id: 'ronsho-steward', name: 'RON-SHO Steward', role: 'Orchestrator' },
+  ]);
+  const [activeBotId, setActiveBotId] = useState<string>('ronsho-steward');
+
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/openbot/bots')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!alive || !d?.bots || !Array.isArray(d.bots) || d.bots.length === 0) return;
+        const list = d.bots.map((b: Record<string, unknown>) => ({
+          id: String(b.id || b.bot_id || 'ronsho-steward'),
+          name: String(b.name || b.title || b.id || 'RON-SHO Bot'),
+          role: b.role ? String(b.role) : undefined,
+        }));
+        setBots(list);
+        setActiveBotId((prev) => (list.some((x: { id: string }) => x.id === prev) ? prev : list[0].id));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const activeBot = bots.find((b) => b.id === activeBotId) ?? bots[0];
   const [mode, setMode] = useState<Gen3ChatMode>('AUTO');
   const [systemPrompt, setSystemPrompt] = useState(
     'Trợ lý RON-SHO chuẩn SSOT: trả lời UTF-8 chính xác, giữ mạch đa lượt, gọi công cụ thật.'
@@ -218,6 +244,37 @@ export const S11ChatCommandPanel: React.FC = () => {
         </div>
       </header>
 
+      <div
+        data-testid="s11-active-bot-banner"
+        className="px-3.5 py-1.5 border-b border-[var(--border-hairline)] bg-[var(--bg-elevated)] flex flex-wrap items-center justify-between gap-2 text-[11.5px]"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <Bot className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+          <span className="text-[var(--text-muted)]">{bi('Đang chat với:', 'Chatting with:')}</span>
+          <strong className="text-[var(--text-primary)] truncate" data-testid="s11-active-bot-name">
+            {activeBot.name}
+          </strong>
+          {activeBot.role && (
+            <span className="hidden sm:inline font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[var(--text-muted)]">
+              {activeBot.role}
+            </span>
+          )}
+        </div>
+        <select
+          data-testid="s11-bot-select"
+          aria-label={bi('Chọn Bot hội thoại', 'Select Chat Bot')}
+          value={activeBotId}
+          onChange={(e) => setActiveBotId(e.target.value)}
+          className="h-7 px-2 rounded-[var(--ui-radius-xs)] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[11px] font-medium text-[var(--text-primary)]"
+        >
+          {bots.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
       {showPromptBox && (
         <div className="px-3.5 py-2 border-b border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
           <textarea
@@ -277,7 +334,7 @@ export const S11ChatCommandPanel: React.FC = () => {
             >
               <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-mono-tech text-[var(--text-muted)] mb-1">
                 <span>
-                  {turn.role === 'user' ? bi('Anh Ron', 'Ron') : `AI (${turn.slotId} · ${turn.modelUsed})`} · {turn.mode}
+                  {turn.role === 'user' ? bi('Anh Ron', 'Ron') : `${activeBot.name} (${turn.slotId} · ${turn.modelUsed})`} · {turn.mode}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   {turn.failoverUsed && (

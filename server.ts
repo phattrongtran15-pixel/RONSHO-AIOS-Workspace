@@ -14,6 +14,7 @@ import { createStewardLiveRouter } from './server/stewardLiveRoutes.ts';
 import { createI18nNormalizeRouter } from './server/i18nNormalizeRoutes.ts';
 import { createChatAutoTitleRouter } from './server/chatAutoTitleRoutes.ts';
 import { createAutomationLiveRouter } from './server/automationLiveRoutes.ts';
+import { createSpaceWebhookRouter } from './server/spaceWebhookRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -42,6 +43,7 @@ async function startServer() {
   app.use('/api/i18n', express.json({ limit: '2mb' }), createI18nNormalizeRouter(BRIDGE_URL));
   app.use('/api/chat/auto-title', express.json({ limit: '1mb' }), createChatAutoTitleRouter(BRIDGE_URL));
   app.use('/api/automation', express.json({ limit: '1mb' }), createAutomationLiveRouter(BRIDGE_URL));
+  app.use('/api/workspace/webhooks', express.json({ limit: '1mb' }), createSpaceWebhookRouter());
   app.use(createStewardLiveRouter(BRIDGE_URL));
 
   // 2. Unified Live Data Proxy (:8001 MCP Bridge + Mounted Workspace API)

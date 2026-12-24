@@ -4,7 +4,7 @@ import { translateTextToEn } from './bilingualCatalog';
 
 test('translateTextToEn maps exact headings and preserves technical IDs', () => {
   assert.equal(translateTextToEn('Tổng quan Hệ thống'), 'System Overview');
-  assert.equal(translateTextToEn('6 DỰ ÁN · 20 TRANG'), '6 PROJECTS · 20 SHEETS');
+  assert.equal(translateTextToEn('6 DỰ ÁN · 17 TRANG'), '6 PROJECTS · 17 SHEETS');
   const mixed = translateTextToEn('Công việc WRK-01a2a463 đang kiểm định SHA-256 trên :8001');
   assert.ok(mixed.includes('WRK-01a2a463'));
   assert.ok(mixed.includes('SHA-256'));

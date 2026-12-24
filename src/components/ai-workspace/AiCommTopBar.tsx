@@ -91,6 +91,19 @@ export const AiCommTopBar: React.FC<AiCommTopBarProps> = ({
       </div>
 
       <div className="flex items-center gap-1.5 shrink-0">
+        {(() => {
+          const activeBot = STUDIO_AGENT_CHANNELS.find((c) => c.id === activeAgentId) ?? STUDIO_AGENT_CHANNELS[1];
+          const label = activeChannel ? activeChannel.name : activeBot?.name || activeAgentId;
+          return (
+            <span
+              data-testid="classic-active-bot-pill"
+              className="hidden sm:inline-flex items-center gap-1.5 h-6 px-2 rounded-full border border-[var(--accent-primary)]/35 bg-[var(--accent-primary)]/10 text-[10.5px] font-medium text-[var(--text-primary)] whitespace-nowrap"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)]" />
+              <span>Đang chat: {label}</span>
+            </span>
+          );
+        })()}
         <span
           data-testid="chat-session-status-dot"
           title={

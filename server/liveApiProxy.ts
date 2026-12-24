@@ -47,7 +47,8 @@ export function resolveMultiPortUpstream(
     matchesPathPrefix(originalUrl, '/api/archify') ||
     matchesPathPrefix(originalUrl, '/api/i18n') ||
     matchesPathPrefix(originalUrl, '/api/chat/auto-title') ||
-    matchesPathPrefix(originalUrl, '/api/automation')
+    matchesPathPrefix(originalUrl, '/api/automation') ||
+    matchesPathPrefix(originalUrl, '/api/workspace/webhooks')
   ) {
     return null;
   }

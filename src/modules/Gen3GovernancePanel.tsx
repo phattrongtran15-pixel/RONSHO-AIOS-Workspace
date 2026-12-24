@@ -293,7 +293,7 @@ export const Gen3GovernancePanel: React.FC = () => {
             Hành trình Song song 6 Chặng (Anh Ron ở đâu ↔ AI chạy Block nào)
           </span>
           <span className="text-[10.5px] font-mono-tech text-[var(--text-muted)]">
-            6 PROJECTS · 20 SHEETS
+            6 PROJECTS · 17 SHEETS
           </span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">

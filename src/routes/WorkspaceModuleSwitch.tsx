@@ -1,12 +1,9 @@
 import React, { lazy } from 'react';
 import type { ModuleId } from '../types/controlCenter';
-import { M01ExecutiveOverview } from '../modules/M01ExecutiveOverview';
+import { S51ExecutiveAndReportsHost } from '../modules/S51ExecutiveAndReportsHost';
 
-const S22SovereignGateHost = lazy(() =>
-  import('../modules/S22SovereignGateHost').then((m) => ({ default: m.S22SovereignGateHost }))
-);
-const M03WorkDispatch = lazy(() =>
-  import('../modules/M03WorkDispatch').then((m) => ({ default: m.M03WorkDispatch }))
+const S22UnifiedWorkHost = lazy(() =>
+  import('../modules/S22UnifiedWorkHost').then((m) => ({ default: m.S22UnifiedWorkHost }))
 );
 const M08LivingArchitecture = lazy(() =>
   import('../modules/M08LivingArchitecture').then((m) => ({ default: m.M08LivingArchitecture }))
@@ -47,9 +44,9 @@ const S13AutoFlowExportHost = lazy(() =>
 const M17AiSteward = lazy(() =>
   import('../modules/M17AiSteward').then((m) => ({ default: m.M17AiSteward }))
 );
-const VisualRoutingStudio43 = lazy(() =>
-  import('../components/studio/VisualRoutingStudio43').then((m) => ({
-    default: m.VisualRoutingStudio43,
+const LiveAutoRoutingStudio = lazy(() =>
+  import('../components/studio/LiveAutoRoutingStudio').then((m) => ({
+    default: m.LiveAutoRoutingStudio,
   }))
 );
 const WsBlockNotePage = lazy(() =>
@@ -65,10 +62,10 @@ const MoreSubReportHost = lazy(() =>
 export const WorkspaceModuleSwitch: React.FC<{ activeModule: ModuleId }> = ({ activeModule }) => {
   switch (activeModule) {
     case 'M01_EXECUTIVE':
-      return <M01ExecutiveOverview />;
+      return <S51ExecutiveAndReportsHost initialTab="OVERVIEW" />;
     case 'M02_DECISIONS':
     case 'M03_WORK':
-      return <S22SovereignGateHost />;
+      return <S22UnifiedWorkHost initialTab="BOARD" />;
     case 'M07_VERIFICATION':
       return <MoreSubReportHost reportId="M07_VERIFICATION" />;
     case 'M09_ASSETS':
@@ -87,7 +84,7 @@ export const WorkspaceModuleSwitch: React.FC<{ activeModule: ModuleId }> = ({ ac
     case 'CMD_TRACES':
       return <M14NativeLiveTrace />;
     case 'CMD_WORK':
-      return <M03WorkDispatch />;
+      return <S22UnifiedWorkHost initialTab="DISPATCH" />;
     case 'CMD_SESSIONS':
     case 'CMD_HEALTH':
       return <M16SelfHealthContract />;
@@ -105,7 +102,7 @@ export const WorkspaceModuleSwitch: React.FC<{ activeModule: ModuleId }> = ({ ac
     case 'M10_KNOWLEDGE':
       return <M10KnowledgeWorkspace />;
     case 'M11_REPORTS':
-      return <M11ReportStudio />;
+      return <S51ExecutiveAndReportsHost initialTab="REPORTS" />;
     case 'M15_PROJECT_HUB':
       return <S21ProjectGoalHost />;
     case 'M19_CHAT_TRUTH':
@@ -115,7 +112,7 @@ export const WorkspaceModuleSwitch: React.FC<{ activeModule: ModuleId }> = ({ ac
     case 'M18_AI_NOTES':
       return <M18AiNotes />;
     case 'WS_ROUTING_43':
-      return <VisualRoutingStudio43 />;
+      return <LiveAutoRoutingStudio />;
     case 'WS_BLOCKNOTE':
       return <WsBlockNotePage />;
     case 'SUB_CIRCUIT_PROBE':
@@ -128,6 +125,6 @@ export const WorkspaceModuleSwitch: React.FC<{ activeModule: ModuleId }> = ({ ac
     case 'SUB_GOVERNANCE_RULES':
       return <MoreSubReportHost reportId={activeModule} />;
     default:
-      return <M01ExecutiveOverview />;
+      return <S51ExecutiveAndReportsHost initialTab="OVERVIEW" />;
   }
 };

@@ -93,7 +93,7 @@ export const EXACT_VI_TO_EN: Record<string, string> = {
 };
 
 const PHRASE_REPLACEMENTS: ReadonlyArray<[RegExp, string]> = [
-  [/6 DỰ ÁN\s*·\s*20 TRANG/gi, '6 PROJECTS · 20 SHEETS'],
+  [/6 DỰ ÁN\s*·\s*(?:17|20) TRANG/gi, '6 PROJECTS · 17 SHEETS'],
   [/Đang tải phân khu\.\.\./g, 'Loading module...'],
   [/Đang nạp ([^.\n]+)\.\.\./g, 'Loading $1...'],
   [/Chủ tọa/g, 'Chair'],

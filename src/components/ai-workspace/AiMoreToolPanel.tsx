@@ -3,6 +3,7 @@ import { ArrowLeft, Pin, Play, Plus, RefreshCw } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { AutomationWizardPanel } from '../automation/AutomationWizardPanel';
 import { DesignContractShowcase } from '../shell/settings/DesignContractShowcase';
+import { SpaceWebhookManager } from './SpaceWebhookManager';
 import { fetchWsJson, type WsBrainOverviewPayload } from './aiWorkspaceApi';
 import { MORE_TOOLS_CATALOG, type MoreToolId } from './aiWorkspaceTypes';
 
@@ -163,6 +164,8 @@ export const AiMoreToolPanel: React.FC<AiMoreToolPanelProps> = ({
           )}
 
           {actionOut && <div className="font-mono-tech text-[11.5px] text-[var(--accent-kicker)]">{actionOut}</div>}
+
+          {toolId === 'spaces' && <SpaceWebhookManager spaceId="default" />}
 
           {toolId === 'routing-models' && data ? (
             (() => {

@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useState } from 'react';
-import { GitBranch } from 'lucide-react';
+import { GitBranch, Webhook } from 'lucide-react';
+import { SpaceWebhookManager } from '../components/ai-workspace/SpaceWebhookManager';
 import { useI18n } from '../i18n/I18nContext';
 import { RSIcon } from '../components/icons/RSIcon';
 import { AutomationWizardPanel } from '../components/automation/AutomationWizardPanel';
@@ -9,7 +10,7 @@ const LazyM22WorkflowsStudio = lazy(() =>
   import('./M22WorkflowsStudio').then((m) => ({ default: m.M22WorkflowsStudio }))
 );
 
-type S32Tab = 'AUTOMATION_WIZARD' | 'VN_DAG' | 'OPENBOT_STUDIO';
+type S32Tab = 'AUTOMATION_WIZARD' | 'VN_DAG' | 'OPENBOT_STUDIO' | 'WEBHOOKS';
 
 export const S32WorkflowBridgeHost: React.FC = () => {
   const { bi } = useI18n();
@@ -63,12 +64,31 @@ export const S32WorkflowBridgeHost: React.FC = () => {
           <GitBranch className="w-3.5 h-3.5" />
           <span>{bi('Canvas 9-Node Nâng cao', 'Advanced 9-Node Canvas')}</span>
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'WEBHOOKS'}
+          data-testid="s32-tab-webhooks"
+          onClick={() => setTab('WEBHOOKS')}
+          className={`shrink-0 h-8 px-3 rounded-[var(--ui-radius-xs)] border text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+            tab === 'WEBHOOKS'
+              ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] border-[var(--accent-primary)]'
+              : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-hairline)]'
+          }`}
+        >
+          <Webhook className="w-3.5 h-3.5" />
+          <span>{bi('Webhooks AIOSpace', 'AIOSpace Webhooks')}</span>
+        </button>
       </div>
 
       {tab === 'AUTOMATION_WIZARD' ? (
         <AutomationWizardPanel />
       ) : tab === 'VN_DAG' ? (
         <S13VnWorkflowStudio />
+      ) : tab === 'WEBHOOKS' ? (
+        <div className="p-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+          <SpaceWebhookManager spaceId="default" />
+        </div>
       ) : (
         <Suspense
           fallback={
