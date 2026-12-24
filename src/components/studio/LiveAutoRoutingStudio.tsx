@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, RefreshCw } from 'lucide-react';
 import { RSIcon } from '../icons/RSIcon';
 import { useI18n } from '../../i18n/I18nContext';
@@ -26,26 +26,41 @@ export const LiveAutoRoutingStudio: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [probing, setProbing] = useState<boolean>(false);
   const [probeNote, setProbeNote] = useState<string | null>(null);
+  const mountedRef = useRef(true);
 
-  const loadOverview = useCallback(async () => {
+  const loadOverview = useCallback(async (outerSignal?: AbortSignal) => {
     setLoading(true);
     setError(null);
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), 20000);
+    const onOuterAbort = () => ctrl.abort();
+    outerSignal?.addEventListener('abort', onOuterAbort, { once: true });
     try {
-      const res = await fetch('/api/v1/workspace/brain/overview');
+      const res = await fetch('/api/v1/workspace/brain/overview', { signal: ctrl.signal, cache: 'no-store' });
       const data = (await res.json()) as BrainOverview;
       if (!res.ok || !data?.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
-      setOverview(data);
+      if (mountedRef.current && !outerSignal?.aborted) setOverview(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      if (mountedRef.current && !outerSignal?.aborted) {
+        setError(e instanceof Error ? e.message : String(e));
+      }
     } finally {
-      setLoading(false);
+      window.clearTimeout(timer);
+      outerSignal?.removeEventListener('abort', onOuterAbort);
+      if (mountedRef.current && !outerSignal?.aborted) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadOverview();
+    mountedRef.current = true;
+    const ctrl = new AbortController();
+    void loadOverview(ctrl.signal);
+    return () => {
+      mountedRef.current = false;
+      ctrl.abort();
+    };
   }, [loadOverview]);
 
   const runModeQueueProbe = useCallback(async () => {

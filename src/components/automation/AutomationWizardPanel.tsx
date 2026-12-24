@@ -85,6 +85,7 @@ export const AutomationWizardPanel: React.FC = () => {
       };
       const res = await saveAutomationRecipe(item);
       if (res.ok) {
+        if (Array.isArray(res.items)) setRecipes(res.items);
         setFeedback(bi(`Đã lưu Automation "${normName.en}" vào AIOS.db.`, `Saved automation "${normName.en}" to AIOS.db.`));
         setName('');
         setPurpose('');

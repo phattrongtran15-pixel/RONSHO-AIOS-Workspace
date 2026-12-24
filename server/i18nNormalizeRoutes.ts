@@ -31,6 +31,9 @@ const GLOSSARY: Array<{ vi: string; en: string; header_en: string }> = [
   { vi: 'Chạy tiếp', en: 'Resume', header_en: 'Action' },
   { vi: 'Tạm giữ', en: 'Pause', header_en: 'Action' },
   { vi: 'Đóng/Hủy', en: 'Cancel', header_en: 'Action' },
+  { vi: 'Kiểm tra trạng thái hệ thống hàng ngày', en: 'Daily system health check', header_en: 'Daily System Health Check' },
+  { vi: 'Báo cáo sức khỏe hệ thống hàng ngày', en: 'Daily system health report', header_en: 'Daily System Health Report' },
+  { vi: 'Báo cáo trạng thái hệ thống hàng ngày', en: 'Daily system status report', header_en: 'Daily System Status Report' },
 ];
 
 const TOKEN_PAIRS: Array<[RegExp, string, string]> = [

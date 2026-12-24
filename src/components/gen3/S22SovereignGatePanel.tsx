@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { fetchBridge8001 } from '../../services/bridge8001Client';
@@ -30,14 +30,16 @@ export const S22SovereignGatePanel: React.FC = () => {
   const [searchText, setSearchText] = useState('');
   const [loading, setLoading] = useState(false);
   const [gateLog, setGateLog] = useState<string | null>(null);
+  const mountedRef = useRef(true);
 
-  const refreshBoard = useCallback(async () => {
+  const refreshBoard = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     try {
       const [wRes, vRes] = await Promise.all([
-        fetchBridge8001<{ data?: WorkRow[] }>('/api/v2/aios-adapter/works'),
-        fetchBridge8001<{ data?: VerificationRow[] }>('/api/v2/aios-adapter/verifications'),
+        fetchBridge8001<{ data?: WorkRow[] }>('/api/v2/aios-adapter/works?limit=50', { signal, timeoutMs: 12000 }),
+        fetchBridge8001<{ data?: VerificationRow[] }>('/api/v2/aios-adapter/verifications?limit=100', { signal, timeoutMs: 12000 }),
       ]);
+      if (!mountedRef.current || signal?.aborted) return;
       const rawWorks = Array.isArray(wRes.data?.data) ? wRes.data.data : [];
       const rawVerifs = Array.isArray(vRes.data?.data) ? vRes.data.data : [];
       const doneOrVerified = rawWorks
@@ -50,12 +52,18 @@ export const S22SovereignGatePanel: React.FC = () => {
       );
       setVerifications(rawVerifs);
     } finally {
-      setLoading(false);
+      if (mountedRef.current && !signal?.aborted) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void refreshBoard();
+    mountedRef.current = true;
+    const ctrl = new AbortController();
+    void refreshBoard(ctrl.signal);
+    return () => {
+      mountedRef.current = false;
+      ctrl.abort();
+    };
   }, [refreshBoard]);
 
   const findValidVrf = useCallback(
