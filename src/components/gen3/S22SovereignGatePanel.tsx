@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Lock, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { fetchBridge8001 } from '../../services/bridge8001Client';
+import { RSIcon } from '../icons/RSIcon';
 
 interface WorkRow {
   id: string;
@@ -101,7 +102,7 @@ export const S22SovereignGatePanel: React.FC = () => {
     <section data-testid="s22-sovereign-gate-panel" className="p-4 rounded-[var(--ui-radius)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-3">
       <header className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-hairline)]">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-[var(--accent-primary)]" />
+          <RSIcon name="governance/gp07-shield" size={16} state="idle" />
           <h2 className="text-[15px] font-bold text-[var(--text-primary)]">{bi('Bàn Duyệt Chủ Quyền 2 Cửa', '2-Gate Sovereign Approval')}</h2>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -131,7 +132,7 @@ export const S22SovereignGatePanel: React.FC = () => {
 
       {gateLog && (
         <div data-testid="s22-gate-log" className="p-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] font-mono-tech text-[11.5px] flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 text-[var(--status-warn)] shrink-0" />
+          <RSIcon name="ui/warning" size={15} state="idle" tone="warning" />
           <span>{gateLog}</span>
         </div>
       )}
@@ -169,7 +170,7 @@ export const S22SovereignGatePanel: React.FC = () => {
                     hasVrfPass ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] cursor-pointer' : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border-hairline)] cursor-not-allowed opacity-60'
                   }`}
                 >
-                  {!hasVrfPass && <Lock className="w-3.5 h-3.5" />}
+                  {!hasVrfPass && <RSIcon name="ui/lock" size={13} state="idle" />}
                   <span>FINAL ACCEPT</span>
                 </button>
               </div>

@@ -6,8 +6,8 @@ import {
   Layers,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 import {
   CANONICAL_FREE_PROVIDERS_ENV,
   CANONICAL_TASK_PROFILES,
@@ -244,7 +244,7 @@ export const FreeProvidersFourLightsPanel: React.FC<FreeProvidersFourLightsPanel
               {payload ? formatSavedTokensCount(payload.total_saved_tokens) : 'UNKNOWN'}
             </div>
           </div>
-          <Sparkles className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+          <RSIcon name="orchestration/smart-route" size={16} state="idle" />
         </div>
 
         {/* KPI 3: Bridge Timestamp & Origin */}

@@ -28,8 +28,6 @@ import { StewardProvider } from './state/StewardContext';
 import { UnifiedSplitProvider } from './state/UnifiedSplitContext';
 import { UnifiedSplitWorkspace } from './components/studio/UnifiedSplitWorkspace';
 import { ContextualSelectionBar } from './components/steward/ContextualSelectionBar';
-import { RonAgentEdgeDock } from './components/shell/RonAgentEdgeDock';
-import { RonDynamicIsland } from './components/shell/RonDynamicIsland';
 import { WorkspaceModuleSwitch } from './routes/WorkspaceModuleSwitch';
 
 const ControlCenterShell: React.FC = () => {
@@ -226,7 +224,6 @@ const ControlCenterShell: React.FC = () => {
       {!deepFocusMode && <MobileBottomNav />}
 
       {/* Global Overlays */}
-      <RonAgentEdgeDock />
       <ContextualSelectionBar />
       <SettingsWorkspace />
       <AccessibilityShortcutsOverlay />

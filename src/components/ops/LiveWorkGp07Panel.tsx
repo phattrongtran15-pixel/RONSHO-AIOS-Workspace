@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, CheckSquare, ClipboardList, RefreshCw, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, RefreshCw } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 import { useControlCenter } from '../../state/ControlCenterContext';
 import { useAiosAdapter } from '../../state/AiosAdapterContext';
 import type { CanonicalWorkState } from '../../types/controlCenter';
@@ -161,7 +162,7 @@ export const LiveWorkGp07Panel: React.FC = () => {
                 : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <CheckSquare className="w-3.5 h-3.5" />
+            <RSIcon name="ui/check-circle" size={14} state="idle" />
             <span>Duyệt GP-07 &amp; ACCEPT Native ({gp07Queue.length})</span>
           </button>
           <button
@@ -173,7 +174,7 @@ export const LiveWorkGp07Panel: React.FC = () => {
                 : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <ClipboardList className="w-3.5 h-3.5" />
+            <RSIcon name="knowledge/asset-registry" size={14} state="idle" />
             <span>Danh bạ Work thật ({liveWorks.length})</span>
           </button>
         </div>
@@ -259,7 +260,7 @@ export const LiveWorkGp07Panel: React.FC = () => {
                       onClick={() => void runBatchAction([g.id], 'ASSIGN_VERIFIER')}
                       className="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[11px] font-medium cursor-pointer"
                     >
-                      <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                      <RSIcon name="governance/gp07-shield" size={14} state="idle" />
                       <span>Giao Verifier</span>
                     </button>
                     <button

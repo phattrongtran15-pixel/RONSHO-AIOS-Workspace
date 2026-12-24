@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowUpRight, FolderOpen, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, FolderOpen } from 'lucide-react';
+import { RSIcon } from '../components/icons/RSIcon';
 import { useI18n } from '../i18n/I18nContext';
 import { useControlCenter } from '../state/ControlCenterContext';
 import { useA2AProtocol } from '../state/A2AProtocolContext';
@@ -16,6 +17,7 @@ import { AiMoreToolsTab } from '../components/ai-workspace/AiMoreToolsTab';
 import { useAiWorkspaceNavigation } from '../components/ai-workspace/aiWorkspaceStore';
 import { ArchReferenceDossierView } from '../components/architecture/ArchReferenceDossierView';
 import { GovernanceRuleScannerPage } from '../components/gen3/GovernanceRuleScannerPage';
+import { PolicyEnforcementRuntimePanel } from '../components/gen3/PolicyEnforcementRuntimePanel';
 import { BinGen3CockpitPanel } from '../components/gen3/BinGen3CockpitPanel';
 import { BinThreeDomainGraphPanel } from '../components/gen3/BinThreeDomainGraphPanel';
 import { Gen3ThreeBoxesPanel } from '../components/gen3/Gen3ThreeBoxesPanel';
@@ -47,18 +49,18 @@ interface SubReportMeta {
 }
 
 const SUB_REPORT_META: Record<MoreSubReportId, SubReportMeta> = {
-  M07_VERIFICATION: { code: 'QA-LEDGER', title: 'Trạm Kiểm Định Độc Lập GP-07', titleEn: 'GP-07 Independent QA Station', subtitle: 'Biên lai kiểm định chéo và trạng thái sẵn sàng chốt.', subtitleEn: 'Cross-family QA receipts and acceptance readiness.', originLabel: 'Cổng Duyệt', originLabelEn: 'Work Gate', originModule: 'M03_WORK' },
-  M05_SAFETY_LOCKS: { code: 'LOCKS', title: 'Phiên AI & Khóa Tệp Độc Quyền', titleEn: 'AI Sessions & File Locks', subtitle: 'Phiên đang kết nối và khóa tệp FCFS.', subtitleEn: 'Active AI sessions and FCFS file locks.', originLabel: 'Sức khỏe', originLabelEn: 'System Health', originModule: 'M16_SELF_HEALTH' },
-  M06_RUNTIME_OPS: { code: 'UPTIME-OPS', title: 'Hạ Tầng Mạng & Uptime', titleEn: 'Network & Runtime Ops', subtitle: 'Độ trễ API đa chặng và cổng dịch vụ.', subtitleEn: 'Multi-hop API latency and live services.', originLabel: 'Sức khỏe', originLabelEn: 'System Health', originModule: 'M16_SELF_HEALTH' },
-  M12_A2A_INSPECTOR: { code: 'AGENTS-DLQ', title: 'Liên Kết Tác Nhân & DLQ', titleEn: 'Agent Links & DLQ', subtitle: 'Đội hình A2A, hàng đợi lỗi DLQ và sự cố.', subtitleEn: 'A2A agent fleet, DLQ queue and incidents.', originLabel: 'Sức khỏe', originLabelEn: 'System Health', originModule: 'M16_SELF_HEALTH' },
-  SUB_CIRCUIT_PROBE: { code: 'PROBES', title: 'Kiểm Thử Chủ Động (Probes)', titleEn: 'Synthetic Health Probes', subtitle: 'Kiểm thử tự động hóa, 10 Khối và Cấu hình.', subtitleEn: '3-layer synthetic probes across core blocks.', originLabel: 'Sức khỏe', originLabelEn: 'System Health', originModule: 'M16_SELF_HEALTH' },
-  SUB_CODE_TOPOLOGY: { code: 'CODE-DEPS', title: 'Bản Đồ Phụ Thuộc Mã Nguồn', titleEn: 'Code Dependency Map', subtitle: 'Đồ thị phụ thuộc AST, API và DB.', subtitleEn: 'AST, API and DB dependency graph.', originLabel: 'Kiến trúc', originLabelEn: 'Architecture', originModule: 'M08_ARCHITECTURE' },
-  SUB_MCP_BRIDGE: { code: 'MCP-GW', title: 'Cổng Kết Nối MCP Đa Phiên', titleEn: 'MCP Gateway & Integrations', subtitle: 'Hồ sơ Cổng MCP và 6 nhóm công cụ.', subtitleEn: 'Multi-session MCP gateway and tools.', originLabel: 'Kiến trúc', originLabelEn: 'Architecture', originModule: 'M08_ARCHITECTURE' },
-  SUB_BIN_GUARDIAN: { code: 'HYGIENE', title: 'Cách Ly & Dọn Dẹp B09', titleEn: 'B09 Quarantine & Hygiene', subtitle: 'Vùng cách ly 7 ngày và rà soát tệp.', subtitleEn: '7-day quarantine and territory hygiene.', originLabel: 'Kiến trúc', originLabelEn: 'Architecture', originModule: 'M08_ARCHITECTURE' },
-  SUB_AI_NOTE_SOUL: { code: 'AI-MEMORY', title: 'Bộ Nhớ & Nhân Cách AI 5 Tầng', titleEn: '5-Layer AI Memory & Soul', subtitle: 'Tri thức truyền thừa và nguyên tắc vận hành.', subtitleEn: 'Lineage memory and AI operating rules.', originLabel: 'Trợ lý AI', originLabelEn: 'AI Chat', originModule: 'M17_AI_STEWARD' },
-  SUB_AI_MORE_TOOLS: { code: 'AI-TOOLS', title: 'Tiện Ích AI Mở Rộng', titleEn: 'Extended AI Utilities', subtitle: 'Keys · Pipeline · Spaces · Fleet · Plugins.', subtitleEn: 'Keys · Pipeline · Spaces · Fleet · Plugins.', originLabel: 'Trợ lý AI', originLabelEn: 'AI Chat', originModule: 'M17_AI_STEWARD' },
-  SUB_LIVING_ARCH_V2: { code: 'ARCH-REF', title: 'Hồ Sơ Kiến Trúc 4 Tầng & MCP', titleEn: '4-Layer Architecture & MCP', subtitle: 'Sơ đồ AIOS 4 Tầng + 2 Ray & cổng :8001.', subtitleEn: '4-layer + 2-rail blueprint and :8001 MCP.', originLabel: 'Kiến trúc', originLabelEn: 'Architecture', originModule: 'M08_ARCHITECTURE' },
-  SUB_GOVERNANCE_RULES: { code: 'GOV-SCAN', title: 'Máy Quét Tuân Thủ Rule', titleEn: 'Governance Rule Scanner', subtitle: 'Quét Xanh-Vàng-Đỏ 8 Hợp đồng & Gen 3.', subtitleEn: 'Live Green-Yellow-Red compliance scan.', originLabel: 'Kiến trúc', originLabelEn: 'Architecture', originModule: 'M08_ARCHITECTURE' },
+  M07_VERIFICATION: { code: 'QA-LEDGER', title: 'Kiểm định Chất lượng', titleEn: 'Quality Assurance', subtitle: 'Biên lai kiểm định độc lập và trạng thái sẵn sàng chốt.', subtitleEn: 'Independent QA receipts and acceptance readiness.', originLabel: 'Bảng Công việc', originLabelEn: 'Task Board', originModule: 'M03_WORK' },
+  M05_SAFETY_LOCKS: { code: 'LOCKS', title: 'Phiên AI & Khóa Tệp', titleEn: 'AI Sessions & File Locks', subtitle: 'Phiên đang kết nối và khóa tệp độc quyền.', subtitleEn: 'Active AI sessions and exclusive file locks.', originLabel: 'Sức khỏe Hệ thống', originLabelEn: 'System Health', originModule: 'M16_SELF_HEALTH' },
+  M06_RUNTIME_OPS: { code: 'UPTIME-OPS', title: 'Mạng & Hiệu suất', titleEn: 'Network & Runtime Ops', subtitle: 'Độ trễ API đa chặng và cổng dịch vụ.', subtitleEn: 'Multi-hop API latency and live services.', originLabel: 'Sức khỏe Hệ thống', originLabelEn: 'System Health', originModule: 'M16_SELF_HEALTH' },
+  M12_A2A_INSPECTOR: { code: 'TRACE-DLQ', title: 'Nhật ký Thực thi & Sự cố', titleEn: 'Execution Trace & Incidents', subtitle: 'Đội hình tác nhân, hàng đợi lỗi và sự cố.', subtitleEn: 'Agent fleet, recovery queue, and incidents.', originLabel: 'Sức khỏe Hệ thống', originLabelEn: 'System Health', originModule: 'M16_SELF_HEALTH' },
+  SUB_CIRCUIT_PROBE: { code: 'PROBES', title: 'Kiểm tra Chủ động', titleEn: 'Synthetic Health Probes', subtitle: 'Kiểm tra tự động hóa, mô-đun và cấu hình.', subtitleEn: '3-layer synthetic probes across core services.', originLabel: 'Sức khỏe Hệ thống', originLabelEn: 'System Health', originModule: 'M16_SELF_HEALTH' },
+  SUB_CODE_TOPOLOGY: { code: 'CODE-DEPS', title: 'Phụ thuộc Mã nguồn', titleEn: 'Code Dependency Map', subtitle: 'Đồ thị phụ thuộc mã nguồn, API và DB.', subtitleEn: 'AST, API and DB dependency graph.', originLabel: 'Kiến trúc Hệ thống', originLabelEn: 'System Architecture', originModule: 'M08_ARCHITECTURE' },
+  SUB_MCP_BRIDGE: { code: 'MCP-GW', title: 'Cổng Tích hợp MCP', titleEn: 'MCP Gateway & Integrations', subtitle: 'Hồ sơ Cổng MCP và công cụ tích hợp.', subtitleEn: 'Multi-session MCP gateway and tools.', originLabel: 'Kiến trúc Hệ thống', originLabelEn: 'System Architecture', originModule: 'M08_ARCHITECTURE' },
+  SUB_BIN_GUARDIAN: { code: 'HYGIENE', title: 'Cách ly & Dọn dẹp', titleEn: 'Quarantine & Hygiene', subtitle: 'Vùng cách ly 7 ngày và rà soát tệp.', subtitleEn: '7-day quarantine and repository hygiene.', originLabel: 'Kiến trúc Hệ thống', originLabelEn: 'System Architecture', originModule: 'M08_ARCHITECTURE' },
+  SUB_AI_NOTE_SOUL: { code: 'AI-MEMORY', title: 'Bộ nhớ & Ngữ cảnh', titleEn: 'Memory & Context', subtitle: 'Tri thức dài hạn và nguyên tắc vận hành.', subtitleEn: 'Long-term memory and AI operating rules.', originLabel: 'Hội thoại AI', originLabelEn: 'AI Chat', originModule: 'M17_AI_STEWARD' },
+  SUB_AI_MORE_TOOLS: { code: 'AI-TOOLS', title: 'Tiện ích AI Mở rộng', titleEn: 'Extended AI Tools', subtitle: 'Keys · Pipeline · Spaces · Fleet · Plugins.', subtitleEn: 'Keys · Pipeline · Spaces · Fleet · Plugins.', originLabel: 'Hội thoại AI', originLabelEn: 'AI Chat', originModule: 'M17_AI_STEWARD' },
+  SUB_LIVING_ARCH_V2: { code: 'ARCH-REF', title: 'Hồ sơ Kiến trúc', titleEn: 'System Architecture Blueprint', subtitle: 'Sơ đồ phân tầng kiến trúc & cổng dịch vụ :8001.', subtitleEn: 'Layered architecture blueprint and :8001 MCP.', originLabel: 'Kiến trúc Hệ thống', originLabelEn: 'System Architecture', originModule: 'M08_ARCHITECTURE' },
+  SUB_GOVERNANCE_RULES: { code: 'GOV-RUNTIME', title: 'Quét Tuân thủ & Runtime 9 Điểm AI', titleEn: 'Compliance & 9-Point AI Policy Runtime', subtitle: 'Giám sát cơ chế áp lên ChatGPT, Gemini, Claude & quét tuân thủ.', subtitleEn: 'Enforce 9-point runtime rules across ChatGPT, Gemini, Claude & contracts.', originLabel: 'Kiến trúc Hệ thống', originLabelEn: 'System Architecture', originModule: 'M08_ARCHITECTURE' },
 };
 
 const StandaloneGp07View: React.FC = () => {
@@ -86,9 +88,9 @@ const StandaloneGp07View: React.FC = () => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-[12.5px] text-[var(--text-secondary)]">
-          <ShieldCheck className="w-4 h-4 text-emerald-400" />
+          <RSIcon name="governance/gp07-shield" size={15} state="idle" tone="live" />
           <span>
-            Tổng biên lai hiển thị: <strong className="text-[var(--text-primary)]">{verifications.length}</strong> · Chờ biên lai độc lập:{' '}
+            {bi('Biên lai hiển thị', 'Displayed Receipts')}: <strong className="text-[var(--text-primary)]">{verifications.length}</strong> · {bi('Chờ kiểm định', 'Pending QA')}:{' '}
             <strong className="text-amber-400">{verifiedWithoutReceipt.length}</strong>
           </span>
         </div>
@@ -97,7 +99,7 @@ const StandaloneGp07View: React.FC = () => {
           onClick={() => setDedup((v) => !v)}
           className="h-8 px-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[12px] font-medium text-[var(--text-primary)] cursor-pointer"
         >
-          {dedup ? 'Đang gom theo Work (Bấm để hiện tất cả)' : 'Đang hiện tất cả (Bấm để gom)'}
+          {dedup ? bi('Đang gom theo Task (Hiện tất cả)', 'Grouped by Task (Show All)') : bi('Đang hiện tất cả (Gom nhóm)', 'Showing All (Group)')}
         </button>
       </div>
 
@@ -105,11 +107,11 @@ const StandaloneGp07View: React.FC = () => {
         <table className="w-full text-left border-collapse text-[12.5px]">
           <thead className="bg-[var(--bg-canvas)] border-b border-[var(--border-hairline)] font-mono-tech text-[10.5px] uppercase text-[var(--text-muted)]">
             <tr>
-              <th className="py-2.5 px-3">Mã Biên lai</th>
-              <th className="py-2.5 px-3">Công việc (Work ID)</th>
-              <th className="py-2.5 px-3">Người thực thi</th>
-              <th className="py-2.5 px-3">Trọng tài độc lập</th>
-              <th className="py-2.5 px-3">Kết luận</th>
+              <th className="py-2.5 px-3">Receipt ID</th>
+              <th className="py-2.5 px-3">Task ID</th>
+              <th className="py-2.5 px-3">Builder</th>
+              <th className="py-2.5 px-3">Verifier</th>
+              <th className="py-2.5 px-3">Verdict</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border-hairline)]">
@@ -191,6 +193,42 @@ const StandaloneMcpBridgeView: React.FC = () => {
   );
 };
 
+const StandaloneGovernanceRuntimeView: React.FC = () => {
+  const { bi } = useI18n();
+  const [subTab, setSubTab] = useState<'POLICY_9' | 'CONTRACT_SCAN'>('POLICY_9');
+  return (
+    <div className="space-y-3">
+      <div role="tablist" className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-0.5 whitespace-nowrap">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subTab === 'POLICY_9'}
+          data-testid="gov-tab-policy-9point"
+          onClick={() => setSubTab('POLICY_9')}
+          className={`px-3 py-1.5 rounded-md text-[12px] font-semibold cursor-pointer ${
+            subTab === 'POLICY_9' ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]' : 'text-[var(--text-secondary)]'
+          }`}
+        >
+          {bi('1. Runtime Giám Sát 9 Điểm AI', '1. 9-Point AI Policy Runtime')}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subTab === 'CONTRACT_SCAN'}
+          data-testid="gov-tab-contract-scan"
+          onClick={() => setSubTab('CONTRACT_SCAN')}
+          className={`px-3 py-1.5 rounded-md text-[12px] font-semibold cursor-pointer ${
+            subTab === 'CONTRACT_SCAN' ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]' : 'text-[var(--text-secondary)]'
+          }`}
+        >
+          {bi('2. Quét Hợp Đồng Hệ Thống', '2. Contract Compliance Scanner')}
+        </button>
+      </div>
+      {subTab === 'POLICY_9' ? <PolicyEnforcementRuntimePanel /> : <GovernanceRuleScannerPage />}
+    </div>
+  );
+};
+
 const StandaloneAiMoreToolsView: React.FC = () => {
   const { pinnedIds, navState, togglePin, navigateTab } = useAiWorkspaceNavigation();
   return (
@@ -247,7 +285,7 @@ export const MoreSubReportHost: React.FC<{ reportId: MoreSubReportId }> = ({ rep
       case 'SUB_LIVING_ARCH_V2':
         return <ArchReferenceDossierView />;
       case 'SUB_GOVERNANCE_RULES':
-        return <GovernanceRuleScannerPage />;
+        return <StandaloneGovernanceRuntimeView />;
     }
   };
 

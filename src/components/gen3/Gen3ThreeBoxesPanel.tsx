@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Archive, Database, PackageCheck, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Archive, Database, PackageCheck, RefreshCw } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 
 interface ThreeBoxesResp {
   ok?: boolean;
@@ -110,7 +111,7 @@ export const Gen3ThreeBoxesPanel: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-[11.5px]">
         <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 space-y-1">
           <div className="flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
-            <ShieldCheck className="w-3.5 h-3.5 text-[var(--status-ok)]" />
+            <RSIcon name="governance/gp07-shield" size={14} state="idle" />
             <span>Hộp 1 · Khung Sạch 1-Chạm</span>
           </div>
           <div className="font-mono-tech text-[11px] text-[var(--text-secondary)]">

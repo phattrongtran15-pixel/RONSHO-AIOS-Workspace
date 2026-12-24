@@ -44,6 +44,7 @@ export type SettingsSectionId =
   | 'general'
   | 'operations'
   | 'appearance'
+  | 'icons'
   | 'shortcuts'
   | 'data'
   | 'integrations'
@@ -59,9 +60,17 @@ export type SettingsSectionId =
   | 'ai-usage'
   | 'ai-diagnostics';
 
-export type UsableSettingsTabId = 'general' | 'appearance' | 'ai-providers' | 'integrations' | 'data' | 'shortcuts';
+export type UsableSettingsTabId =
+  | 'general'
+  | 'appearance'
+  | 'icons'
+  | 'ai-providers'
+  | 'integrations'
+  | 'data'
+  | 'shortcuts';
 
 export function normalizeSettingsTab(section: SettingsSectionId): UsableSettingsTabId {
+  if (section === 'icons') return 'icons';
   if (section === 'appearance' || section === 'operations') return 'appearance';
   if (section === 'ai-providers' || section === 'ai-models' || section === 'ai-routing' || section === 'ai-agents' || section === 'ai-usage') {
     return 'ai-providers';
@@ -80,6 +89,12 @@ export function normalizeSettingsTab(section: SettingsSectionId): UsableSettings
   if (section === 'data') return 'data';
   if (section === 'shortcuts') return 'shortcuts';
   return 'general';
+}
+
+export interface IconPreferences {
+  defaultState: 'idle' | 'active';
+  accentDot: boolean;
+  previewSize: 14 | 16 | 24;
 }
 
 export interface LocalServiceEndpoint {
@@ -127,6 +142,7 @@ export interface ControlCenterSettings {
   slaWarnDays: SlaWarnDaysId;
   slaCriticalDays: SlaCriticalDaysId;
   minimalIconMode: boolean;
+  iconPreferences: IconPreferences;
   windowGlass: boolean;
   agentEdgeDockEnabled: boolean;
   dynamicIslandEnabled: boolean;
@@ -177,9 +193,10 @@ export const DEFAULT_SETTINGS: ControlCenterSettings = {
   slaWarnDays: 3,
   slaCriticalDays: 7,
   minimalIconMode: true,
+  iconPreferences: { defaultState: 'idle', accentDot: true, previewSize: 24 },
   windowGlass: true,
-  agentEdgeDockEnabled: true,
-  dynamicIslandEnabled: true,
+  agentEdgeDockEnabled: false,
+  dynamicIslandEnabled: false,
   customSkinColors: null,
   endpoints: DEFAULT_ENDPOINTS,
 };
@@ -247,6 +264,16 @@ function normalizeSettingsPayload(
     slaWarnDays: normalizedSlaWarn,
     slaCriticalDays: normalizedSlaCritical,
     minimalIconMode: typeof parsed.minimalIconMode === 'boolean' ? parsed.minimalIconMode : DEFAULT_SETTINGS.minimalIconMode,
+    iconPreferences: {
+      defaultState: parsed.iconPreferences?.defaultState === 'active' ? 'active' : 'idle',
+      accentDot: typeof parsed.iconPreferences?.accentDot === 'boolean' ? parsed.iconPreferences.accentDot : true,
+      previewSize:
+        parsed.iconPreferences?.previewSize === 14 ||
+        parsed.iconPreferences?.previewSize === 16 ||
+        parsed.iconPreferences?.previewSize === 24
+          ? parsed.iconPreferences.previewSize
+          : 24,
+    },
     windowGlass: typeof parsed.windowGlass === 'boolean' ? parsed.windowGlass : DEFAULT_SETTINGS.windowGlass,
     agentEdgeDockEnabled: typeof parsed.agentEdgeDockEnabled === 'boolean' ? parsed.agentEdgeDockEnabled : DEFAULT_SETTINGS.agentEdgeDockEnabled,
     dynamicIslandEnabled: typeof parsed.dynamicIslandEnabled === 'boolean' ? parsed.dynamicIslandEnabled : DEFAULT_SETTINGS.dynamicIslandEnabled,

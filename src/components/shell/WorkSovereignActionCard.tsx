@@ -1,12 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import {
-  CheckCircle2,
-  Edit3,
-  PauseCircle,
-  PlayCircle,
-  Save,
-  Trash2,
-} from 'lucide-react';
+import { Edit3, Save } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
+import { useI18n } from '../../i18n/I18nContext';
 import type { WorkItem } from '../../types/controlCenter';
 
 interface Props {
@@ -15,10 +10,10 @@ interface Props {
 }
 
 const QUADRANTS = [
-  { id: 'Q1_LAM_NGAY', label: 'Q1 · Làm ngay', desc: 'Quan trọng & Cấp bách', imp: 'CAO', urg: 'KHAN' },
-  { id: 'Q2_LEN_LICH', label: 'Q2 · Lên lịch', desc: 'Quan trọng · Chưa khẩn', imp: 'CAO', urg: 'TRONG_TUAN' },
-  { id: 'Q3_AI_TU_XU', label: 'Q3 · AI tự xử', desc: 'Cấp bách · Tác vụ vận hành', imp: 'TRUNG_BINH', urg: 'KHAN' },
-  { id: 'Q4_GON_DONG', label: 'Q4 · Gọn / Đóng', desc: 'Ưu tiên thấp / Đã xong', imp: 'THAP', urg: 'THUONG' },
+  { id: 'Q1_LAM_NGAY', label: 'P0 · Critical', desc: 'Urgent & Important', imp: 'HIGH', urg: 'IMMEDIATE' },
+  { id: 'Q2_LEN_LICH', label: 'P1 · High', desc: 'Important · Scheduled', imp: 'HIGH', urg: 'THIS_WEEK' },
+  { id: 'Q3_AI_TU_XU', label: 'P2 · Normal', desc: 'Urgent · Operations', imp: 'MEDIUM', urg: 'NORMAL' },
+  { id: 'Q4_GON_DONG', label: 'P3 · Low', desc: 'Low Priority / Closed', imp: 'LOW', urg: 'DEFER' },
 ];
 
 const CATEGORIES = [
@@ -62,6 +57,7 @@ export async function callWorkBridge(
 }
 
 export const WorkSovereignActionCard: React.FC<Props> = ({ work, onChanged }) => {
+  const { bi } = useI18n();
   const br = work.executiveBrief;
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -304,8 +300,8 @@ export const WorkSovereignActionCard: React.FC<Props> = ({ work, onChanged }) =>
               onClick={() => void runStatus('ACCEPTED', 'Nghiệm thu chốt sổ')}
               className="w-full h-9 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
             >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>Nghiệm thu chốt xong</span>
+              <RSIcon name="ui/check-circle" size={15} state="active" className="text-white" />
+              <span>{bi('Nghiệm thu chốt xong', 'Approve & Close')}</span>
             </button>
           )}
           <div className="grid grid-cols-3 gap-1.5">
@@ -313,28 +309,28 @@ export const WorkSovereignActionCard: React.FC<Props> = ({ work, onChanged }) =>
               type="button"
               disabled={busy}
               onClick={() => void runStatus('IN_PROCESS', 'Mở chạy tiếp')}
-              className="h-8 rounded-lg border border-sky-500/45 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+              className="h-8 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <PlayCircle className="w-3.5 h-3.5" />
-              <span>Chạy tiếp</span>
+              <RSIcon name="ui/play" size={13} state="idle" />
+              <span>{bi('Chạy tiếp', 'Resume')}</span>
             </button>
             <button
               type="button"
               disabled={busy}
               onClick={() => setConfirmAction({ target: 'HOLD', label: 'Tạm giữ để rà soát' })}
-              className="h-8 rounded-lg border border-amber-500/45 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+              className="h-8 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--status-warn)] text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <PauseCircle className="w-3.5 h-3.5" />
-              <span>Tạm giữ</span>
+              <RSIcon name="ui/pause" size={13} state="idle" />
+              <span>{bi('Tạm giữ', 'Pause')}</span>
             </button>
             <button
               type="button"
               disabled={busy}
               onClick={() => setConfirmAction({ target: 'CANCELLED', label: 'Đóng / Hủy hồ sơ' })}
-              className="h-8 rounded-lg border border-[var(--data-coral)]/50 text-[var(--data-coral)] hover:bg-[var(--data-coral)]/15 text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+              className="h-8 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--status-danger)] hover:border-[var(--status-danger)] text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Đóng/Hủy</span>
+              <RSIcon name="ui/trash" size={13} state="idle" />
+              <span>{bi('Đóng/Hủy', 'Cancel')}</span>
             </button>
           </div>
         </div>

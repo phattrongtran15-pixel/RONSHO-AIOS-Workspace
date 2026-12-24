@@ -132,12 +132,12 @@ export const S21ProjectGoalPanel: React.FC = () => {
 
       <section className="p-4 rounded-[var(--ui-radius)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
             <select
               aria-label="Chọn Project"
               value={current.id}
               onChange={(e) => setSelectedId(e.target.value)}
-              className="h-8 px-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-canvas)] font-mono-tech text-[12px]"
+              className="h-9 sm:h-8 px-2.5 max-w-full rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-canvas)] font-mono-tech text-[12px]"
             >
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -145,7 +145,7 @@ export const S21ProjectGoalPanel: React.FC = () => {
                 </option>
               ))}
             </select>
-            <span className="font-mono-tech text-[11px] text-[var(--text-muted)]">
+            <span className="font-mono-tech text-[11px] text-[var(--text-muted)] break-all sm:break-normal">
               FG: {current.fgOutput} · KPI: {current.kpi}
             </span>
           </div>

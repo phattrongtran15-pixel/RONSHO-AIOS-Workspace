@@ -55,9 +55,9 @@ export const S12ScenarioBuilderCard: React.FC<S12ScenarioBuilderCardProps> = ({
       {/* Single Compact Unified Fill-Sort + Preset + Action Toolbar (0 duplicate title) */}
       <div
         data-testid="s12-unified-filter-sort-bar"
-        className="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11.5px]"
+        className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11.5px] max-w-full"
       >
-        <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
+        <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 min-w-0 shrink-0 sm:shrink sm:flex-1">
           <select
             data-testid="s12-preset-select"
             aria-label={bi('Chọn kịch bản', 'Select scenario')}
@@ -66,7 +66,7 @@ export const S12ScenarioBuilderCard: React.FC<S12ScenarioBuilderCardProps> = ({
             onChange={(e) => {
               if (e.target.value) onApplyPreset(e.target.value);
             }}
-            className="h-7 px-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11.5px] font-semibold text-[var(--text-primary)] max-w-[230px]"
+            className="h-9 sm:h-7 px-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11.5px] font-semibold text-[var(--text-primary)] max-w-[140px] sm:max-w-[230px] shrink-0"
           >
             <option value="" disabled>{bi('Kịch bản tùy biến', 'Custom Scenario')}</option>
             {BUSINESS_SCENARIO_PRESETS.map((p) => (
@@ -81,7 +81,7 @@ export const S12ScenarioBuilderCard: React.FC<S12ScenarioBuilderCardProps> = ({
             aria-label={bi('Lọc và sắp xếp AI', 'Filter and sort AI seats')}
             value={filterSortMode}
             onChange={(e) => onFilterSortChange(e.target.value as S12FilterSortMode)}
-            className="h-7 px-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px] text-[var(--text-secondary)]"
+            className="h-9 sm:h-7 px-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px] text-[var(--text-secondary)] max-w-[125px] sm:max-w-none shrink-0"
           >
             <option value="ALL_ORDER">{bi('Tất cả · Theo lượt', 'All · Turn Order')}</option>
             <option value="SORT_NAME">{bi('Sắp xếp: Tên A→Z', 'Sort: Name A→Z')}</option>
@@ -92,14 +92,14 @@ export const S12ScenarioBuilderCard: React.FC<S12ScenarioBuilderCardProps> = ({
             <option value="FILTER_CLOUDFLARE">{bi('Lọc: Cloudflare', 'Filter: Cloudflare')}</option>
           </select>
 
-          <div className="relative">
+          <div className="relative shrink-0">
             <Search className="w-3 h-3 text-[var(--text-muted)] absolute left-2 top-1/2 -translate-y-1/2" />
             <input
               data-testid="s12-seat-search-input"
               value={seatQuery}
               onChange={(e) => onSeatQueryChange(e.target.value)}
               placeholder={bi('Tìm AI...', 'Search AI...')}
-              className="h-7 pl-6 pr-2 w-28 sm:w-36 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px]"
+              className="h-9 sm:h-7 pl-6 pr-2 w-24 sm:w-36 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px]"
             />
           </div>
         </div>
@@ -110,7 +110,7 @@ export const S12ScenarioBuilderCard: React.FC<S12ScenarioBuilderCardProps> = ({
             data-testid="s12-toggle-add-ai-btn"
             aria-expanded={addAiOpen}
             onClick={onToggleAddAi}
-            className={`h-7 px-2 rounded-[var(--ui-radius-xs)] border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+            className={`h-9 sm:h-7 px-2.5 sm:px-2 rounded-[var(--ui-radius-xs)] border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
               addAiOpen
                 ? 'border-[var(--accent-primary)] bg-[var(--bg-elevated)] text-[var(--accent-primary)]'
                 : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
@@ -125,7 +125,7 @@ export const S12ScenarioBuilderCard: React.FC<S12ScenarioBuilderCardProps> = ({
             data-testid="s12-toggle-scenario-btn"
             aria-expanded={scenarioEditorOpen}
             onClick={onToggleScenarioEditor}
-            className={`h-7 px-2 rounded-[var(--ui-radius-xs)] border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+            className={`h-9 sm:h-7 px-2.5 sm:px-2 rounded-[var(--ui-radius-xs)] border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
               scenarioEditorOpen
                 ? 'border-[var(--accent-primary)] bg-[var(--bg-elevated)] text-[var(--accent-primary)]'
                 : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
@@ -141,7 +141,7 @@ export const S12ScenarioBuilderCard: React.FC<S12ScenarioBuilderCardProps> = ({
             onClick={onResetPreset}
             title={bi('Đặt lại ghế về mặc định sạch', 'Reset seats to clean preset')}
             aria-label={bi('Đặt lại ghế mặc định', 'Reset seats to preset')}
-            className="h-7 w-7 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--accent-primary)] text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center justify-center cursor-pointer"
+            className="h-9 w-9 sm:h-7 sm:w-7 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--accent-primary)] text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center justify-center cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
           </button>
@@ -291,7 +291,7 @@ export const S12RosterBar: React.FC<S12RosterBarProps> = ({
   const { locale, bi } = useI18n();
   return (
     <div className="space-y-1.5">
-      <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap">
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:overflow-x-auto pb-0.5 max-w-full">
         <span className="shrink-0 px-2.5 py-1 rounded-[var(--ui-radius-xs)] border border-[var(--accent-primary)] bg-[var(--bg-elevated)] font-mono-tech text-[11px] font-bold">
           {bi('#0 RON (Chủ tọa)', '#0 RON (Chair)')}
         </span>
@@ -299,16 +299,16 @@ export const S12RosterBar: React.FC<S12RosterBarProps> = ({
           <span
             key={seat.seatName}
             title={`${getLocalizedSeatRole(seat, locale)} (${seat.provider}/${seat.model})`}
-            className="shrink-0 inline-flex items-center gap-1.5 px-2 py-1 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tech text-[11px]"
+            className="max-w-full sm:shrink-0 inline-flex items-center gap-1.5 px-2 py-1 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tech text-[11px] min-w-0"
           >
-            <span>#{idx + 1} {seat.seatName} · {getLocalizedSeatRole(seat, locale)}</span>
+            <span className="truncate max-w-[240px] sm:max-w-none">#{idx + 1} {seat.seatName} · {getLocalizedSeatRole(seat, locale)}</span>
             {totalSeatsCount > 1 && (
               <button
                 type="button"
                 data-testid={`s12-remove-seat-${seat.seatName}`}
                 onClick={() => onRemoveSeat(seat.seatName)}
                 aria-label={bi(`Xóa ${seat.seatName}`, `Remove ${seat.seatName}`)}
-                className="text-[var(--text-muted)] hover:text-[var(--status-danger)] cursor-pointer"
+                className="shrink-0 text-[var(--text-muted)] hover:text-[var(--status-danger)] cursor-pointer"
               >
                 <X className="w-3 h-3" />
               </button>

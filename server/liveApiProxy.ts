@@ -43,7 +43,14 @@ export function resolveMultiPortUpstream(
   originalUrl: string,
   upstreams: MultiPortProxyUpstreams
 ): ResolvedProxyRoute | null {
-  if (matchesPathPrefix(originalUrl, '/api/archify')) return null;
+  if (
+    matchesPathPrefix(originalUrl, '/api/archify') ||
+    matchesPathPrefix(originalUrl, '/api/i18n') ||
+    matchesPathPrefix(originalUrl, '/api/chat/auto-title') ||
+    matchesPathPrefix(originalUrl, '/api/automation')
+  ) {
+    return null;
+  }
   if (matchesPathPrefix(originalUrl, '/api/aios-proxy')) {
     const suffix = originalUrl.slice('/api/aios-proxy'.length) || '/health';
     return {

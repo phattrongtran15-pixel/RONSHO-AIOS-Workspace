@@ -17,9 +17,11 @@ import { SystemThreeBandPage, type KpiCardItem } from '../components/system/Syst
 import { formatNullableRatio, stateBadgeClass, stateLabelVi, type AutomationSnapshotPayload, type SheetTab } from '../components/automation/automationTypes';
 import { WorkerCenterPanel } from '../components/automation/WorkerCenterPanel';
 import { AutomationDetailSheets } from '../components/automation/AutomationDetailSheets';
+import { AutomationWizardPanel } from '../components/automation/AutomationWizardPanel';
 import { Gen3LiveAutomationPanel } from '../components/gen3/Gen3LiveAutomationPanel';
+import { PolicyEnforcementRuntimePanel } from '../components/gen3/PolicyEnforcementRuntimePanel';
 
-type ExtendedSheetTab = SheetTab | 'GEN3_LIVE';
+type ExtendedSheetTab = SheetTab | 'GEN3_LIVE' | 'SETUP_247' | 'POLICY_RUNTIME';
 import {
   RECHARTS_AXIS_TICK,
   RECHARTS_GRID_STROKE,
@@ -140,9 +142,9 @@ export const M20AutomationControl: React.FC = () => {
       testId='module-m20-automation-control'
       code='SYS-08'
       topModel='System Control'
-      title={bi('Tiến trình Nền & Tự động', 'Automation & Workers')}
-      subtitle={bi('Worker · Hook · Cron · Dịch vụ', 'Workers · Hooks · Cron · Services')}
-      headerActions={<div className='flex items-center gap-2'>{s?.overall_health && <span className={`px-2 py-0.5 rounded border font-mono-tech text-[10.5px] font-bold ${stateBadgeClass(s.overall_health)}`}>{s.overall_health}</span>}<button type='button' onClick={() => void loadSnapshot(true)} disabled={refreshing || loading} className='h-8 px-3 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-mono-tech text-[11px] font-bold uppercase tracking-[0.06em] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60'><RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /><span>{bi('Làm mới', 'Refresh')}</span></button></div>}
+      title={bi('Lịch chạy Tự động', 'Scheduled Jobs')}
+      subtitle={bi('Runtime kép: Vận hành Quy trình · Giám sát 9 Điểm AI', 'Dual Runtime: Operations Execution · 9-Point AI Policy Enforcement')}
+      headerActions={<div className='flex flex-wrap items-center gap-2'>{s?.overall_health && <span className={`px-2 py-0.5 rounded border font-mono-tech text-[10.5px] font-bold ${stateBadgeClass(s.overall_health)}`}>{s.overall_health}</span>}<button type='button' data-testid='m20-open-wizard-btn' onClick={() => setActiveTab('SETUP_247')} className='h-8 px-3 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-[11.5px] font-semibold cursor-pointer'>{bi('+ Tạo Automation', '+ Setup Automation')}</button><button type='button' data-testid='m20-open-policy-runtime-btn' onClick={() => setActiveTab('POLICY_RUNTIME')} className={`h-8 px-3 rounded-lg border text-[11.5px] font-semibold cursor-pointer ${activeTab === 'POLICY_RUNTIME' ? 'border-[var(--accent-primary)] bg-[var(--bg-elevated)] text-[var(--text-primary)]' : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'}`}>{bi('Runtime 2: 9 Điểm AI', 'Runtime 2: 9-Point AI')}</button><button type='button' onClick={() => void loadSnapshot(true)} disabled={refreshing || loading} className='h-8 px-3 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-mono-tech text-[11px] font-bold uppercase tracking-[0.06em] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60'><RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /><span>{bi('Làm mới', 'Refresh')}</span></button></div>}
       kpis={kpis}
       radarChart={
         <div className='space-y-3'>
@@ -243,26 +245,28 @@ export const M20AutomationControl: React.FC = () => {
       reviewCount={hotspots.length}
       reviewEmptyText='Tất cả lớp Automation và Worker Center đều hoạt động ổn định.'
       reviewContent={<div className='space-y-2'>{hotspots.map((h) => (<div key={h.id} className='rounded-lg border border-[var(--rs-border)] bg-[var(--rs-canvas)] px-3 py-2 flex items-start justify-between gap-3'><div className='min-w-0'><div className='flex items-center gap-2'><span className={`px-1.5 py-0.5 rounded border font-mono-tech text-[10px] font-bold ${h.level === 'ERR' ? stateBadgeClass('ERROR') : stateBadgeClass('DEGRADED')}`}>{h.level}</span><span className='text-[13px] font-semibold text-[var(--rs-text)]'>{h.title}</span></div><p className='text-[12px] text-[var(--rs-text-muted)] mt-0.5'>{h.detail}</p></div></div>))}</div>}
-      detailTitle='Bảng Kiểm Soát Chi Tiết'
+      detailTitle={bi('Runtime 1 (Vận hành) & Runtime 2 (Cơ chế AI)', 'Runtime 1 (Execution) & Runtime 2 (AI Policy)')}
       detailActions={
         <div className='flex items-center gap-2'>
           <select
-            aria-label='Chọn bảng chi tiết Automation'
+            aria-label='Select Automation View'
             value={activeTab}
             onChange={(e) => setActiveTab(e.target.value as ExtendedSheetTab)}
             className='h-8 px-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[12px] font-medium text-[var(--text-primary)] cursor-pointer'
           >
-            <option value='GEN3_LIVE'>Sổ Automation Sống ({gen3Auto?.total ?? '—'})</option>
+            <option value='GEN3_LIVE'>{bi('Runtime 1: Sổ Tự động Sống', 'Runtime 1: Live Automations')} ({gen3Auto?.total ?? '—'})</option>
+            <option value='SETUP_247'>{bi('Runtime 1: Thiết lập 4 Bước', 'Runtime 1: 4-Step Builder')}</option>
+            <option value='POLICY_RUNTIME'>{bi('Runtime 2: Giám sát 9 Điểm AI', 'Runtime 2: 9-Point AI Policy')}</option>
             <option value='WORKERS'>Worker Center ({workerCenter?.workers.length ?? 0})</option>
-            <option value='HOOKS'>Hook 5 Trạm</option>
-            <option value='WINDOWS'>Lịch Windows</option>
-            <option value='ROUTES'>Tuyến ({filteredRoutes.length})</option>
-            <option value='GUARDS'>Chốt &amp; GP-07</option>
-            <option value='ALL'>Tất cả phân khu</option>
+            <option value='HOOKS'>Hooks</option>
+            <option value='WINDOWS'>Windows Scheduler</option>
+            <option value='ROUTES'>Routes ({filteredRoutes.length})</option>
+            <option value='GUARDS'>Compliance Guards</option>
+            <option value='ALL'>All Panels</option>
           </select>
         </div>
       }
-      detailContent={<div className='space-y-6'>{(activeTab === 'GEN3_LIVE' || activeTab === 'ALL') && <Gen3LiveAutomationPanel />}{showWorkers && <WorkerCenterPanel workerCenter={workerCenter} />}<AutomationDetailSheets data={data} showHooks={showHooks} showWindows={showWindows} showRoutes={showRoutes} showGuards={showGuards} filteredRoutes={filteredRoutes} triggerFilter={triggerFilter} setTriggerFilter={setTriggerFilter} routeQuery={routeQuery} setRouteQuery={setRouteQuery} /></div>}
+      detailContent={<div className='space-y-6'>{activeTab === 'SETUP_247' && <AutomationWizardPanel />}{activeTab === 'POLICY_RUNTIME' && <PolicyEnforcementRuntimePanel compact />}{(activeTab === 'GEN3_LIVE' || activeTab === 'ALL') && <Gen3LiveAutomationPanel />}{showWorkers && <WorkerCenterPanel workerCenter={workerCenter} />}<AutomationDetailSheets data={data} showHooks={showHooks} showWindows={showWindows} showRoutes={showRoutes} showGuards={showGuards} filteredRoutes={filteredRoutes} triggerFilter={triggerFilter} setTriggerFilter={setTriggerFilter} routeQuery={routeQuery} setRouteQuery={setRouteQuery} /></div>}
     />
   );
 };

@@ -10,7 +10,6 @@ import {
   Unlock,
   MoreHorizontal,
   Search,
-  Sparkles,
   SquarePen,
   X,
   Check,
@@ -21,6 +20,7 @@ import {
   Smile,
   Loader2,
 } from "lucide-react";
+import { RSIcon } from "../../../components/icons/RSIcon";
 import { askLibrarianNoteAi } from "../utils/librarianApi";
 import { sendCloudAwareChatMessage, useRuntimeMode } from "../../../lib/runtimeAdapter";
 
@@ -316,7 +316,7 @@ export const NotionSandboxStudio: React.FC<NotionSandboxStudioProps> = ({ onClos
             className="flex h-11 flex-1 items-center gap-2.5 rounded-full border border-white/15 bg-[#252525]/95 px-4 text-left text-sm text-[#9B9B9B] shadow-lg backdrop-blur hover:border-white/25 hover:text-white"
           >
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#191919]">
-              <Sparkles className="h-3.5 w-3.5" />
+              <RSIcon name="orchestration/smart-route" size={14} state="idle" className="text-[#191919]" />
             </span>
             <span>Ask AI</span>
           </button>
@@ -425,7 +425,7 @@ export const NotionSandboxStudio: React.FC<NotionSandboxStudioProps> = ({ onClos
           >
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                <Sparkles className="h-4 w-4 text-[#529cca]" />
+                <RSIcon name="orchestration/smart-route" size={15} state="idle" className="text-[#529cca]" />
                 <span>Mark AI · Đang đọc trang này</span>
               </div>
               <button type="button" onClick={() => setShowAiPanel(false)}>

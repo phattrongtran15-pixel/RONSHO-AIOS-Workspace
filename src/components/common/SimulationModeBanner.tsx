@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 
 interface SimulationModeBannerProps {
   scopeLabel?: string;
@@ -25,7 +25,7 @@ export const SimulationModeBanner: React.FC<SimulationModeBannerProps> = ({
     }`}
   >
     <div className="flex items-center gap-2 min-w-0">
-      <Sparkles className="w-3.5 h-3.5 shrink-0 text-amber-500 dark:text-amber-400" />
+      <RSIcon name="orchestration/smart-route" size={14} state="idle" tone="warning" />
       <span className="font-medium">
         <strong className="font-semibold">Dữ liệu mô phỏng (Cloud Preview)</strong>
         {scopeLabel ? ` · ${scopeLabel}` : ''} — {description || 'Hiển thị kịch bản mẫu để minh họa luồng vận hành khi chưa kết nối máy chủ cục bộ.'}

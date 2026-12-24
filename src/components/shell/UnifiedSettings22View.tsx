@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronRight, Search, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, ChevronRight, Search } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 import { UNIFIED_SETTINGS_GROUPS } from '../../config/unified3DomainRegistry';
 import type { SettingsSectionId } from '../../state/SettingsContext';
 
@@ -60,13 +61,13 @@ export const UnifiedSettings22View: React.FC<UnifiedSettings22ViewProps> = ({
           onClick={() => setExpanded((prev) => !prev)}
           className="inline-flex items-center gap-2 text-[12px] font-semibold text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
         >
-          <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--accent-kicker)]" strokeWidth={1.75} />
+          <RSIcon name="system/appearance" size={14} state="idle" />
           <span>Cài đặt Hợp nhất (22 mục thật · 5 cụm)</span>
           {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
         </button>
 
         <span className="inline-flex items-center gap-1 font-mono-tech text-[10px] text-[var(--data-emerald)] whitespace-nowrap">
-          <CheckCircle2 className="w-3 h-3" strokeWidth={1.75} />
+          <RSIcon name="ui/check-circle" size={12} state="idle" tone="live" />
           Đã bỏ 6 mục vỏ/mock · gộp 4 mục trùng
         </span>
       </div>

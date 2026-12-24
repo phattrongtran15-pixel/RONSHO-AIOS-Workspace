@@ -24,7 +24,7 @@ export const M17AiSteward: React.FC = () => {
       >
         <div
           role="tablist"
-          className="shrink-0 h-10 px-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap"
+          className="shrink-0 h-11 sm:h-10 px-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap max-w-full"
         >
           <button
             type="button"
@@ -32,7 +32,7 @@ export const M17AiSteward: React.FC = () => {
             data-testid="s11-tab-live-chat"
             aria-selected={chatView === 'GEN3_LIVE'}
             onClick={() => setChatView('GEN3_LIVE')}
-            className={`shrink-0 h-7 px-2.5 rounded-[var(--radius-sm)] text-[11.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+            className={`shrink-0 h-9 sm:h-7 px-2.5 rounded-[var(--radius-sm)] text-[11.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
               chatView === 'GEN3_LIVE'
                 ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
                 : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)] border border-[var(--border-hairline)]'
@@ -46,7 +46,7 @@ export const M17AiSteward: React.FC = () => {
             role="tab"
             aria-selected={chatView === 'WORKSPACE_CLASSIC'}
             onClick={() => setChatView('WORKSPACE_CLASSIC')}
-            className={`shrink-0 h-7 px-2.5 rounded-[var(--radius-sm)] text-[11.5px] cursor-pointer ${
+            className={`shrink-0 h-9 sm:h-7 px-2.5 rounded-[var(--radius-sm)] text-[11.5px] cursor-pointer ${
               chatView === 'WORKSPACE_CLASSIC'
                 ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-semibold'
                 : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)] border border-[var(--border-hairline)]'
@@ -57,14 +57,14 @@ export const M17AiSteward: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateTab('note', null)}
-            className="shrink-0 h-7 px-2.5 rounded-[var(--radius-sm)] text-[11.5px] text-[var(--text-secondary)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] cursor-pointer"
+            className="shrink-0 h-9 sm:h-7 px-2.5 rounded-[var(--radius-sm)] text-[11.5px] text-[var(--text-secondary)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] cursor-pointer"
           >
             {bi('Sổ & Nhân cách', 'Note & Soul')}
           </button>
           <button
             type="button"
             onClick={() => navigateTab('more', navState.activeTool)}
-            className="shrink-0 h-7 px-2.5 rounded-[var(--radius-sm)] text-[11.5px] text-[var(--text-secondary)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] cursor-pointer"
+            className="shrink-0 h-9 sm:h-7 px-2.5 rounded-[var(--radius-sm)] text-[11.5px] text-[var(--text-secondary)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] cursor-pointer"
           >
             {bi('Công cụ', 'More Tools')}
           </button>

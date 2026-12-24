@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
+import { useI18n } from '../../i18n/I18nContext';
 import type {
   SelectedAssetDetail,
   UnifiedAssetCatalogPayload,
@@ -20,6 +21,7 @@ export const AssetPillarsTables: React.FC<Props> = ({
   search,
   onSelectDetail,
 }) => {
+  const { bi } = useI18n();
   const [subView, setSubView] = useState<'PRODUCTS' | 'REGISTRY'>('PRODUCTS');
   const q = search.trim().toLowerCase();
 
@@ -177,33 +179,33 @@ export const AssetPillarsTables: React.FC<Props> = ({
                     <td className="py-2.5 px-3 whitespace-nowrap" style={MONO}>
                       {p.has_asset_card ? (
                         <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Đạt
+                          <RSIcon name="ui/check-circle" size={14} state="idle" tone="live" /> {bi('Đạt', 'Pass')}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[11px] text-red-600 dark:text-red-400 font-medium">
-                          <ShieldAlert className="w-3.5 h-3.5" /> Thiếu
+                          <RSIcon name="governance/incident" size={14} state="idle" tone="critical" /> {bi('Thiếu', 'Missing')}
                         </span>
                       )}
                     </td>
                     <td className="py-2.5 px-3 whitespace-nowrap" style={MONO}>
                       {p.has_box_contract ? (
                         <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Đạt
+                          <RSIcon name="ui/check-circle" size={14} state="idle" tone="live" /> {bi('Đạt', 'Pass')}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[11px] text-red-600 dark:text-red-400 font-medium">
-                          <ShieldAlert className="w-3.5 h-3.5" /> Thiếu
+                          <RSIcon name="governance/incident" size={14} state="idle" tone="critical" /> {bi('Thiếu', 'Missing')}
                         </span>
                       )}
                     </td>
                     <td className="py-2.5 px-3 whitespace-nowrap" style={MONO}>
                       {p.has_readme ? (
                         <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Đạt
+                          <RSIcon name="ui/check-circle" size={14} state="idle" tone="live" /> {bi('Đạt', 'Pass')}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-400">
-                          <AlertTriangle className="w-3.5 h-3.5" /> Thiếu
+                          <RSIcon name="ui/warning" size={14} state="idle" tone="warning" /> {bi('Thiếu', 'Missing')}
                         </span>
                       )}
                     </td>
@@ -262,11 +264,11 @@ export const AssetPillarsTables: React.FC<Props> = ({
                   <td className="py-2 px-3 whitespace-nowrap" style={MONO}>
                     {c.valid ? (
                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Hợp lệ
+                        <RSIcon name="ui/check-circle" size={14} state="idle" tone="live" /> {bi('Hợp lệ', 'Valid')}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-600 dark:text-red-400">
-                        <ShieldAlert className="w-3.5 h-3.5" /> Lỗi schema
+                        <RSIcon name="governance/incident" size={14} state="idle" tone="critical" /> {bi('Lỗi schema', 'Schema Error')}
                       </span>
                     )}
                   </td>

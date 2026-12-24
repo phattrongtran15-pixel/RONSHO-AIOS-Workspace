@@ -11,6 +11,9 @@ import { createOpenBotBotsRouter } from './server/openbotBotsRouter.ts';
 import { createOpenBotChannelsRouter } from './server/openbotChannelsRouter.ts';
 import { createOpenBotWorkflowsMemoryRouter } from './server/openbotWorkflowsMemoryRouter.ts';
 import { createStewardLiveRouter } from './server/stewardLiveRoutes.ts';
+import { createI18nNormalizeRouter } from './server/i18nNormalizeRoutes.ts';
+import { createChatAutoTitleRouter } from './server/chatAutoTitleRoutes.ts';
+import { createAutomationLiveRouter } from './server/automationLiveRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -36,6 +39,9 @@ async function startServer() {
   app.use('/api/openbot/bots', express.json({ limit: '2mb' }), createOpenBotBotsRouter());
   app.use('/api/openbot/channels', express.json({ limit: '2mb' }), createOpenBotChannelsRouter());
   app.use('/api/openbot/ops', express.json({ limit: '2mb' }), createOpenBotWorkflowsMemoryRouter());
+  app.use('/api/i18n', express.json({ limit: '2mb' }), createI18nNormalizeRouter(BRIDGE_URL));
+  app.use('/api/chat/auto-title', express.json({ limit: '1mb' }), createChatAutoTitleRouter(BRIDGE_URL));
+  app.use('/api/automation', express.json({ limit: '1mb' }), createAutomationLiveRouter(BRIDGE_URL));
   app.use(createStewardLiveRouter(BRIDGE_URL));
 
   // 2. Unified Live Data Proxy (:8001 MCP Bridge + Mounted Workspace API)

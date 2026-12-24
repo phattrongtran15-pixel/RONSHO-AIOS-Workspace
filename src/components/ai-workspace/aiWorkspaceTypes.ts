@@ -128,22 +128,25 @@ export type MoreToolId =
 export interface MoreToolCardSpec {
   id: MoreToolId;
   titleVi: string;
+  titleEn: string;
   shortVi: string;
+  shortEn: string;
   badge: string;
   descriptionVi: string;
+  descriptionEn: string;
   endpointHint: string;
 }
 
 export const MORE_TOOLS_CATALOG: readonly MoreToolCardSpec[] = [
-  { id: 'routing-models', titleVi: 'Định tuyến & Model Card (8 Key · L&D)', shortVi: '8 Key · Model Card', badge: 'BRAIN · L&D', descriptionVi: 'Quản trị bể 8 khóa đa hãng, bảng Model Cards (S/A/B/C), thứ tự ưu tiên 6-slot và thống kê thắng/thua L&D.', endpointHint: '/api/v1/workspace/brain/overview' },
-  { id: 'pipeline-chat', titleVi: 'Pipeline Chat (Chuỗi Chuyên Gia)', shortVi: 'Pipeline Chat', badge: 'PIPELINE', descriptionVi: 'Chạy dây chuyền chuyên gia nhiều trạm có Runbook Markdown và lưu vết từng bước.', endpointHint: '/api/v1/workspace/pipelines' },
-  { id: 'spaces', titleVi: 'Spaces (Không gian Tri thức)', shortVi: 'Spaces', badge: 'SPACES', descriptionVi: 'Tổ chức không gian ngữ cảnh, tài liệu gắn kết và quy tắc riêng theo từng chuyên đề.', endpointHint: '/api/v1/workspace/spaces' },
-  { id: 'plan', titleVi: 'Plan (Operating Pipeline)', shortVi: 'Plan', badge: 'PLAN', descriptionVi: 'Thiết lập các chặng lập kế hoạch và quy trình vận hành chuẩn của bộ não AI.', endpointHint: '/api/v1/workspace/brain/pipeline' },
-  { id: 'auto-247', titleVi: 'Auto 24/7 (Lịch Tự hành)', shortVi: 'Auto 24/7', badge: 'CRON 24/7', descriptionVi: 'Quản lý công thức tự hành nền 24/7, kích hoạt chạy ngay và xem lịch sử thực thi.', endpointHint: '/api/v1/workspace/automations' },
-  { id: 'fleet', titleVi: 'Fleet (Điều phối Đa Tác nhân)', shortVi: 'Fleet', badge: 'SWARM', descriptionVi: 'Giao mục tiêu đồng thời cho đội hình đa vai trò và theo dõi trạng thái hoàn thành.', endpointHint: '/api/v1/workspace/fleet/runs' },
-  { id: 'plugins', titleVi: 'Plugins (MCP & Kết nối)', shortVi: 'Plugins', badge: 'MCP', descriptionVi: 'Danh mục MCP Plugins, máy chủ công cụ mở rộng và trạng thái kết nối.', endpointHint: '/api/v1/workspace/mcp/plugins' },
-  { id: 'app-updates', titleVi: 'Cập nhật App & Changelog', shortVi: 'Cập nhật App', badge: 'RELEASE', descriptionVi: 'Theo dõi phiên bản hệ thống, lịch sử nâng cấp và biên bản thay đổi hợp nhất.', endpointHint: '/api/v1/workspace/changelog' },
-  { id: 'design-contract', titleVi: 'Design Contract (v3.0 & 13 Ca)', shortVi: 'Design Contract', badge: 'SSOT v3.0', descriptionVi: 'Bảng chuẩn nhận diện RON AIOS, CSS Tokens sống, 13 ca Test Contract và quét Design Gate.', endpointHint: '/api/v1/workspace/design-gate' },
+  { id: 'routing-models', titleVi: 'Định tuyến & Model Card (8 Key · L&D)', titleEn: 'Model Routing & Cards (8 Keys)', shortVi: 'Định tuyến Model', shortEn: 'Model Cards', badge: 'ROUTING', descriptionVi: 'Quản trị bể 8 khóa đa hãng, bảng Model Cards, thứ tự ưu tiên 6-slot và thống kê hiệu năng.', descriptionEn: 'Manage 8 multi-vendor keys, Model Cards, 6-slot routing priority, and performance metrics.', endpointHint: '/api/v1/workspace/brain/overview' },
+  { id: 'pipeline-chat', titleVi: 'Pipeline Chat (Chuỗi Chuyên Gia)', titleEn: 'Pipeline Chat (Multi-Stage)', shortVi: 'Pipeline Chat', shortEn: 'Pipeline Chat', badge: 'PIPELINE', descriptionVi: 'Chạy dây chuyền chuyên gia nhiều trạm có Runbook Markdown và lưu vết từng bước.', descriptionEn: 'Execute multi-stage specialist pipelines with Markdown runbooks and step-by-step traces.', endpointHint: '/api/v1/workspace/pipelines' },
+  { id: 'spaces', titleVi: 'Spaces (Không gian Tri thức)', titleEn: 'Knowledge Spaces', shortVi: 'Spaces', shortEn: 'Spaces', badge: 'SPACES', descriptionVi: 'Tổ chức không gian ngữ cảnh, tài liệu gắn kết và quy tắc riêng theo từng chuyên đề.', descriptionEn: 'Organize contextual spaces, attached documents, and topic-specific operating rules.', endpointHint: '/api/v1/workspace/spaces' },
+  { id: 'plan', titleVi: 'Plan (Kế hoạch Vận hành)', titleEn: 'Operating Plan Pipeline', shortVi: 'Plan', shortEn: 'Plan', badge: 'PLAN', descriptionVi: 'Thiết lập các chặng lập kế hoạch và quy trình vận hành chuẩn của bộ não AI.', descriptionEn: 'Configure structured planning stages and standard operating workflows.', endpointHint: '/api/v1/workspace/brain/pipeline' },
+  { id: 'auto-247', titleVi: 'Tự động hóa 24/7 (Wizard & Lịch)', titleEn: '24/7 Automation Builder', shortVi: 'Auto 24/7', shortEn: 'Auto 24/7', badge: 'AUTOMATION', descriptionVi: 'Thiết lập tự động hóa 4 bước: chọn lịch, hành động thật, phanh quota và xem lịch sử chạy.', descriptionEn: '4-step guided automation setup: schedules, live actions, quota guards, and run logs.', endpointHint: '/api/v1/workspace/automations' },
+  { id: 'fleet', titleVi: 'Điều phối Đội AI (Multi-Agent)', titleEn: 'Multi-Agent Fleet Dispatch', shortVi: 'Fleet', shortEn: 'Fleet', badge: 'SWARM', descriptionVi: 'Giao mục tiêu đồng thời cho đội hình đa vai trò và theo dõi trạng thái hoàn thành.', descriptionEn: 'Dispatch parallel goals across multi-role agents and track completion states.', endpointHint: '/api/v1/workspace/fleet/runs' },
+  { id: 'plugins', titleVi: 'Plugins (MCP & Kết nối)', titleEn: 'Plugins & MCP Integrations', shortVi: 'Plugins', shortEn: 'Plugins', badge: 'MCP', descriptionVi: 'Danh mục MCP Plugins, máy chủ công cụ mở rộng và trạng thái kết nối.', descriptionEn: 'Browse installed MCP plugins, tool servers, and live connection statuses.', endpointHint: '/api/v1/workspace/mcp/plugins' },
+  { id: 'app-updates', titleVi: 'Cập nhật App & Changelog', titleEn: 'App Updates & Changelog', shortVi: 'Cập nhật App', shortEn: 'Changelog', badge: 'RELEASE', descriptionVi: 'Theo dõi phiên bản hệ thống, lịch sử nâng cấp và biên bản thay đổi hợp nhất.', descriptionEn: 'Track application releases, upgrade history, and consolidated changelogs.', endpointHint: '/api/v1/workspace/changelog' },
+  { id: 'design-contract', titleVi: 'Design Contract (Tokens & Gate)', titleEn: 'Design Contract & System Tokens', shortVi: 'Design Contract', shortEn: 'Design Gate', badge: 'DESIGN', descriptionVi: 'Bảng chuẩn nhận diện giao diện, CSS Tokens sống, kiểm tra tương phản và Design Gate.', descriptionEn: 'Inspect unified UI identity, live CSS tokens, contrast checks, and automated Design Gate.', endpointHint: '/api/v1/workspace/design-gate' },
 ] as const;
 
 export interface WsProjectItem {

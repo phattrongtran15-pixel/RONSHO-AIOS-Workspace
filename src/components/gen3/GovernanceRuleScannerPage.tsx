@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw, Play, Pause, ShieldCheck, ArrowUpRight, Search } from 'lucide-react';
+import { RefreshCw, Play, Pause, ArrowUpRight, Search } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 import { useControlCenter } from '../../state/ControlCenterContext';
 import { fetchCanary10Core, type CanaryStepItem } from '../../modules/TenCoreCanaryPanel';
 import { Gen3BaselineSealPanel } from './Gen3BaselineSealPanel';
@@ -568,7 +569,7 @@ export const GovernanceRuleScannerPage: React.FC = () => {
                         onClick={() => navigate(r.targetModule)}
                         className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] hover:border-[var(--accent-primary)] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <ShieldCheck className="w-3 h-3 text-[var(--accent-primary)]" />
+                        <RSIcon name="governance/gp07-shield" size={12} state="idle" />
                         <span>{r.targetLabel}</span>
                         <ArrowUpRight className="w-3 h-3" />
                       </button>

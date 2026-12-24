@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Check, CheckCircle2, Copy, FileCode2, ShieldAlert, X } from 'lucide-react';
+import { Copy, FileCode2, X } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 import type { SelectedAssetDetail } from './unifiedAssetTypes';
 
 interface AssetDetailDrawerProps {
@@ -95,7 +96,7 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({ detail, on
               >
                 <span>{detail.id}</span>
                 {copiedKey === '__ID__' ? (
-                  <Check className="w-3 h-3 text-emerald-500" />
+                  <RSIcon name="ui/check" size={12} state="active" tone="live" />
                 ) : (
                   <Copy className="w-3 h-3 opacity-70" />
                 )}
@@ -105,9 +106,9 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({ detail, on
                 style={{ fontFamily: 'var(--font-mono)' }}
               >
                 {detail.statusTone === 'rust' ? (
-                  <ShieldAlert className="w-3 h-3 shrink-0" />
+                  <RSIcon name="governance/incident" size={12} state="idle" tone="critical" />
                 ) : (
-                  <CheckCircle2 className="w-3 h-3 shrink-0" />
+                  <RSIcon name="ui/check-circle" size={12} state="idle" tone="live" />
                 )}
                 <span>{detail.statusLabel}</span>
               </span>
@@ -182,7 +183,7 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({ detail, on
                       >
                         {copiedKey === f.label ? (
                           <>
-                            <Check className="w-3 h-3 text-emerald-500" />
+                            <RSIcon name="ui/check" size={12} state="active" tone="live" />
                             <span>Đã chép</span>
                           </>
                         ) : (
@@ -212,7 +213,7 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({ detail, on
           >
             {copiedKey === '__SUMMARY__' ? (
               <>
-                <Check className="w-3.5 h-3.5 text-emerald-500" />
+                <RSIcon name="ui/check" size={14} state="active" tone="live" />
                 <span>Đã chép hồ sơ</span>
               </>
             ) : (

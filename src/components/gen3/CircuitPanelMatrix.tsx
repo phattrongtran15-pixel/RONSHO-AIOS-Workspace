@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { RefreshCw, Zap } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 
 interface MatrixCell {
   category: string;
@@ -98,9 +99,9 @@ export const CircuitPanelMatrix: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <Zap className="w-4 h-4 text-[var(--accent-primary)]" />
+            <RSIcon name="governance/heartbeat" size={15} state="idle" />
             <h3 className="text-[13.5px] font-semibold text-[var(--text-primary)]">
-              Bảng Cầu Dao 1-1 ({data?.total_cells ?? '—'} ô)
+              Health Checks 1-1 ({data?.total_cells ?? '—'} items)
             </h3>
             <span className={`px-2 py-0.5 rounded border text-[10.5px] font-mono-tech ${lightCls(data?.overall_light)}`}>
               {data?.overall_light || loadState} · {data?.baseline_seal_state || 'UNKNOWN'}

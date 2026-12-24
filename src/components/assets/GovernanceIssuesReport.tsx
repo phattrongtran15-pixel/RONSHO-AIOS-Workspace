@@ -73,7 +73,53 @@ export const GovernanceIssuesReport: React.FC<Props> = ({
         </span>
       </div>
 
-      <div className="overflow-x-auto">
+      {/* Mobile Stacked Issue Cards (< md) */}
+      <div className="md:hidden divide-y divide-[var(--border-hairline)]">
+        {issues.map((iss) => {
+          const sev = SEVERITY_META[iss.severity];
+          const isDrift = iss.actionType === 'EXPAND_DRIFT';
+          return (
+            <div key={`mob-${iss.id}`} className="p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono-tech text-[11px] font-bold text-[var(--accent-kicker)]">{iss.id}</span>
+                <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${sev.textClass}`}>
+                  {sev.icon}
+                  <span>{sev.label}</span>
+                </span>
+              </div>
+              <div className="text-[12.5px] font-medium text-[var(--text-primary)]">{iss.title}</div>
+              <div className="text-[11px] text-[var(--text-secondary)] leading-relaxed">{iss.detail}</div>
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <span className="font-mono-tech text-[10.5px] text-[var(--text-muted)]">
+                  {iss.pillar} · {iss.affectedCount.toLocaleString()} {iss.affectedUnit}
+                </span>
+                {isDrift ? (
+                  <button
+                    type="button"
+                    onClick={() => setDriftExpanded((v) => !v)}
+                    className="min-h-[36px] px-2.5 rounded-sm border border-[var(--border-strong)] text-[11px] font-medium text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>{driftExpanded ? 'Thu gọn' : 'Chi tiết nhóm'}</span>
+                    {driftExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onExecuteIssueAction(iss)}
+                    className="min-h-[36px] px-2.5 rounded-sm border border-[var(--border-strong)] text-[11px] font-medium text-[var(--accent-kicker)] inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>{iss.actionType === 'VIEW_PRODUCTS' ? 'Xem Sản phẩm' : 'Lọc bảng'}</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Desktop Full Table (md+) */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left border-collapse text-[12px]">
           <thead
             className="bg-[var(--bg-elevated)] border-b border-[var(--border-hairline)] text-[10.5px] font-semibold text-[var(--text-secondary)]"

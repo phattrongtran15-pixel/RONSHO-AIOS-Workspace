@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ArrowRight, BookmarkCheck, Play, ShieldCheck, Workflow } from 'lucide-react';
+import { ArrowRight, BookmarkCheck, Play } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
+import { RSIcon } from '../icons/RSIcon';
 import {
   DEFAULT_VN_WORKFLOW_PROMPT,
   compileVietnameseTo3StepDag,
@@ -66,7 +67,7 @@ export const S13VnWorkflowStudio: React.FC = () => {
     >
       <header className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-hairline)]">
         <div className="flex items-center gap-2">
-          <Workflow className="w-4 h-4 text-[var(--accent-primary)]" />
+          <RSIcon name="orchestration/pipeline" size={16} state="idle" />
           <h2 className="text-[15px] font-bold text-[var(--text-primary)]">
             {bi('Xưởng Dựng Luồng -> DAG 3 Trạm', 'Workflow -> 3-Step DAG Studio')}
           </h2>
@@ -203,7 +204,7 @@ export const S13VnWorkflowStudio: React.FC = () => {
               className="p-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] font-mono-tech text-[11px] flex flex-wrap items-center justify-between gap-2"
             >
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-3.5 h-3.5 text-[var(--status-ok)]" />
+                <RSIcon name="governance/gp07-shield" size={14} state="idle" />
                 <strong className="text-[var(--text-primary)]">{item.wfrId}</strong>
                 <span>{item.templateName}</span>
               </div>

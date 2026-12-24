@@ -171,7 +171,7 @@ export const M16SelfHealthContract: React.FC = () => {
           </span>
           <span className="text-[var(--text-muted)]">·</span>
           <span className="text-[13px] font-semibold text-[var(--text-primary)] truncate">
-            {bi('Sức khỏe & Cầu Dao 1-1', 'System Health & Circuit Breakers')}
+            {bi('Sức khỏe & Kiểm tra Hệ thống', 'System Health & Checks')}
           </span>
         </div>
         <div
@@ -181,7 +181,7 @@ export const M16SelfHealthContract: React.FC = () => {
         >
           {(
             [
-              ['CIRCUIT_MATRIX', bi('Cầu Dao 1-1 (55)', 'Circuit Breakers (55)')],
+              ['CIRCUIT_MATRIX', bi('Kiểm tra Hệ thống (55)', 'Health Checks (55)')],
               ['HEALTH_5PILLAR', bi('Sức khỏe 5-Trụ', '5-Pillar Health')],
             ] as [TopHealthView, string][]
           ).map(([id, label]) => {

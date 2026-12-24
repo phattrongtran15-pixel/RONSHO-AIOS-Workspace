@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, Pause, Play, RefreshCw, Search } from 'lucide-react';
+import { Pause, Play, RefreshCw, Search } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
+import { useI18n } from '../../i18n/I18nContext';
 
 interface LiveFlowRow {
   flow_id: string;
@@ -43,6 +45,7 @@ function fmtAge(min?: number | null): string {
 }
 
 export const Gen3LiveAutomationPanel: React.FC = () => {
+  const { bi } = useI18n();
   const [loadState, setLoadState] = useState<LoadState>('NO_DATA');
   const [loading, setLoading] = useState(false);
   const [autoLive, setAutoLive] = useState(true);
@@ -121,9 +124,9 @@ export const Gen3LiveAutomationPanel: React.FC = () => {
               <span className={`w-1.5 h-1.5 rounded-full bg-[var(--status-ok)] ${autoLive ? 'animate-pulse' : ''}`} />
               {autoLive ? 'ONTIME 15s' : 'PAUSED'}
             </span>
-            <Activity className="w-4 h-4 text-[var(--accent-primary)]" />
+            <RSIcon name="governance/heartbeat" size={15} state="idle" />
             <h3 className="text-[13.5px] font-semibold text-[var(--text-primary)]">
-              Sổ Cái Automation Sống ({data?.total_flows_count ?? '—'} luồng)
+              {bi('Sổ Cái Tự Động Hóa Sống', 'Live Operational Flows')} ({data?.total_flows_count ?? '—'})
             </h3>
             <span className={`px-2 py-0.5 rounded border text-[10.5px] font-mono-tech ${lightCls(data?.overall_light)}`}>
               {data?.overall_light || loadState} · {data?.automation_pct ?? '—'}% tự động
@@ -209,12 +212,12 @@ export const Gen3LiveAutomationPanel: React.FC = () => {
           <table className="w-full text-left text-[11.5px] border-collapse">
             <thead className="sticky top-0 z-10">
               <tr className="bg-[var(--bg-elevated)] border-b border-[var(--border-hairline)] text-[var(--text-secondary)]">
-                <th className="px-2.5 py-2">Luồng</th>
-                <th className="px-2.5 py-2">Tên quy trình</th>
-                <th className="px-2.5 py-2">Khối / Trigger</th>
-                <th className="px-2.5 py-2">Chế độ</th>
-                <th className="px-2.5 py-2 text-right">Lượt chạy / Tuổi</th>
-                <th className="px-2.5 py-2">Đèn</th>
+                <th className="px-2.5 py-2">Flow ID</th>
+                <th className="px-2.5 py-2">Workflow Name</th>
+                <th className="px-2.5 py-2">Owner / Trigger</th>
+                <th className="px-2.5 py-2">Mode</th>
+                <th className="px-2.5 py-2 text-right">Runs / Age</th>
+                <th className="px-2.5 py-2">Status</th>
               </tr>
             </thead>
             <tbody>

@@ -1,14 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   ChevronRight,
   Columns2,
-  Languages,
   PanelRight,
   Search,
   Settings,
 } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 import { BrandLogo } from '../BrandLogo';
 import { getModuleMeta, useControlCenter } from '../../state/ControlCenterContext';
 import { getWorkspaceDomainMeta } from '../../data/moduleTaxonomy';
@@ -16,12 +16,13 @@ import { useSettings } from '../../state/SettingsContext';
 import { useI18n } from '../../i18n/I18nContext';
 import { useUnifiedSplit } from '../../state/UnifiedSplitContext';
 import { RuntimeModeBadge } from './RuntimeModeBadge';
-import { RonDynamicIsland } from './RonDynamicIsland';
+import { SheetRunbookDrawer } from './SheetRunbookDrawer';
 
 export const CommandBar: React.FC = () => {
   const { locale, toggleLocale, t, bi } = useI18n();
   const { openSettings } = useSettings();
   const { open: splitOpen, toggleOpen: toggleSplit } = useUnifiedSplit();
+  const [runbookOpen, setRunbookOpen] = useState(false);
   const {
     activeModule,
     selection,
@@ -62,32 +63,41 @@ export const CommandBar: React.FC = () => {
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
+            data-testid="mobile-runbook-btn"
+            onClick={() => setRunbookOpen(true)}
+            aria-label={bi('Mở Runbook trang này', 'Open Sheet Runbook')}
+            className="h-[38px] min-h-[38px] px-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] inline-flex items-center justify-center gap-1 text-[10.5px] font-semibold text-[var(--text-primary)] cursor-pointer"
+          >
+            <RSIcon name="knowledge/citation-source" size={14} state="idle" />
+          </button>
+          <button
+            type="button"
+            data-testid="mobile-lang-toggle"
             onClick={toggleLocale}
             aria-label={t('nav.switchLang')}
-            className="h-8 px-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] font-mono-tech text-[10.5px] font-bold text-[var(--text-primary)] cursor-pointer"
+            className="h-[38px] min-h-[38px] min-w-[38px] px-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] font-mono-tech text-[10.5px] font-bold text-[var(--text-primary)] cursor-pointer inline-flex items-center justify-center"
           >
             {locale.toUpperCase()}
           </button>
           <RuntimeModeBadge inline />
           <button
             type="button"
+            data-testid="mobile-search-btn"
             onClick={() => setCommandPaletteOpen(true)}
             aria-label={bi('Tìm nhanh (Ctrl+K)', 'Quick Search (Ctrl+K)')}
-            className="w-8 h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] inline-flex items-center justify-center text-[var(--text-primary)] cursor-pointer"
+            className="w-[38px] h-[38px] min-h-[38px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] inline-flex items-center justify-center text-[var(--text-primary)] cursor-pointer"
           >
             <Search className="w-4 h-4" />
           </button>
           <button
             type="button"
-            onClick={toggleSplit}
-            aria-label={bi('Mở Workspace chia đôi', 'Toggle Split Workspace')}
-            className={`w-8 h-8 rounded-lg border inline-flex items-center justify-center cursor-pointer ${
-              splitOpen
-                ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
-                : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
-            }`}
+            data-testid="mobile-settings-btn"
+            onClick={() => openSettings('general')}
+            aria-label={t('nav.settings')}
+            title={bi('Cài đặt (Ctrl+,)', 'Settings (Ctrl+,)')}
+            className="w-[38px] h-[38px] min-h-[38px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] inline-flex items-center justify-center text-[var(--text-primary)] cursor-pointer"
           >
-            <Columns2 className="w-4 h-4" />
+            <Settings className="w-4 h-4" />
           </button>
         </div>
       </div>
@@ -140,11 +150,19 @@ export const CommandBar: React.FC = () => {
           </nav>
         </div>
 
-        {/* Zone 2: Center Telemetry Capsule */}
-        <RonDynamicIsland inline />
-
         {/* Zone 3: Right Utility Cluster */}
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            data-testid="topbar-runbook-btn"
+            onClick={() => setRunbookOpen(true)}
+            aria-label={bi('Hướng dẫn & Giá trị Trang', 'Sheet Runbook & Value Audit')}
+            className="h-8 px-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--accent-primary)] text-[11.5px] font-semibold text-[var(--text-primary)] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors shrink-0"
+          >
+            <RSIcon name="knowledge/citation-source" size={14} state="idle" />
+            <span>Runbook</span>
+          </button>
+
           <button
             type="button"
             data-testid="topbar-command-palette-btn"
@@ -169,7 +187,7 @@ export const CommandBar: React.FC = () => {
             title={t('nav.switchLang')}
             className="h-8 px-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--accent-primary)] font-mono-tech text-[10.5px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors shrink-0"
           >
-            <Languages className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+            <RSIcon name="Translate" size={14} state="idle" />
             <span className={locale === 'vi' ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'}>VI</span>
             <span className="text-[var(--text-muted)]">/</span>
             <span className={locale === 'en' ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'}>EN</span>
@@ -218,6 +236,7 @@ export const CommandBar: React.FC = () => {
           </button>
         </div>
       </div>
+      <SheetRunbookDrawer open={runbookOpen} onClose={() => setRunbookOpen(false)} />
     </header>
   );
 };

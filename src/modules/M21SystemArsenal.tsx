@@ -99,7 +99,7 @@ export const M21SystemArsenal: React.FC = () => {
               <span className="font-mono-tech text-[10.5px] font-bold px-2 py-0.5 border border-[var(--status-danger)] text-[var(--status-danger)]">KILL-SWITCH 423 LOCKED</span>
             )}
           </div>
-          <h1 className="font-display text-[20px] sm:text-[22px] font-bold text-[var(--text-primary)]">{bi('Kho Vũ Khí, MCP & Giác Quan', 'System Arsenal & Tools')}</h1>
+          <h1 className="font-display text-[20px] sm:text-[22px] font-bold text-[var(--text-primary)]">{bi('Công cụ & Tích hợp', 'Tools & Integrations')}</h1>
           <p className="text-[12.5px] text-[var(--text-secondary)]">
             {bi('Kho công cụ AI, kỹ năng SSOT & Vault SQLite.', 'AI tools, SSOT skills & SQLite Vault.')}
           </p>
@@ -143,8 +143,8 @@ export const M21SystemArsenal: React.FC = () => {
         ))}
       </section>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-2.5">
-        <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap" role="tablist">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-2.5 max-w-full overflow-hidden">
+        <div className="flex flex-nowrap items-center gap-1.5 w-full sm:w-auto max-w-full overflow-x-auto no-scrollbar whitespace-nowrap" role="tablist">
           {([
             ['PREFLIGHT', bi('Pre-Flight & Cách ly', 'Pre-Flight & Quarantine')],
             ['TOOLS', `${bi('Công cụ', 'Tools')} (${tools.length})`],
@@ -157,7 +157,7 @@ export const M21SystemArsenal: React.FC = () => {
               role="tab"
               aria-selected={tab === id}
               onClick={() => setTab(id)}
-              className={`shrink-0 whitespace-nowrap h-8 px-3 font-mono-tech text-[11px] font-semibold border cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap h-9 sm:h-8 px-3 font-mono-tech text-[11px] font-semibold border cursor-pointer ${
                 tab === id ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] border-[var(--accent-primary)]' : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)] border-[var(--border-hairline)]'
               }`}
             >

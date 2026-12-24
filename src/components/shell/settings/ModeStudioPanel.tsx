@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Check, Layers, RotateCcw, Sliders, Sparkles } from 'lucide-react';
+import { Check, Layers, RotateCcw } from 'lucide-react';
+import { RSIcon } from '../../icons/RSIcon';
 import { useSteward } from '../../../state/StewardContext';
 import { ASSISTANT_INTERACTION_MODES, type AssistantInteractionMode } from '../../../data/stewardWorkspace';
 import type { ModeAuthorityType, ModeProcessDefinition } from '../../../utils/modeRegistry';
@@ -124,8 +125,8 @@ export const ModeStudioPanel: React.FC<ModeStudioPanelProps> = ({ onFlash }) => 
           className="text-left rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 flex items-center justify-between gap-2 cursor-pointer"
         >
           <div>
-            <div className="text-[12px] font-semibold text-[var(--text-primary)] flex items-center gap-1">
-              <Sparkles className="w-3.5 h-3.5 text-[var(--accent-kicker)]" />
+            <div className="text-[12px] font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+              <RSIcon name="orchestration/smart-route" size={14} state="idle" />
               <span>AI tự đổi Mode khi lệch</span>
             </div>
             <div className="text-[11px] text-[var(--text-muted)]">Tự nâng chỉ-đọc, xin phép khi ghi</div>
@@ -178,7 +179,7 @@ export const ModeStudioPanel: React.FC<ModeStudioPanelProps> = ({ onFlash }) => 
           <div className="lg:col-span-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2">
               <div className="flex items-center gap-2">
-                <Sliders className="w-4 h-4 text-[var(--accent-primary)]" />
+                <RSIcon name="system/appearance" size={15} state="idle" />
                 <span className="font-mono-tech text-[13px] font-bold text-[var(--text-primary)]">
                   ID: {selected.id}
                 </span>

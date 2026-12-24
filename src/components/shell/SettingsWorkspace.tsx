@@ -20,9 +20,11 @@ import {
 import { ShortcutTwoColumnGrid } from './AccessibilityShortcutsOverlay';
 import { SettingsGeneralTab } from './settings/SettingsGeneralTab';
 import { SettingsAppearanceTab } from './settings/SettingsAppearanceTab';
+import { SettingsIconsTab } from './settings/SettingsIconsTab';
 import { SettingsAiModelsTab } from './settings/SettingsAiModelsTab';
 import { SettingsConnectionsTab } from './settings/SettingsConnectionsTab';
 import { SettingsDataTab } from './settings/SettingsDataTab';
+import { RSIcon } from '../icons/RSIcon';
 
 export const SettingsWorkspace: React.FC = () => {
   const { locale, bi, t } = useI18n();
@@ -49,6 +51,7 @@ export const SettingsWorkspace: React.FC = () => {
     () => [
       { id: 'general', label: bi('Chung & Ngôn ngữ', 'General & Language'), icon: <Sliders className="w-4 h-4 shrink-0" />, keywords: 'general profile language vi en timezone audio ngôn ngữ chung' },
       { id: 'appearance', label: bi('Giao diện & Bảng màu', 'Appearance & Palette'), icon: <Palette className="w-4 h-4 shrink-0" />, keywords: 'appearance theme dark light palette font density motion giao diện' },
+      { id: 'icons', label: bi('Hệ thống Icon', 'Icon System'), icon: <RSIcon name="system/appearance" size={16} state={activeTab === 'icons' ? 'active' : 'idle'} />, keywords: 'icons sf symbols phosphor svg logo biểu tượng' },
       { id: 'ai-providers', label: bi('AI & Mô hình (:8001)', 'AI & Models (:8001)'), icon: <Cpu className="w-4 h-4 shrink-0" />, keywords: 'ai providers models keys gemini groq openrouter cloudflare probe' },
       { id: 'integrations', label: bi('Kết nối & Bridge', 'Connections & Bridge'), icon: <Server className="w-4 h-4 shrink-0" />, keywords: 'integrations endpoints 8001 3001 ping tailscale bridge kill switch' },
       { id: 'data', label: bi('Dữ liệu & Sao lưu', 'Data & Backup'), icon: <Database className="w-4 h-4 shrink-0" />, keywords: 'data backup export import json cache reset s12 clean' },
@@ -179,13 +182,14 @@ export const SettingsWorkspace: React.FC = () => {
           </div>
 
           {/* Mobile Section Strip */}
-          <div className="md:hidden border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap shrink-0">
+          <div className="md:hidden border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap shrink-0">
             {filteredItems.map((item) => (
               <button
                 key={`mob-${item.id}`}
                 type="button"
+                data-testid={`mobile-settings-nav-${item.id}`}
                 onClick={() => setSettingsSection(item.id)}
-                className={`h-8 px-2.5 font-mono-tech text-[11px] border shrink-0 flex items-center gap-1.5 ${
+                className={`min-h-[40px] px-3 font-mono-tech text-[11px] border shrink-0 flex items-center gap-1.5 cursor-pointer ${
                   activeTab === item.id
                     ? 'bg-[var(--filter-active-bg)] text-[var(--filter-active-ink)] border-[var(--filter-active-bg)] font-bold'
                     : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)] border-[var(--border-hairline)]'
@@ -197,10 +201,11 @@ export const SettingsWorkspace: React.FC = () => {
             ))}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+          <div className="flex-1 overflow-y-auto p-3.5 sm:p-6">
             <div className="max-w-3xl space-y-4">
               {activeTab === 'general' && <SettingsGeneralTab onFlash={flash} />}
               {activeTab === 'appearance' && <SettingsAppearanceTab onFlash={flash} />}
+              {activeTab === 'icons' && <SettingsIconsTab onFlash={flash} />}
               {activeTab === 'ai-providers' && <SettingsAiModelsTab onFlash={flash} />}
               {activeTab === 'integrations' && <SettingsConnectionsTab onFlash={flash} />}
               {activeTab === 'data' && <SettingsDataTab onFlash={flash} />}

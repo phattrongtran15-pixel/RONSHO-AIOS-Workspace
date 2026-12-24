@@ -116,7 +116,7 @@ export const ChatTruthTopologyMap: React.FC<TopoProps> = ({ cores, edges, ideas,
         </div>
 
         <div className="w-full overflow-x-auto">
-          <svg viewBox="0 0 960 560" className="w-full min-w-[720px] h-auto select-none">
+          <svg viewBox="0 0 960 560" className="w-full max-w-full md:min-w-[720px] h-auto select-none">
             <defs>
               <filter id="glowRed" x="-25%" y="-25%" width="150%" height="150%">
                 <feGaussianBlur stdDeviation="3" result="b" />

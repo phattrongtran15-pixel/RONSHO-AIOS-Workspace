@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { KeyRound, Lock, ShieldCheck, Sliders, Trash2, Wifi } from 'lucide-react';
+import { KeyRound, Lock, Wifi } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 import { useI18n } from '../../i18n/I18nContext';
 import { fetchBridge8001, maskApiKeyLast4, sha256Hex } from '../../services/bridge8001Client';
 import { EIGHT_KEY_POOL } from './s1ChatHelpers';
@@ -88,7 +89,7 @@ export const Settings5GroupPanel: React.FC = () => {
     <section data-testid="s63-settings-5group-panel" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-hairline)]">
         <h2 className="text-[16px] font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <Sliders className="w-4 h-4 text-[var(--accent-primary)]" />
+          <RSIcon name="system/appearance" size={16} state="idle" />
           <span>{bi('Cài đặt 5 Nhóm & Che kín Key', '5-Group Settings & Masked Keys')}</span>
         </h2>
         <span className="font-mono-tech text-[11px] text-[var(--text-muted)]">
@@ -102,7 +103,7 @@ export const Settings5GroupPanel: React.FC = () => {
           className="p-3.5 rounded-[var(--ui-radius)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-1.5"
         >
           <div className="flex items-center gap-2 text-[13px] font-bold">
-            <ShieldCheck className="w-4 h-4 text-[var(--status-ok)]" />
+            <RSIcon name="governance/gp07-shield" size={15} state="idle" />
             <span>{bi('Nhóm 1: Chủ quyền & GP-07', 'Group 1: Sovereign & GP-07')}</span>
           </div>
           <div className="font-mono-tech text-[11.5px] text-[var(--text-secondary)]">
@@ -118,7 +119,7 @@ export const Settings5GroupPanel: React.FC = () => {
           className="p-3.5 rounded-[var(--ui-radius)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2"
         >
           <div className="flex items-center gap-2 text-[13px] font-bold">
-            <Sliders className="w-4 h-4 text-[var(--accent-primary)]" />
+            <RSIcon name="orchestration/smart-route" size={15} state="idle" />
             <span>{bi('Nhóm 3: Định tuyến & Quota', 'Group 3: Routing & Quota')}</span>
           </div>
           <label className="flex items-center gap-2 text-[12px] cursor-pointer">
@@ -215,7 +216,7 @@ export const Settings5GroupPanel: React.FC = () => {
           className="p-3.5 rounded-[var(--ui-radius)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2"
         >
           <div className="flex items-center gap-2 text-[13px] font-bold">
-            <Trash2 className="w-4 h-4 text-[var(--status-warn)]" />
+            <RSIcon name="governance/quarantine" size={15} state="idle" />
             <span>{bi('Nhóm 5: Cách ly 7 ngày (B09)', 'Group 5: 7-Day Quarantine (B09)')}</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">

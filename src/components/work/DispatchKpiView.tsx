@@ -240,14 +240,14 @@ export const DispatchKpiView: React.FC<DispatchKpiViewProps> = ({
         </div>
       </div>
 
-      {/* Row 2: 3rd Multi-Dimensional Chart — Ma trận Q1–Q4 × Tuổi SLA */}
+      {/* Row 2: 3rd Multi-Dimensional Chart — Priority Matrix × SLA Age */}
       <div
         data-testid="dispatch-quadrant-sla-chart"
         className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 space-y-2"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
           <strong className="text-[var(--text-primary)]">
-            Phân bổ Ma trận Q1–Q4 × Tuổi SLA (Đa chiều Ưu tiên &amp; Thời hạn)
+            Priority Matrix × SLA Age Distribution
           </strong>
           <div className="flex flex-wrap items-center gap-3 text-[10.5px] text-[var(--text-muted)]">
             <span className="inline-flex items-center gap-1">

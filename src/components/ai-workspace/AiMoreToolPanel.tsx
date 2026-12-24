@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Pin, Play, Plus, RefreshCw } from 'lucide-react';
+import { useI18n } from '../../i18n/I18nContext';
+import { AutomationWizardPanel } from '../automation/AutomationWizardPanel';
 import { DesignContractShowcase } from '../shell/settings/DesignContractShowcase';
 import { fetchWsJson, type WsBrainOverviewPayload } from './aiWorkspaceApi';
 import { MORE_TOOLS_CATALOG, type MoreToolId } from './aiWorkspaceTypes';
@@ -17,6 +19,7 @@ export const AiMoreToolPanel: React.FC<AiMoreToolPanelProps> = ({
   onTogglePin,
   onBackToMore,
 }) => {
+  const { locale, bi } = useI18n();
   const meta = MORE_TOOLS_CATALOG.find((t) => t.id === toolId) ?? MORE_TOOLS_CATALOG[0];
   const [data, setData] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(false);
@@ -25,16 +28,15 @@ export const AiMoreToolPanel: React.FC<AiMoreToolPanelProps> = ({
   const [actionOut, setActionOut] = useState('');
 
   const loadToolData = useCallback(async () => {
-    if (toolId === 'design-contract') return;
+    if (toolId === 'design-contract' || toolId === 'auto-247') return;
     setLoading(true);
     setError('');
     try {
-      const endpointMap: Record<Exclude<MoreToolId, 'design-contract'>, string> = {
+      const endpointMap: Record<Exclude<MoreToolId, 'design-contract' | 'auto-247'>, string> = {
         'routing-models': '/api/v1/workspace/brain/overview',
         'pipeline-chat': '/api/v1/workspace/pipelines',
         spaces: '/api/v1/workspace/spaces',
         plan: '/api/v1/workspace/brain/pipeline',
-        'auto-247': '/api/v1/workspace/automations',
         fleet: '/api/v1/workspace/fleet/runs',
         plugins: '/api/v1/workspace/mcp/plugins',
         'app-updates': '/api/v1/workspace/changelog',
@@ -56,7 +58,7 @@ export const AiMoreToolPanel: React.FC<AiMoreToolPanelProps> = ({
 
   const handleQuickAction = async () => {
     if (!inputVal.trim()) return;
-    setActionOut('Đang thực thi...');
+    setActionOut(bi('Đang thực thi...', 'Executing...'));
     try {
       if (toolId === 'spaces') {
         await fetchWsJson('/api/v1/workspace/spaces', {
@@ -64,31 +66,23 @@ export const AiMoreToolPanel: React.FC<AiMoreToolPanelProps> = ({
           body: JSON.stringify({ title: inputVal.trim(), status: 'ACTIVE' }),
         });
         setInputVal('');
-        setActionOut('Đã tạo Space mới.');
-      } else if (toolId === 'auto-247') {
-        await fetchWsJson('/api/v1/workspace/automations', {
-          method: 'POST',
-          body: JSON.stringify({ title: inputVal.trim(), schedule: 'every 6h', enabled: true }),
-        });
-        setInputVal('');
-        setActionOut('Đã thêm công thức Auto 24/7.');
+        setActionOut(bi('Đã tạo Space mới.', 'Created new Space.'));
       } else if (toolId === 'fleet') {
         const res = await fetchWsJson<Record<string, unknown>>('/api/v1/workspace/fleet/dispatch', {
           method: 'POST',
           body: JSON.stringify({ goal: inputVal.trim(), sync: false }),
         });
         setInputVal('');
-        setActionOut(`Đã giao mục tiêu Fleet: ${JSON.stringify(res).slice(0, 160)}`);
+        setActionOut(`${bi('Đã điều phối Fleet', 'Dispatched Fleet')}: ${JSON.stringify(res).slice(0, 140)}`);
       }
       await loadToolData();
     } catch (err) {
-      setActionOut(`Lỗi: ${err instanceof Error ? err.message : String(err)}`);
+      setActionOut(`Error: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 
   return (
     <div data-testid={`ai-more-active-tool-${toolId}`} className="space-y-3">
-      {/* Header Bar */}
       <div className="p-3 bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
@@ -96,11 +90,15 @@ export const AiMoreToolPanel: React.FC<AiMoreToolPanelProps> = ({
             onClick={onBackToMore}
             className="h-8 px-2.5 border border-[var(--border-strong)] bg-[var(--bg-canvas)] font-mono-tech text-[11px] text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> Kho More
+            <ArrowLeft className="w-3.5 h-3.5" /> {bi('Quay lại', 'Back')}
           </button>
           <div className="min-w-0">
-            <div className="font-mono-tech text-[10px] font-bold text-[var(--accent-kicker)]">{meta.badge} · {meta.endpointHint}</div>
-            <h3 className="text-[14px] font-bold text-[var(--text-primary)] truncate">{meta.titleVi}</h3>
+            <div className="font-mono-tech text-[10px] font-bold text-[var(--accent-kicker)]">
+              {meta.badge} · {meta.endpointHint}
+            </div>
+            <h3 className="text-[14px] font-bold text-[var(--text-primary)] truncate">
+              {locale === 'en' ? meta.titleEn : meta.titleVi}
+            </h3>
           </div>
         </div>
 
@@ -117,14 +115,14 @@ export const AiMoreToolPanel: React.FC<AiMoreToolPanelProps> = ({
             }`}
           >
             <Pin className="w-3.5 h-3.5" />
-            <span>{isPinned ? 'Đã ghim lên Sidebar' : 'Ghim lên Sidebar'}</span>
+            <span>{isPinned ? bi('Đã ghim lên Sidebar', 'Pinned to Sidebar') : bi('Ghim lên Sidebar', 'Pin to Sidebar')}</span>
           </button>
-          {toolId !== 'design-contract' && (
+          {toolId !== 'design-contract' && toolId !== 'auto-247' && (
             <button
               type="button"
               onClick={() => void loadToolData()}
               className="h-8 px-2.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)] cursor-pointer"
-              aria-label="Làm mới dữ liệu"
+              aria-label={bi('Làm mới dữ liệu', 'Refresh data')}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
@@ -134,11 +132,13 @@ export const AiMoreToolPanel: React.FC<AiMoreToolPanelProps> = ({
 
       {toolId === 'design-contract' ? (
         <DesignContractShowcase />
+      ) : toolId === 'auto-247' ? (
+        <AutomationWizardPanel />
       ) : (
         <div className="p-4 bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-3">
           {error && <div className="p-2.5 border border-[var(--status-danger)] text-[12px] text-[var(--status-danger)]">{error}</div>}
 
-          {(toolId === 'spaces' || toolId === 'auto-247' || toolId === 'fleet') && (
+          {(toolId === 'spaces' || toolId === 'fleet') && (
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
@@ -146,10 +146,8 @@ export const AiMoreToolPanel: React.FC<AiMoreToolPanelProps> = ({
                 onChange={(e) => setInputVal(e.target.value)}
                 placeholder={
                   toolId === 'fleet'
-                    ? 'Nhập mục tiêu điều phối đa tác nhân Fleet...'
-                    : toolId === 'spaces'
-                      ? 'Tên Space tri thức mới...'
-                      : 'Tên công thức Auto 24/7 mới...'
+                    ? bi('Nhập mục tiêu điều phối đa tác nhân...', 'Enter multi-agent dispatch goal...')
+                    : bi('Tên Space tri thức mới...', 'New knowledge space title...')
                 }
                 className="flex-1 h-9 px-3 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[12.5px] text-[var(--text-primary)]"
               />
@@ -159,7 +157,7 @@ export const AiMoreToolPanel: React.FC<AiMoreToolPanelProps> = ({
                 className="h-9 px-3.5 bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-mono-tech text-[11px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {toolId === 'fleet' ? <Play className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-                <span>{toolId === 'fleet' ? 'Điều phối ngay' : 'Thêm mới'}</span>
+                <span>{toolId === 'fleet' ? bi('Điều phối ngay', 'Dispatch Now') : bi('Thêm mới', 'Create')}</span>
               </button>
             </div>
           )}
@@ -174,7 +172,7 @@ export const AiMoreToolPanel: React.FC<AiMoreToolPanelProps> = ({
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <div className="p-2.5 bg-[var(--bg-canvas)] border border-[var(--border-hairline)]">
-                      <div className="font-mono-tech text-[10px] text-[var(--text-muted)]">BỂ KHÓA 8 KEY</div>
+                      <div className="font-mono-tech text-[10px] text-[var(--text-muted)]">8-KEY POOL</div>
                       <div className="font-mono-tech text-[18px] font-bold text-[var(--text-primary)]">{b.key_pool?.ready_keys ?? 0}/{b.key_pool?.total_keys ?? 8}</div>
                     </div>
                     <div className="p-2.5 bg-[var(--bg-canvas)] border border-[var(--border-hairline)]">
@@ -182,18 +180,18 @@ export const AiMoreToolPanel: React.FC<AiMoreToolPanelProps> = ({
                       <div className="font-mono-tech text-[18px] font-bold text-[var(--text-primary)]">{cards.length}</div>
                     </div>
                     <div className="p-2.5 bg-[var(--bg-canvas)] border border-[var(--border-hairline)]">
-                      <div className="font-mono-tech text-[10px] text-[var(--text-muted)]">L&amp;D WIN / TURNS</div>
+                      <div className="font-mono-tech text-[10px] text-[var(--text-muted)]">WIN / TURNS</div>
                       <div className="font-mono-tech text-[18px] font-bold text-[var(--status-ok)]">{b.ld_summary?.win_count ?? 0}/{b.ld_summary?.total_turns ?? 0}</div>
                     </div>
                     <div className="p-2.5 bg-[var(--bg-canvas)] border border-[var(--border-hairline)]">
-                      <div className="font-mono-tech text-[10px] text-[var(--text-muted)]">8 MODES</div>
+                      <div className="font-mono-tech text-[10px] text-[var(--text-muted)]">ACTIVE MODES</div>
                       <div className="font-mono-tech text-[18px] font-bold text-[var(--accent-kicker)]">{b.modes?.length ?? 8}</div>
                     </div>
                   </div>
                   <div className="max-h-72 overflow-auto border border-[var(--border-hairline)]">
                     <table className="w-full text-left border-collapse text-[11.5px]">
                       <thead className="bg-[var(--bg-elevated)] font-mono-tech text-[10px] text-[var(--text-muted)] uppercase">
-                        <tr><th className="py-1.5 px-2.5">Provider</th><th className="py-1.5 px-2.5">Model ID</th><th className="py-1.5 px-2.5">Nhóm vai trò</th></tr>
+                        <tr><th className="py-1.5 px-2.5">Provider</th><th className="py-1.5 px-2.5">Model ID</th><th className="py-1.5 px-2.5">Role Group</th></tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--border-hairline)] bg-[var(--bg-canvas)]">
                         {cards.slice(0, 24).map((c) => (
@@ -211,7 +209,7 @@ export const AiMoreToolPanel: React.FC<AiMoreToolPanelProps> = ({
             })()
           ) : (
             <pre className="p-3 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] font-mono-tech text-[11.5px] text-[var(--text-primary)] max-h-80 overflow-auto whitespace-pre-wrap">
-              {loading ? 'Đang tải dữ liệu thật từ :8791...' : JSON.stringify(data ?? {}, null, 2)}
+              {loading ? bi('Đang tải dữ liệu từ :8001...', 'Loading live data from :8001...') : JSON.stringify(data ?? {}, null, 2)}
             </pre>
           )}
         </div>

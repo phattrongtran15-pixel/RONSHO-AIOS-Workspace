@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { FileSpreadsheet, Paperclip, Send, ShieldCheck } from 'lucide-react';
+import { FileSpreadsheet, Paperclip, Send } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 import { useI18n } from '../../i18n/I18nContext';
 import type { ParsedAttachment } from './s1ChatAttachments';
 
@@ -139,7 +140,7 @@ export const S11ComposerFooter: React.FC<S11ComposerFooterProps> = ({
             onClick={onCreateWrk}
             className="h-7 px-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] font-semibold inline-flex items-center gap-1 cursor-pointer"
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-[var(--status-ok)]" />
+            <RSIcon name="governance/gp07-shield" size={14} state="idle" />
             <span>{bi('Tạo WRK-*', 'New WRK-*')}</span>
           </button>
         </div>

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { RefreshCw, RotateCcw, ShieldAlert } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 
 interface IncidentRow {
   msg_id: string;
@@ -102,7 +103,7 @@ export const A2aFailoverRadarPanel: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <ShieldAlert className="w-4 h-4 text-[var(--accent-primary)]" />
+            <RSIcon name="governance/gp07-shield" size={15} state="idle" />
             <h3 className="text-[13.5px] font-semibold text-[var(--text-primary)]">
               A2A &amp; Multi-Agent Failover Radar
             </h3>
@@ -214,7 +215,7 @@ export const A2aFailoverRadarPanel: React.FC = () => {
                         onClick={() => void handleRetry(r.msg_id)}
                         className="h-7 px-2 rounded border border-[var(--border-strong)] bg-[var(--bg-canvas)] hover:border-[var(--accent-primary)] text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
                       >
-                        <RotateCcw className={`w-3 h-3 ${retryingId === r.msg_id ? 'animate-spin' : ''}`} />
+                        <RefreshCw className={`w-3 h-3 ${retryingId === r.msg_id ? 'animate-spin' : ''}`} />
                         <span>Retry</span>
                       </button>
                     </td>

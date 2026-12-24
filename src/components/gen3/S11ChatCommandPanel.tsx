@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { AlertTriangle, Cpu, Wrench } from 'lucide-react';
+import { AlertTriangle, Wrench } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
+import { RSIcon } from '../icons/RSIcon';
 import { S11ComposerFooter } from './S11ComposerFooter';
 import {
   EIGHT_KEY_POOL,
@@ -20,8 +21,10 @@ import {
 const STORAGE_TURNS_KEY = 'ronsho_s11_turns_v1';
 
 export const S11ChatCommandPanel: React.FC = () => {
-  const { bi } = useI18n();
+  const { locale, bi } = useI18n();
   const [sessionId] = useState(() => `S11-${Date.now().toString(36)}`);
+  const [sessionTitle, setSessionTitle] = useState<string>('');
+  const [sessionTopicTag, setSessionTopicTag] = useState<string>('');
   const [mode, setMode] = useState<Gen3ChatMode>('AUTO');
   const [systemPrompt, setSystemPrompt] = useState(
     'Trợ lý RON-SHO chuẩn SSOT: trả lời UTF-8 chính xác, giữ mạch đa lượt, gọi công cụ thật.'
@@ -81,6 +84,22 @@ export const S11ChatCommandPanel: React.FC = () => {
     setTurns(nextHistory);
     if (!overridePrompt) setDraft('');
     setSending(true);
+
+    if (!sessionTitle) {
+      void fetch('/api/chat/auto-title', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: text, locale }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((res: { ok?: boolean; title?: string; topic_tag?: string } | null) => {
+          if (res?.ok && res.title) {
+            setSessionTitle(res.title);
+            if (res.topic_tag) setSessionTopicTag(res.topic_tag);
+          }
+        })
+        .catch(() => { /* keep silent if title service unavailable */ });
+    }
 
     try {
       const res = await dispatchLiveChatCompletion({
@@ -155,9 +174,22 @@ export const S11ChatCommandPanel: React.FC = () => {
             data-testid="s11-model-pin-badge"
             className="h-8 px-2.5 inline-flex items-center gap-1.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] font-mono-tech text-[11px]"
           >
-            <Cpu className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+            <RSIcon name="orchestration/smart-route" size={14} state="idle" />
             <span>KV Pin: {pinnedSlot.slotId} · {pinnedSlot.model}</span>
           </span>
+          {sessionTitle && (
+            <span
+              data-testid="s11-auto-title-badge"
+              className="h-8 px-2.5 inline-flex items-center gap-1.5 rounded-[var(--ui-radius-xs)] border border-[var(--accent-primary)]/40 bg-[var(--bg-canvas)] text-[11.5px] font-semibold text-[var(--text-primary)]"
+            >
+              <span className="truncate max-w-[220px]">{sessionTitle}</span>
+              {sessionTopicTag && (
+                <span className="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--accent-kicker)]">
+                  {sessionTopicTag}
+                </span>
+              )}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

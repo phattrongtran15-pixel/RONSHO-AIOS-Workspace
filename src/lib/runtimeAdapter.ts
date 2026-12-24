@@ -47,13 +47,41 @@ export async function probeRuntimeMode(force = false): Promise<RuntimeProbeResul
     const endpoint = getHarnessEndpoint();
     const checkedAtIso = new Date().toISOString();
 
-    // Never probe localhost:8001 from non-localhost Cloud Preview origins
+    // On remote mobile/Tailscale/LAN origins, probe same-origin proxy endpoints instead of 127.0.0.1
     if (!isLocalHostname()) {
+      for (const relPath of ['/api/v2/aios-adapter/health', '/api/health']) {
+        const proxyCtrl = new AbortController();
+        const proxyTimer = setTimeout(() => proxyCtrl.abort(), PING_TIMEOUT_MS);
+        const tProxy = performance.now();
+        try {
+          const proxyRes = await fetch(relPath, {
+            method: 'GET',
+            signal: proxyCtrl.signal,
+            cache: 'no-store',
+          });
+          const msProxy = Math.round(performance.now() - tProxy);
+          if (proxyRes.ok) {
+            cachedProbe = {
+              mode: 'LOCAL_LIVE',
+              checkedAtIso,
+              latencyMs: msProxy,
+              endpoint: window.location.origin,
+              reason: `Local Live qua Proxy (${msProxy}ms).`,
+            };
+            notifyListeners(cachedProbe);
+            return cachedProbe;
+          }
+        } catch {
+          // try next relative proxy path
+        } finally {
+          clearTimeout(proxyTimer);
+        }
+      }
       cachedProbe = {
         mode: 'CLOUD_PREVIEW',
         checkedAtIso,
         latencyMs: null,
-        endpoint,
+        endpoint: typeof window !== 'undefined' ? window.location.origin : endpoint,
         reason: 'Chế độ Cloud Preview đang kích hoạt — sử dụng Snapshot xác thực (0 lỗi kết nối :8001).',
       };
       notifyListeners(cachedProbe);

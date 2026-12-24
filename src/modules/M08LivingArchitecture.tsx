@@ -107,7 +107,7 @@ export const M08LivingArchitecture: React.FC = () => {
               className="h-8 px-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[11.5px] font-medium text-[var(--text-secondary)] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Radio className="w-3.5 h-3.5" />
-              <span>{bi('Cầu Dao', 'Breakers')}</span>
+              <span>{bi('Kiểm tra Sức khỏe', 'Health Checks')}</span>
             </button>
           </div>
         </div>
@@ -141,13 +141,13 @@ export const M08LivingArchitecture: React.FC = () => {
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="tablist" aria-label="Chế độ điều hành Kiến trúc Sống SYS-07" className="inline-flex items-center gap-1 p-0.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[12px] overflow-x-auto whitespace-nowrap max-w-full">
+          <div role="tablist" aria-label="Chế độ điều hành Kiến trúc Sống SYS-07" className="flex w-full sm:w-auto items-center gap-1 p-0.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[12px] overflow-x-auto no-scrollbar whitespace-nowrap max-w-full">
             <button
               type="button"
               role="tab"
               aria-selected={viewMode === 'LIVING_AND_CONTRACTS'}
               onClick={() => setViewMode('LIVING_AND_CONTRACTS')}
-              className={`px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 cursor-pointer ${
+              className={`shrink-0 min-h-[36px] sm:min-h-0 px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 cursor-pointer ${
                 viewMode === 'LIVING_AND_CONTRACTS'
                   ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-semibold'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -162,7 +162,7 @@ export const M08LivingArchitecture: React.FC = () => {
               aria-selected={viewMode === 'BIN_GEN3_3DOMAIN'}
               onClick={() => setViewMode('BIN_GEN3_3DOMAIN')}
               data-testid="sys07-tab-bin-gen3"
-              className={`px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 cursor-pointer ${
+              className={`shrink-0 min-h-[36px] sm:min-h-0 px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 cursor-pointer ${
                 viewMode === 'BIN_GEN3_3DOMAIN'
                   ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-semibold'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -176,7 +176,7 @@ export const M08LivingArchitecture: React.FC = () => {
               role="tab"
               aria-selected={viewMode === 'CODE_TOPOLOGY'}
               onClick={() => setViewMode('CODE_TOPOLOGY')}
-              className={`px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 cursor-pointer ${
+              className={`shrink-0 min-h-[36px] sm:min-h-0 px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 cursor-pointer ${
                 viewMode === 'CODE_TOPOLOGY'
                   ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-semibold'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -190,7 +190,7 @@ export const M08LivingArchitecture: React.FC = () => {
               role="tab"
               aria-selected={viewMode === 'BIN_HYGIENE'}
               onClick={() => setViewMode('BIN_HYGIENE')}
-              className={`px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 cursor-pointer ${
+              className={`shrink-0 min-h-[36px] sm:min-h-0 px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 cursor-pointer ${
                 viewMode === 'BIN_HYGIENE'
                   ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-semibold'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'

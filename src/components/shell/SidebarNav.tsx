@@ -1,8 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Database, FolderPlus, Moon, RotateCcw, Search, Sun, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Database, FolderPlus, RotateCcw, Search, X } from 'lucide-react';
 import { BrandLogo } from '../BrandLogo';
 import { RSIcon } from '../icons/RSIcon';
-import { RSIconGalleryModal } from '../icons/RSIconGalleryModal';
 import { PaneResizeHandle } from './PaneResizeHandle';
 import { useResizablePane } from './useResizablePane';
 import { useControlCenter } from '../../state/ControlCenterContext';
@@ -42,7 +41,7 @@ interface DefaultNavFolder {
 
 export const SidebarNav: React.FC = () => {
   const { locale, bi } = useI18n();
-  const { resolvedTheme, toggleDarkLight } = useSettings();
+  const { resolvedTheme, toggleDarkLight, openSettings } = useSettings();
   const { diagnosticReport } = useAiosAdapter();
   const {
     snapshot,
@@ -64,7 +63,6 @@ export const SidebarNav: React.FC = () => {
     'p6-arsenal-assets': true,
   });
   const [customConfig, setCustomConfig] = useState<SidebarCustomConfig>(() => loadSidebarCustomConfig());
-  const [iconGalleryOpen, setIconGalleryOpen] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
 
   const pane = useResizablePane({
@@ -109,7 +107,7 @@ export const SidebarNav: React.FC = () => {
             item.shortTag = '43';
             item.severity = 'nominal';
           } else if (sh.moduleId === 'M19_CHAT_TRUTH') {
-            item.shortTag = 'Gen3';
+            item.shortTag = locale === 'en' ? 'Rules' : 'Luật';
             item.severity = 'nominal';
           }
           return item;
@@ -301,11 +299,11 @@ export const SidebarNav: React.FC = () => {
         {!collapsed ? (
           <div className="flex items-center justify-between gap-1">
             <button type="button" onClick={toggleDarkLight} aria-label={bi('Đổi sáng/tối', 'Toggle light/dark')} className="flex-1 h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] inline-flex items-center justify-center gap-1.5 text-[11.5px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer">
-              {resolvedTheme === 'dark' ? <Sun className="w-3.5 h-3.5 text-[var(--accent-primary)]" /> : <Moon className="w-3.5 h-3.5 text-[var(--accent-primary)]" />}
+              <RSIcon name={resolvedTheme === 'dark' ? 'Sun' : 'Moon'} size={14} state="idle" />
               <span>{resolvedTheme === 'dark' ? bi('Sáng', 'Light') : bi('Tối', 'Dark')}</span>
             </button>
-            <button type="button" data-testid="rail-open-icon-gallery" onClick={() => setIconGalleryOpen(true)} aria-label={bi('Bộ Icon', 'Icon Gallery')} title={bi('Bộ Icon & Logo RON-SHO', 'RON-SHO Icon Gallery')} className="w-8 h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer shrink-0">
-              <RSIcon name="system/appearance" size={16} state={iconGalleryOpen ? 'active' : 'idle'} />
+            <button type="button" data-testid="rail-open-icon-gallery" onClick={() => openSettings('icons')} aria-label={bi('Bộ Icon', 'Icon Gallery')} title={bi('Hệ thống Icon & Logo RON-SHO', 'RON-SHO Icon System')} className="w-8 h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer shrink-0">
+              <RSIcon name="system/appearance" size={16} state="idle" />
             </button>
             <button type="button" onClick={() => setImportModalOpen(true)} aria-label={bi('Nguồn Snapshot', 'Snapshots')} title={bi('Quản lý Snapshot', 'Manage Snapshots')} className="w-8 h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer">
               <Database className="w-3.5 h-3.5" />
@@ -313,11 +311,11 @@ export const SidebarNav: React.FC = () => {
           </div>
         ) : (
           <div className="flex flex-col items-center gap-1.5">
-            <button type="button" data-testid="rail-open-icon-gallery-collapsed" onClick={() => setIconGalleryOpen(true)} aria-label={bi('Bộ Icon', 'Icon Gallery')} className="w-9 h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer">
-              <RSIcon name="system/appearance" size={17} state={iconGalleryOpen ? 'active' : 'idle'} />
+            <button type="button" data-testid="rail-open-icon-gallery-collapsed" onClick={() => openSettings('icons')} aria-label={bi('Bộ Icon', 'Icon Gallery')} className="w-9 h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer">
+              <RSIcon name="system/appearance" size={17} state="idle" />
             </button>
             <button type="button" onClick={toggleDarkLight} aria-label={bi('Đổi sáng/tối', 'Toggle light/dark')} className="w-9 h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer">
-              {resolvedTheme === 'dark' ? <Sun className="w-4 h-4 text-[var(--accent-primary)]" /> : <Moon className="w-4 h-4 text-[var(--accent-primary)]" />}
+              <RSIcon name={resolvedTheme === 'dark' ? 'Sun' : 'Moon'} size={16} state="idle" />
             </button>
           </div>
         )}
@@ -326,7 +324,6 @@ export const SidebarNav: React.FC = () => {
       {!collapsed && (
         <PaneResizeHandle edge="right" isDragging={pane.isDragging} collapseArmed={pane.collapseArmed} testId="main-sidebar-resize-handle" label={bi('Kéo để co giãn Sidebar', 'Drag to resize sidebar')} handleProps={pane.handleProps} />
       )}
-      <RSIconGalleryModal open={iconGalleryOpen} onClose={() => setIconGalleryOpen(false)} />
     </aside>
   );
 };

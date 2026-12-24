@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Activity, AlertTriangle, CheckCircle2, Cpu, RefreshCw, ShieldAlert } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 import { fetchBridge8001 } from '../../services/bridge8001Client';
 import { EIGHT_KEY_POOL } from './s1ChatHelpers';
 
@@ -105,7 +106,7 @@ export const PreflightStatusPanel: React.FC = () => {
     >
       <header className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border-hairline)]">
         <div className="flex items-center gap-2">
-          <Activity className="w-4 h-4 text-[var(--accent-primary)]" />
+          <RSIcon name="governance/heartbeat" size={16} state="idle" />
           <h2 className="text-[15px] font-bold text-[var(--text-primary)]">
             Trạm Quét Pre-Flight (8 Khóa API, Nhị phân CLI &amp; Cách ly Lỗi)
           </h2>
@@ -190,7 +191,7 @@ export const PreflightStatusPanel: React.FC = () => {
                 className="px-2.5 py-2 border-b last:border-b-0 border-[var(--border-hairline)] bg-[var(--bg-canvas)] flex flex-wrap items-center justify-between gap-2 text-[11.5px] font-mono-tech"
               >
                 <div className="flex items-center gap-2">
-                  <Cpu className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                  <RSIcon name="system/arsenal" size={14} state="idle" />
                   <span className="text-[var(--text-primary)] font-semibold">{b.name}</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -200,12 +201,12 @@ export const PreflightStatusPanel: React.FC = () => {
                       data-testid="s61-quarantined-badge"
                       className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--status-danger)] font-bold inline-flex items-center gap-1"
                     >
-                      <AlertTriangle className="w-3 h-3" />
+                      <RSIcon name="ui/warning" size={12} state="idle" tone="critical" />
                       QUARANTINED -&gt; {b.fallbackTarget}
                     </span>
                   ) : (
                     <span className="text-[var(--status-ok)] font-bold inline-flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3" />
+                      <RSIcon name="ui/check-circle" size={12} state="idle" tone="live" />
                       ONLINE
                     </span>
                   )}
@@ -223,7 +224,7 @@ export const PreflightStatusPanel: React.FC = () => {
           </div>
           {faultedId && (
             <div className="p-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] font-mono-tech text-[11px] text-[var(--status-warn)] flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 shrink-0" />
+              <RSIcon name="governance/quarantine" size={15} state="idle" tone="warning" />
               <span>Đã gắn cờ QUARANTINED cho {faultedId} và tự động trượt sang công cụ dự phòng.</span>
             </div>
           )}

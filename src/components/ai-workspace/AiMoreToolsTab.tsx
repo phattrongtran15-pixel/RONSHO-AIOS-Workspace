@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowUpRight, Pin } from 'lucide-react';
+import { useI18n } from '../../i18n/I18nContext';
 import { AiMoreToolPanel } from './AiMoreToolPanel';
 import { MORE_TOOLS_CATALOG, type MoreToolId } from './aiWorkspaceTypes';
 
@@ -16,6 +17,8 @@ export const AiMoreToolsTab: React.FC<AiMoreToolsTabProps> = ({
   onTogglePin,
   onOpenTool,
 }) => {
+  const { locale, bi } = useI18n();
+
   if (activeTool) {
     return (
       <AiMoreToolPanel
@@ -32,17 +35,20 @@ export const AiMoreToolsTab: React.FC<AiMoreToolsTabProps> = ({
       <header className="p-3.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="font-mono-tech text-[10.5px] font-bold uppercase text-[var(--accent-kicker)]">
-            MIỀN 2 · TAB 3 MORE · KHO TÍNH NĂNG MỞ RỘNG ({MORE_TOOLS_CATALOG.length} THẺ)
+            EXTENDED AI TOOLS · FEATURE CATALOG ({MORE_TOOLS_CATALOG.length})
           </div>
           <p className="text-[12.5px] text-[var(--text-secondary)] mt-0.5">
-            Bấm <strong>Ghim (Pin)</strong> trên bất kỳ thẻ nào để đưa thẳng lên Sidebar trái của Miền 2 (mở nhanh 1 chạm, lưu bền vững sau reload).
+            {bi(
+              'Bấm Ghim (Pin) trên bất kỳ thẻ nào để đưa thẳng lên Sidebar trái mở nhanh 1 chạm.',
+              'Click Pin on any card to dock it to your left workspace sidebar for 1-click access.'
+            )}
           </p>
         </div>
         <span
           data-testid="ai-more-pinned-count"
           className="font-mono-tech text-[11px] font-bold px-2.5 py-1 border border-[var(--accent-primary)] text-[var(--accent-kicker)] bg-[var(--bg-canvas)]"
         >
-          Đã ghim: {pinnedIds.length}/{MORE_TOOLS_CATALOG.length}
+          {bi('Đã ghim', 'Pinned')}: {pinnedIds.length}/{MORE_TOOLS_CATALOG.length}
         </span>
       </header>
 
@@ -54,7 +60,9 @@ export const AiMoreToolsTab: React.FC<AiMoreToolsTabProps> = ({
               key={card.id}
               data-testid={`more-tool-card-${card.id}`}
               className={`p-4 bg-[var(--bg-surface)] border flex flex-col justify-between gap-3 transition-colors ${
-                isPinned ? 'border-[var(--accent-primary)]' : 'border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
+                isPinned
+                  ? 'border-[var(--accent-primary)]'
+                  : 'border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
               }`}
             >
               <div className="space-y-1.5">
@@ -74,22 +82,28 @@ export const AiMoreToolsTab: React.FC<AiMoreToolsTabProps> = ({
                     }`}
                   >
                     <Pin className="w-3 h-3" />
-                    <span>{isPinned ? 'Đã ghim' : 'Ghim'}</span>
+                    <span>{isPinned ? bi('Đã ghim', 'Pinned') : bi('Ghim', 'Pin')}</span>
                   </button>
                 </div>
-                <h3 className="text-[14px] font-bold text-[var(--text-primary)]">{card.titleVi}</h3>
-                <p className="text-[12px] text-[var(--text-secondary)] leading-snug">{card.descriptionVi}</p>
+                <h3 className="text-[14px] font-bold text-[var(--text-primary)]">
+                  {locale === 'en' ? card.titleEn : card.titleVi}
+                </h3>
+                <p className="text-[12px] text-[var(--text-secondary)] leading-snug">
+                  {locale === 'en' ? card.descriptionEn : card.descriptionVi}
+                </p>
               </div>
 
               <div className="pt-2 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2">
-                <span className="font-mono-tech text-[10px] text-[var(--text-muted)] truncate">{card.endpointHint}</span>
+                <span className="font-mono-tech text-[10px] text-[var(--text-muted)] truncate">
+                  {card.endpointHint}
+                </span>
                 <button
                   type="button"
                   data-testid={`more-open-btn-${card.id}`}
                   onClick={() => onOpenTool(card.id)}
                   className="h-7 px-2.5 bg-[var(--bg-canvas)] border border-[var(--border-strong)] hover:border-[var(--accent-primary)] font-mono-tech text-[11px] font-semibold text-[var(--text-primary)] inline-flex items-center gap-1 shrink-0 cursor-pointer"
                 >
-                  <span>Mở</span>
+                  <span>{bi('Mở', 'Open')}</span>
                   <ArrowUpRight className="w-3 h-3 text-[var(--accent-primary)]" />
                 </button>
               </div>

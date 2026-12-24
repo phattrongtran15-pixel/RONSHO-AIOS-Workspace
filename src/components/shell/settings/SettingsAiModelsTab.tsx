@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowUpRight, Cpu, KeyRound, Lock, Play, RefreshCw } from 'lucide-react';
+import { ArrowUpRight, Lock, Play, RefreshCw } from 'lucide-react';
+import { RSIcon } from '../../icons/RSIcon';
 import { useI18n } from '../../../i18n/I18nContext';
 import { fetchBridge8001, maskApiKeyLast4 } from '../../../services/bridge8001Client';
 import { EIGHT_KEY_POOL } from '../../gen3/s1ChatHelpers';
@@ -103,7 +104,7 @@ export const SettingsAiModelsTab: React.FC<{ onFlash: (msg: string) => void }> =
       {/* Live Status Bar */}
       <div className="p-3.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-[13px] font-semibold">
-          <Cpu className="w-4 h-4 text-[var(--accent-primary)]" />
+          <RSIcon name="orchestration/smart-route" size={16} state="idle" />
           <span>{bi('4 Hãng LLM & 8 Khóa Pool', '4 LLM Vendors & 8-Key Pool')}</span>
           <span className={`font-mono-tech text-[10.5px] px-2 py-0.5 border ${bridgeOnline ? 'border-[var(--status-ok)] text-[var(--status-ok)]' : 'border-[var(--status-warn)] text-[var(--status-warn)]'}`}>
             {bridgeOnline === null ? '...' : bridgeOnline ? `:8001 LIVE (${modelCount} models)` : ':8001 OFFLINE'}
@@ -119,7 +120,7 @@ export const SettingsAiModelsTab: React.FC<{ onFlash: (msg: string) => void }> =
       <div className="p-3.5 border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2.5">
         <div className="flex items-center justify-between text-[12px] font-semibold">
           <span className="inline-flex items-center gap-1.5">
-            <KeyRound className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+            <RSIcon name="ui/key" size={14} state="idle" />
             <span>{bi('Khóa đã cấu hình (chỉ hiện 4 ký tự cuối)', 'Configured Keys (Last-4 Masked)')}</span>
           </span>
           <span className="font-mono-tech text-[10px] text-[var(--status-ok)] inline-flex items-center gap-1">

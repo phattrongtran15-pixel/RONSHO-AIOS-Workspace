@@ -179,7 +179,7 @@ test('14-Column Trace Schema Contract fixes Bridge :8001 column mixups and block
 test('SYS-07 / MORE-16 taxonomy and SYS-06 simulated deliverable extraction stay intact', () => {
   const sys07 = CANONICAL_MODULE_TAXONOMY.find((m) => m.id === 'M08_ARCHITECTURE');
   const more16 = CANONICAL_MODULE_TAXONOMY.find((m) => m.id === 'SUB_LIVING_ARCH_V2');
-  assert.ok(sys07?.label.includes('Kiến trúc Sống') && TRANSLATIONS.vi['mod.M08_ARCHITECTURE.short'].includes('Kiến trúc Sống'));
+  assert.ok(sys07?.label.includes('Kiến trúc') && TRANSLATIONS.vi['mod.M08_ARCHITECTURE.short'].includes('Kiến trúc Hệ thống'));
   assert.ok(more16?.label.includes('4 Tầng'));
 
   assert.equal(isWriteMutationOperation('edit_component', 'WRITE'), true);

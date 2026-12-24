@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Cpu, Lock, Play, RefreshCw, ShieldCheck, Zap } from 'lucide-react';
+import { Play, RefreshCw } from 'lucide-react';
+import { RSIcon } from '../icons/RSIcon';
 
 interface BinPrinciple { code: string; title_vi: string; rule: string; }
 interface BinCaseLayer { layer: number; code: string; title_vi: string; }
@@ -100,7 +101,7 @@ export const BinGen3CockpitPanel: React.FC<{ onWorkflowCompleted?: () => void }>
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <Cpu className="w-4 h-4 text-[var(--accent-primary)]" />
+          <RSIcon name="system/arsenal" size={15} state="idle" />
           <h3 className="text-[14px] font-semibold text-[var(--text-primary)]">
             BIN AI Gen 3 · Khung Tư Duy R1–R12 &amp; Nguồn Lực Hợp Nhất
           </h3>
@@ -123,8 +124,8 @@ export const BinGen3CockpitPanel: React.FC<{ onWorkflowCompleted?: () => void }>
             data-testid="bin-run-fast-workflows-btn"
             className="h-8 px-2.5 rounded-[var(--radius-sm)] border border-[var(--accent-primary)]/50 bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[11.5px] font-semibold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
-            <Zap className="w-3.5 h-3.5 text-[var(--accent-kicker)]" />
-            <span>{runningMode === 'FAST' ? 'Đang ghi B07...' : 'Chạy 2 Luồng B07 (0-Token)'}</span>
+            <RSIcon name="governance/heartbeat" size={14} state="idle" />
+            <span>{runningMode === 'FAST' ? 'Đang ghi...' : 'Chạy 2 Luồng (0-Token)'}</span>
           </button>
           <button
             type="button"
@@ -228,7 +229,7 @@ export const BinGen3CockpitPanel: React.FC<{ onWorkflowCompleted?: () => void }>
             <div key={p.code} className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-2 text-[11.5px]">
               <div className="flex items-center justify-between gap-1.5">
                 <span className="font-mono-tech font-bold text-[var(--accent-kicker)]">{p.code} · {p.title_vi}</span>
-                <Lock className="w-3 h-3 text-[var(--status-ok)] shrink-0" />
+                <RSIcon name="ui/lock" size={12} state="idle" tone="live" />
               </div>
               <div className="mt-0.5 text-[11px] text-[var(--text-secondary)] line-clamp-2">{p.rule}</div>
             </div>
@@ -267,7 +268,7 @@ export const BinGen3CockpitPanel: React.FC<{ onWorkflowCompleted?: () => void }>
           className="rounded-lg border border-[var(--status-ok)]/40 bg-[var(--status-ok-bg)] p-2.5 space-y-2"
         >
           <div className="flex items-center gap-1.5 font-mono-tech text-[11px] font-bold text-[var(--status-ok)]">
-            <ShieldCheck className="w-3.5 h-3.5" />
+            <RSIcon name="governance/gp07-shield" size={14} state="idle" tone="live" />
             <span>Biên lai Luồng Nghiệp vụ Thật qua Block B07 ({receipts.length} biên lai)</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">

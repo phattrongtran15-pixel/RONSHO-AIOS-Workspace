@@ -1628,6 +1628,56 @@ html:not(.dark)[data-skin][data-palette="openbot-midnight"] {
     border-color var(--tabs-duration) var(--tabs-ease);
 }
 
+/* Mobile Responsive Containment & Touch Targets (Samsung S21 360px + iPhone 14 Pro Max 430px) */
+@media (max-width: 767px) {
+  main {
+    max-width: 100vw;
+    overflow-x: clip;
+  }
+
+  main svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  main p.truncate {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  main table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  [role="tablist"] {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  [role="tablist"]::-webkit-scrollbar {
+    display: none;
+  }
+
+  main [data-testid="m01-kpi-strip"],
+  main section .flex:has(> button.rounded-full),
+  main .flex:has(> button[class*="rounded-full"]) {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  header button,
+  nav button,
+  [role="tablist"] button,
+  [data-testid^="s12-"] button {
+    min-height: 36px;
+  }
+}
+
+
 
 
 
