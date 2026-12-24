@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ChevronRight,
   Columns2,
+  Languages,
   PanelRight,
   Search,
   Settings,
@@ -18,7 +19,7 @@ import { RuntimeModeBadge } from './RuntimeModeBadge';
 import { RonDynamicIsland } from './RonDynamicIsland';
 
 export const CommandBar: React.FC = () => {
-  const { t, bi } = useI18n();
+  const { locale, toggleLocale, t, bi } = useI18n();
   const { openSettings } = useSettings();
   const { open: splitOpen, toggleOpen: toggleSplit } = useUnifiedSplit();
   const {
@@ -48,7 +49,7 @@ export const CommandBar: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('M01_EXECUTIVE')}
-            aria-label="RON-SHO Trang chủ"
+            aria-label={bi('RON-SHO Trang chủ', 'RON-SHO Home')}
             className="shrink-0 cursor-pointer"
           >
             <BrandLogo compact size={24} />
@@ -59,11 +60,19 @@ export const CommandBar: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={toggleLocale}
+            aria-label={t('nav.switchLang')}
+            className="h-8 px-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] font-mono-tech text-[10.5px] font-bold text-[var(--text-primary)] cursor-pointer"
+          >
+            {locale.toUpperCase()}
+          </button>
           <RuntimeModeBadge inline />
           <button
             type="button"
             onClick={() => setCommandPaletteOpen(true)}
-            aria-label="Tìm nhanh (Ctrl+K)"
+            aria-label={bi('Tìm nhanh (Ctrl+K)', 'Quick Search (Ctrl+K)')}
             className="w-8 h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] inline-flex items-center justify-center text-[var(--text-primary)] cursor-pointer"
           >
             <Search className="w-4 h-4" />
@@ -71,7 +80,7 @@ export const CommandBar: React.FC = () => {
           <button
             type="button"
             onClick={toggleSplit}
-            aria-label="Mở ngăn kéo Workspace AI"
+            aria-label={bi('Mở Workspace chia đôi', 'Toggle Split Workspace')}
             className={`w-8 h-8 rounded-lg border inline-flex items-center justify-center cursor-pointer ${
               splitOpen
                 ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
@@ -131,25 +140,39 @@ export const CommandBar: React.FC = () => {
           </nav>
         </div>
 
-        {/* Zone 2: Center Telemetry Capsule (Inline flex guarantees 0px breadcrumb overlap) */}
+        {/* Zone 2: Center Telemetry Capsule */}
         <RonDynamicIsland inline />
 
         {/* Zone 3: Right Utility Cluster */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             data-testid="topbar-command-palette-btn"
             onClick={() => setCommandPaletteOpen(true)}
-            aria-label="Mở thanh tìm kiếm nhanh Command Palette (Ctrl+K)"
-            className="hidden xl:flex items-center justify-between gap-2 w-44 h-8 px-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer shrink-0"
+            aria-label={bi('Tìm nhanh (Ctrl+K)', 'Quick Search (Ctrl+K)')}
+            className="hidden xl:flex items-center justify-between gap-2 w-40 h-8 px-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer shrink-0"
           >
             <span className="flex items-center gap-1.5 truncate">
               <Search className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Tìm lệnh...</span>
+              <span className="truncate">{bi('Tìm nhanh...', 'Quick search...')}</span>
             </span>
             <kbd className="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-canvas)] border border-[var(--border-hairline)] shrink-0">
               Ctrl+K
             </kbd>
+          </button>
+
+          <button
+            type="button"
+            data-testid="topbar-lang-toggle"
+            onClick={toggleLocale}
+            aria-label={t('nav.switchLang')}
+            title={t('nav.switchLang')}
+            className="h-8 px-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--accent-primary)] font-mono-tech text-[10.5px] font-bold text-[var(--text-primary)] inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors shrink-0"
+          >
+            <Languages className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+            <span className={locale === 'vi' ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'}>VI</span>
+            <span className="text-[var(--text-muted)]">/</span>
+            <span className={locale === 'en' ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'}>EN</span>
           </button>
 
           <RuntimeModeBadge inline />
@@ -159,14 +182,14 @@ export const CommandBar: React.FC = () => {
             data-testid="topbar-split-view-toggle"
             onClick={toggleSplit}
             aria-pressed={splitOpen}
-            className={`h-8 px-3 rounded-lg text-[12px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+            className={`h-8 px-2.5 rounded-lg text-[12px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
               splitOpen
                 ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]'
                 : 'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]'
             }`}
           >
             <Columns2 className="w-3.5 h-3.5 shrink-0" />
-            <span>{splitOpen ? 'Đóng Chia đôi' : 'Workspace Chia đôi'}</span>
+            <span>{splitOpen ? bi('Đóng chia đôi', 'Close Split') : bi('Chia đôi', 'Split')}</span>
           </button>
 
           <button
@@ -174,7 +197,7 @@ export const CommandBar: React.FC = () => {
             onClick={() => setInspectorOpen(!inspectorOpen)}
             aria-pressed={inspectorOpen}
             aria-label={t('nav.inspector')}
-            title="Bảng Chi tiết đối tượng (])"
+            title={bi('Chi tiết (])', 'Inspector (])')}
             className={`w-8 h-8 rounded-lg border inline-flex items-center justify-center cursor-pointer transition-colors ${
               inspectorOpen
                 ? 'border-[var(--accent-primary)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
@@ -188,7 +211,7 @@ export const CommandBar: React.FC = () => {
             type="button"
             onClick={() => openSettings('general')}
             aria-label={t('nav.settings')}
-            title="Cài đặt hợp nhất (Ctrl+,)"
+            title={bi('Cài đặt (Ctrl+,)', 'Settings (Ctrl+,)')}
             className="w-8 h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center justify-center cursor-pointer transition-colors"
           >
             <Settings className="w-4 h-4" />

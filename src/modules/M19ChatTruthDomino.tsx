@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Activity, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Database, History, Info, LayoutGrid, Network, RefreshCw, Search, Table2, X } from 'lucide-react';
+import { Activity, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Database, History, LayoutGrid, Network, RefreshCw, Search, Table2, X } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 import { RSIcon } from '../components/icons/RSIcon';
 const SmartRouteIcon: React.FC<{ className?: string }> = ({ className }) => (
   <RSIcon name="orchestration/smart-route" size={14} state="idle" className={className} />
@@ -44,6 +45,7 @@ interface QueryPayload {
   error?: string;
 }
 export const M19ChatTruthDomino: React.FC = () => {
+  const { bi } = useI18n();
   const [tab, setTab] = useState<SubTab>('chessboard');
   const [showLegacy, setShowLegacy] = useState(false);
   const [streamView, setStreamView] = useState<'table' | 'cards' | 'graph'>('table');
@@ -139,28 +141,20 @@ export const M19ChatTruthDomino: React.FC = () => {
   return (
     <div className={`space-y-4 p-4 sm:p-5 text-[var(--text-primary)] transition-all ${drawerOpen ? 'xl:pr-[490px]' : ''}`}>
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-violet-500/20 border border-violet-500/40 px-2 py-0.5 text-[11px] font-semibold text-violet-200">
-              P4 · TRUTH MINING &amp; EXECUTABLE GOVERNANCE GEN 3
-            </span>
-            <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
-              GP-04 READ-ONLY · ZERO-MEMORY COMPILER · 8 AI HOMES
-            </span>
-          </div>
-          <h1 className="mt-1.5 text-lg font-bold text-[var(--text-primary)]">Chat-to-Truth &amp; Biên dịch Luật Máy Gen 3</h1>
+          <h1 className="text-lg font-bold text-[var(--text-primary)]">{bi('Chat-to-Truth & Luật Máy Gen 3', 'Chat-to-Truth & Gen 3 Rules')}</h1>
           <p className="text-xs text-[var(--text-muted)]">
-            Khai khoáng lịch sử chat và biên dịch tuyên ngôn thành luật thực thi.
+            {bi('Khai khoáng lịch sử chat và biên dịch luật thực thi.', 'Mine chat history and compile executable rules.')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => { const next = !showLegacy; setShowLegacy(next); if (!next) setTab('chessboard'); }}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${showLegacy ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/15 text-[var(--accent-kicker)]' : 'border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'}`}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${showLegacy ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/15 text-[var(--accent-kicker)]' : 'border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'}`}
           >
             <History className="h-3.5 w-3.5" />
-            {showLegacy ? 'Ẩn kho Regex v2 cũ' : 'Mở kho Regex v2 (cũ)'}
+            {showLegacy ? bi('Ẩn Regex v2', 'Hide Regex v2') : bi('Kho Regex v2', 'Regex v2')}
           </button>
           <ChatTruthExportBar mode="chat" />
         </div>
@@ -191,16 +185,16 @@ export const M19ChatTruthDomino: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
             {([
-              ['chessboard', 'Bàn cờ Sự thật (Gen-4.0)', LayoutGrid],
-              ['governance', 'Biên dịch Luật Máy Gen 3', CheckCircle2],
-              ['channel', 'Kênh Multi-Agent (#67)', Network],
-              ['llm', 'Diễn giải LLM (Gen-3.1)', SmartRouteIcon],
+              ['chessboard', bi('Bàn cờ Sự thật', 'Truth Board'), LayoutGrid],
+              ['governance', bi('Luật Máy Gen 3', 'Gen 3 Rules'), CheckCircle2],
+              ['channel', bi('Kênh Đa AI', 'Multi-Agent Channel'), Network],
+              ['llm', bi('Diễn giải LLM', 'LLM Digest'), SmartRouteIcon],
               ...(showLegacy ? [
-                ['sessions', 'Phiên chat (Regex)', Database],
-                ['truth', 'Hiện trạng (Regex)', CheckCircle2],
-                ['dictionary', 'Từ điển 3 chiều', BookOpen],
-                ['stream', 'Domino (Regex)', Activity],
-                ['audit', 'Nhật ký Diff', History],
+                ['sessions', bi('Phiên chat', 'Sessions'), Database],
+                ['truth', bi('Hiện trạng', 'State'), CheckCircle2],
+                ['dictionary', bi('Từ điển', 'Dictionary'), BookOpen],
+                ['stream', bi('Domino', 'Domino'), Activity],
+                ['audit', bi('Diff', 'Diff'), History],
               ] as const : []),
             ] as const).map(([id, label, Icon]) => (
               <button
@@ -209,7 +203,7 @@ export const M19ChatTruthDomino: React.FC = () => {
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                   tab === id
                     ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/15 text-[var(--accent-kicker)]'
-                    : 'border-[var(--border-hairline)] bg-slate-900/70 text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -219,25 +213,20 @@ export const M19ChatTruthDomino: React.FC = () => {
           </div>
 
           <div className="relative flex-1 max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Tìm mã, tên (Core B09, GP-07), phân loại (Kiến trúc, Hạ tầng), WRK-..."
-              className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] pl-8 pr-8 py-2 text-xs text-[var(--text-primary)] placeholder-slate-500 focus:border-orange-500 focus:outline-none"
+              placeholder={bi('Tìm mã, tên, phân loại, WRK-...', 'Search ID, name, category, WRK-...')}
+              className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] pl-8 pr-8 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
             {searchInput && (
-              <button onClick={() => setSearchInput('')} className="absolute right-2.5 top-2.5 text-slate-500 hover:text-[var(--text-primary)]">
+              <button onClick={() => setSearchInput('')} className="absolute right-2.5 top-2.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                 <X className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
-        </div>
-
-        <div className="flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-slate-900/50 px-3 py-1.5 text-[11px] text-[var(--text-muted)]">
-          <Info className="h-3.5 w-3.5 shrink-0 text-sky-400" />
-          <span className="truncate">{TAB_GUIDE[tab]}</span>
         </div>
 
         {tab === 'chessboard' ? <ChatTruthChessboardTab searchQuery={queryText} /> : tab === 'governance' ? <Gen3GovernancePanel /> : tab === 'channel' ? <MultiAgentChannelPanel /> : tab === 'llm' ? <ChatTruthLlmTab searchQuery={queryText} /> : tab === 'dictionary' ? <ChatTruthDictionaryTab searchQuery={queryText} /> : (<><div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)]/80 pt-2.5 text-xs">

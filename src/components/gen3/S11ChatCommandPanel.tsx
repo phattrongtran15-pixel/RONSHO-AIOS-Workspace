@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Cpu, Wrench } from 'lucide-react';
+import { useI18n } from '../../i18n/I18nContext';
 import { S11ComposerFooter } from './S11ComposerFooter';
 import {
   EIGHT_KEY_POOL,
@@ -19,6 +20,7 @@ import {
 const STORAGE_TURNS_KEY = 'ronsho_s11_turns_v1';
 
 export const S11ChatCommandPanel: React.FC = () => {
+  const { bi } = useI18n();
   const [sessionId] = useState(() => `S11-${Date.now().toString(36)}`);
   const [mode, setMode] = useState<Gen3ChatMode>('AUTO');
   const [systemPrompt, setSystemPrompt] = useState(
@@ -135,7 +137,7 @@ export const S11ChatCommandPanel: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           <select
             data-testid="s11-mode-select"
-            aria-label="Chọn chế độ AI"
+            aria-label={bi('Chọn chế độ AI', 'Select AI Mode')}
             value={mode}
             onChange={(e) => setMode(e.target.value as Gen3ChatMode)}
             className="h-8 px-2.5 rounded-[var(--ui-radius-xs)] bg-[var(--bg-canvas)] border border-[var(--border-strong)] font-mono-tech text-[11.5px] text-[var(--text-primary)]"
@@ -147,7 +149,7 @@ export const S11ChatCommandPanel: React.FC = () => {
             onClick={() => setShowPromptBox((v) => !v)}
             className="h-8 px-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11.5px] cursor-pointer"
           >
-            System Prompt
+            {bi('Câu lệnh hệ thống', 'System Prompt')}
           </button>
           <span
             data-testid="s11-model-pin-badge"
@@ -169,17 +171,17 @@ export const S11ChatCommandPanel: React.FC = () => {
                 : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
             }`}
           >
-            {simulateFault ? `Đang ngắt ${pinnedSlot.slotId} -> Trượt ${fallbackSlot.slotId}` : 'Ngắt tạm khóa ghim'}
+            {simulateFault ? bi(`Ngắt ${pinnedSlot.slotId} -> ${fallbackSlot.slotId}`, `Fault ${pinnedSlot.slotId} -> ${fallbackSlot.slotId}`) : bi('Thử trượt khóa', 'Test Failover')}
           </button>
           <button
             type="button"
             onClick={() => setPinnedIdx((i) => (i + 1) % EIGHT_KEY_POOL.length)}
             className="h-8 px-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tech text-[11px] cursor-pointer"
           >
-            Đổi Slot ({pinnedIdx + 1}/8)
+            {bi('Đổi Slot', 'Slot')} ({pinnedIdx + 1}/8)
           </button>
           <span className="font-mono-tech text-[11px] text-[var(--text-muted)]">
-            B07: {turns.length} bản ghi
+            B07: {turns.length}
           </span>
         </div>
       </header>
@@ -203,7 +205,7 @@ export const S11ChatCommandPanel: React.FC = () => {
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-[var(--status-warn)] shrink-0" />
             <span>
-              Đề xuất đổi Mode: <strong>{modeSuggestion.suggestedLabelVi}</strong> ({Math.round(modeSuggestion.confidence * 100)}%) — {modeSuggestion.reasonVi}
+              {bi('Đề xuất chuyển Mode:', 'Suggested Mode:')} <strong>{modeSuggestion.suggestedLabelVi}</strong> ({Math.round(modeSuggestion.confidence * 100)}%)
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -213,14 +215,14 @@ export const S11ChatCommandPanel: React.FC = () => {
               onClick={() => void handleSend(lastPrompt, modeSuggestion.suggestedMode)}
               className="h-7 px-2.5 rounded-[var(--ui-radius-xs)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-semibold cursor-pointer"
             >
-              Đồng ý chuyển ({modeSuggestion.suggestedMode})
+              {bi(`Chuyển (${modeSuggestion.suggestedMode})`, `Switch (${modeSuggestion.suggestedMode})`)}
             </button>
             <button
               type="button"
               onClick={() => setModeSuggestion(null)}
               className="h-7 px-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] cursor-pointer"
             >
-              Giữ Mode {mode}
+              {bi(`Giữ ${mode}`, `Keep ${mode}`)}
             </button>
           </div>
         </div>
@@ -229,7 +231,7 @@ export const S11ChatCommandPanel: React.FC = () => {
       <div data-testid="s11-message-list" className="flex-1 overflow-y-auto p-3.5 space-y-2.5">
         {turns.length === 0 ? (
           <div className="p-4 rounded-[var(--ui-radius)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[12.5px] text-[var(--text-secondary)]">
-            Sẵn sàng hội thoại 1-1 (:8001). Giữ mạch đa lượt, 8 khóa/4 hãng và gọi công cụ MCP thật.
+            {bi('Sẵn sàng hội thoại 1-1 (:8001) · 8 khóa / 4 hãng LLM.', '1-1 Chat ready (:8001) · 8 keys across 4 LLM vendors.')}
           </div>
         ) : (
           turns.map((turn) => (
@@ -243,7 +245,7 @@ export const S11ChatCommandPanel: React.FC = () => {
             >
               <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-mono-tech text-[var(--text-muted)] mb-1">
                 <span>
-                  {turn.role === 'user' ? 'Anh Ron' : `AI (${turn.slotId} · ${turn.modelUsed})`} · {turn.mode}
+                  {turn.role === 'user' ? bi('Anh Ron', 'Ron') : `AI (${turn.slotId} · ${turn.modelUsed})`} · {turn.mode}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   {turn.failoverUsed && (

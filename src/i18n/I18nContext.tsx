@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { BilingualSyncEffect } from './BilingualSyncEffect';
 import { pickLocaleText, translateKey, type Locale } from './translations';
 
 interface I18nContextValue {
@@ -49,7 +50,12 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [locale, setLocale, toggleLocale, t, bi]
   );
 
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+  return (
+    <I18nContext.Provider value={value}>
+      <BilingualSyncEffect locale={locale} />
+      {children}
+    </I18nContext.Provider>
+  );
 };
 
 export function useI18n(): I18nContextValue {

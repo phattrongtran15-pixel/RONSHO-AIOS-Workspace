@@ -21,24 +21,19 @@ import {
   type OpenBotSkinColors,
   type OpenBotSkinSlotKey,
 } from '../config/wardrobeSkins';
+import {
+  FONT_SIZE_PX,
+  PALETTE_PRESETS,
+  type ColorPaletteId,
+  type FontSizeScaleId,
+  type PalettePresetMeta,
+} from '../config/palettePresets';
+
+export { PALETTE_PRESETS, FONT_SIZE_PX, type ColorPaletteId, type FontSizeScaleId, type PalettePresetMeta };
 
 export type ThemePreference = 'dark' | 'light' | 'system';
-export type ColorPaletteId =
-  | 'obsidian-signal'
-  | 'openbot-obsidian'
-  | 'openbot-glass'
-  | 'openbot-midnight'
-  | 'sakura-rose'
-  | 'royal-violet'
-  | 'cyber-mint'
-  | 'sunset-coral'
-  | 'arctic-cobalt'
-  | 'emerald-terminal'
-  | 'warm-editorial'
-  | 'swiss-monochrome';
 export type SurfaceStyleId = 'soft' | 'sharp';
 export type FontFamilyId = 'plus-jakarta-sans' | 'jetbrains-mono' | 'system-ui';
-export type FontSizeScaleId = 'small' | 'default' | 'large' | 'xl';
 export type LayoutDensityId = 'compact' | 'comfortable' | 'spacious';
 export type TimezoneFormatId = 'LOCAL_ICT' | 'UTC';
 export type DefaultVizModeId = 'LIFECYCLE' | 'PRIORITY' | 'OWNER' | 'TREND_AGING';
@@ -63,6 +58,29 @@ export type SettingsSectionId =
   | 'ai-automation'
   | 'ai-usage'
   | 'ai-diagnostics';
+
+export type UsableSettingsTabId = 'general' | 'appearance' | 'ai-providers' | 'integrations' | 'data' | 'shortcuts';
+
+export function normalizeSettingsTab(section: SettingsSectionId): UsableSettingsTabId {
+  if (section === 'appearance' || section === 'operations') return 'appearance';
+  if (section === 'ai-providers' || section === 'ai-models' || section === 'ai-routing' || section === 'ai-agents' || section === 'ai-usage') {
+    return 'ai-providers';
+  }
+  if (
+    section === 'integrations' ||
+    section === 'ai-runtime' ||
+    section === 'ai-tools' ||
+    section === 'ai-memory' ||
+    section === 'ai-security' ||
+    section === 'ai-automation' ||
+    section === 'ai-diagnostics'
+  ) {
+    return 'integrations';
+  }
+  if (section === 'data') return 'data';
+  if (section === 'shortcuts') return 'shortcuts';
+  return 'general';
+}
 
 export interface LocalServiceEndpoint {
   id: string;
@@ -116,147 +134,13 @@ export interface ControlCenterSettings {
   endpoints: LocalServiceEndpoint[];
 }
 
-export interface PalettePresetMeta {
-  id: ColorPaletteId;
-  name: string;
-  family?: 'openbot' | 'studio';
-  moodVi: string;
-  moodEn: string;
-  descriptionVi: string;
-  descriptionEn: string;
-  swatches: [string, string, string];
-}
-
-export const PALETTE_PRESETS: PalettePresetMeta[] = [
-  {
-    id: 'obsidian-signal',
-    name: 'Obsidian Signal',
-    family: 'studio',
-    moodVi: 'Kỹ thuật chuẩn mực',
-    moodEn: 'Signature Tech',
-    descriptionVi: 'Đen Obsidian sâu + Cam Tín hiệu #F97316 + Ngà ấm sắc nét',
-    descriptionEn: 'Deep Obsidian + Signal Orange #F97316 + Warm Ivory',
-    swatches: ['#08080A', '#F97316', '#F4F4EF'],
-  },
-  {
-    id: 'openbot-obsidian',
-    name: 'OpenBot Obsidian',
-    family: 'openbot',
-    moodVi: 'Chuẩn OpenBot 6-Tầng',
-    moodEn: 'OpenBot 6-Tier',
-    descriptionVi: 'Than Obsidian #101010→#262626, viền mảnh 6% + Cam neo #FF790F',
-    descriptionEn: '6-tier Obsidian #101010→#262626, 6% hairline + Signal #FF790F',
-    swatches: ['#101010', '#FF790F', '#1E1E1E'],
-  },
-  {
-    id: 'openbot-glass',
-    name: 'OpenBot Glass',
-    family: 'openbot',
-    moodVi: 'Kính Mờ OpenBot',
-    moodEn: 'Frosted Glass',
-    descriptionVi: 'Nền Slate kính mờ 22px + Xanh Băng #38BDF8 sắc lạnh',
-    descriptionEn: '22px Frosted Obsidian Slate + Crisp Ice Cyan #38BDF8',
-    swatches: ['#0B0E14', '#38BDF8', '#191F2C'],
-  },
-  {
-    id: 'openbot-midnight',
-    name: 'OpenBot Midnight',
-    family: 'openbot',
-    moodVi: 'Đêm Tĩnh OpenBot',
-    moodEn: 'Midnight Velvet',
-    descriptionVi: 'Đêm Indigo sâu #09090D + Tím Dịu #A78BFA ít mỏi mắt',
-    descriptionEn: 'Deep Indigo Obsidian #09090D + Soft Violet #A78BFA',
-    swatches: ['#09090D', '#A78BFA', '#171923'],
-  },
-  {
-    id: 'sakura-rose',
-    name: 'Sakura Rose',
-    moodVi: 'Thanh lịch · Dịu mắt',
-    moodEn: 'Vibrant Rose',
-    descriptionVi: 'Tím than nhung + Hồng Sakura #F43F5E + Nền phớt hồng sáng nhẹ',
-    descriptionEn: 'Velvet Plum-Black + Sakura Rose #F43F5E + Soft Blush Paper',
-    swatches: ['#120B12', '#F43F5E', '#FFF1F2'],
-  },
-  {
-    id: 'royal-violet',
-    name: 'Royal Violet',
-    moodVi: 'Cá tính · Sáng tạo',
-    moodEn: 'Royal Amethyst',
-    descriptionVi: 'Xanh đêm Indigo + Tím Thạch anh #A855F7 + Oải hương nhạt',
-    descriptionEn: 'Midnight Indigo + Amethyst Violet #A855F7 + Soft Lavender',
-    swatches: ['#0B0A16', '#A855F7', '#F5F3FF'],
-  },
-  {
-    id: 'cyber-mint',
-    name: 'Cyber Mint',
-    moodVi: 'Tươi mát · Hiện đại',
-    moodEn: 'Fresh Aurora',
-    descriptionVi: 'Phiến đá Ngọc lam sâu + Bạc hà #2DD4BF + Trắng băng dịu',
-    descriptionEn: 'Deep Teal Slate + Aurora Mint #2DD4BF + Crisp Ice',
-    swatches: ['#071214', '#2DD4BF', '#F0FDFA'],
-  },
-  {
-    id: 'sunset-coral',
-    name: 'Sunset Coral',
-    moodVi: 'Ấm áp · Năng lượng',
-    moodEn: 'Warm Coral',
-    descriptionVi: 'Than hoàng hôn + San hô đào #FB7185 + Kem nắng dịu mắt',
-    descriptionEn: 'Dusk Charcoal + Coral Peach #FB7185 + Warm Cream',
-    swatches: ['#140E0D', '#FB7185', '#FFF7ED'],
-  },
-  {
-    id: 'arctic-cobalt',
-    name: 'Arctic Cobalt',
-    moodVi: 'Bắc Cực · Tinh gọn',
-    moodEn: 'Arctic Sky',
-    descriptionVi: 'Xanh Navy sâu + Ice Cyan #38BDF8 + Trắng sắc nét',
-    descriptionEn: 'Deep Navy-Black + Ice Cyan #38BDF8 + Crisp White',
-    swatches: ['#060912', '#38BDF8', '#F0F9FF'],
-  },
-  {
-    id: 'emerald-terminal',
-    name: 'Emerald Terminal',
-    moodVi: 'Hệ thống · Chính xác',
-    moodEn: 'Matrix Ops',
-    descriptionVi: 'Obsidian + Xanh Ngọc lục bảo #10B981 + Slate kỹ thuật',
-    descriptionEn: 'Obsidian + Matrix Emerald #10B981 + Technical Slate',
-    swatches: ['#080B0A', '#10B981', '#ECFDF5'],
-  },
-  {
-    id: 'warm-editorial',
-    name: 'Warm Editorial',
-    moodVi: 'Tạp chí · Hổ phách',
-    moodEn: 'Amber Press',
-    descriptionVi: 'Nâu Charcoal Espresso + Hổ phách #F59E0B + Cát Ngà',
-    descriptionEn: 'Charcoal Espresso + Amber Gold #F59E0B + Sand Ivory',
-    swatches: ['#0C0A08', '#F59E0B', '#FEFCE8'],
-  },
-  {
-    id: 'swiss-monochrome',
-    name: 'Swiss Monochrome',
-    moodVi: 'Tối giản Thụy Sĩ',
-    moodEn: 'Pure Swiss',
-    descriptionVi: 'Đen/Trắng thuần túy + Xám Graphite + Đỏ Crimson sắc bén',
-    descriptionEn: 'Pure Black/White + Graphite + Minimal Crimson accent',
-    swatches: ['#08080A', '#DC2626', '#FAFAF8'],
-  },
-];
-
-export const FONT_SIZE_PX: Record<FontSizeScaleId, string> = {
-  small: '13px',
-  default: '14.5px',
-  large: '16px',
-  xl: '17.5px',
-};
-
 export const DEFAULT_ENDPOINTS: LocalServiceEndpoint[] = [
-  { id: 'bridge', name: 'Work Bridge & Command', portLabel: ':8001', url: 'http://127.0.0.1:8001', healthPath: '/health/pulse' },
-  { id: 'artifacts', name: 'Master Artifact Hub', portLabel: ':5174', url: 'http://127.0.0.1:5174', healthPath: '/artifacts_hub/index.html' },
-  { id: 'controlhub', name: 'Control Hub Runtime', portLabel: ':5188', url: 'http://127.0.0.1:5188', healthPath: '/report.json' },
-  { id: 'lego', name: 'Visual Lego Studio', portLabel: ':8798', url: 'http://127.0.0.1:8798', healthPath: '/' },
-  { id: 'workspace', name: 'RON-SHO Workspace API', portLabel: ':8001', url: 'http://127.0.0.1:8001', healthPath: '/api/v1/workspace/health' },
-  { id: 'explorer', name: 'System Explorer', portLabel: ':8809', url: 'http://127.0.0.1:8809', healthPath: '/health' },
+  { id: 'workspace-ui', name: 'RON-SHO Workspace UI', portLabel: ':3001', url: 'http://127.0.0.1:3001', healthPath: '/api/health' },
+  { id: 'bridge', name: 'RON-SHO MCP Bridge', portLabel: ':8001', url: 'http://127.0.0.1:8001', healthPath: '/health' },
+  { id: 'workspace', name: 'Workspace Vault API', portLabel: ':8001', url: 'http://127.0.0.1:8001', healthPath: '/api/v1/workspace/capabilities' },
 ];
+
+const DEAD_LEGACY_PORTS = new Set(['5174', '5188', '8798', '8809', '8791']);
 
 export const DEFAULT_SETTINGS: ControlCenterSettings = {
   profile: {
@@ -302,6 +186,21 @@ export const DEFAULT_SETTINGS: ControlCenterSettings = {
 
 const SETTINGS_STORAGE_KEY = 'ronsho_cc_settings_v2';
 
+function sanitizeEndpoints(raw?: LocalServiceEndpoint[]): LocalServiceEndpoint[] {
+  if (!Array.isArray(raw) || raw.length === 0) return DEFAULT_ENDPOINTS;
+  const cleaned = raw
+    .filter((ep) => {
+      const portMatch = ep.url?.match(/:(\d+)/)?.[1] || ep.portLabel?.replace(':', '');
+      return !(portMatch && DEAD_LEGACY_PORTS.has(portMatch));
+    })
+    .map((ep) =>
+      ep.healthPath === '/api/v1/workspace/health'
+        ? { ...ep, healthPath: '/api/v1/workspace/capabilities' }
+        : ep
+    );
+  return cleaned.length > 0 ? cleaned : DEFAULT_ENDPOINTS;
+}
+
 function normalizeSettingsPayload(
   parsed: Partial<ControlCenterSettings> & { fontFamily?: string }
 ): ControlCenterSettings {
@@ -313,12 +212,9 @@ function normalizeSettingsPayload(
     parsed.anomalyAudioVolume === 'medium' || parsed.anomalyAudioVolume === 'high'
       ? parsed.anomalyAudioVolume
       : 'low';
-  const normalizedSurface: SurfaceStyleId =
-    parsed.surfaceStyle === 'sharp' ? 'sharp' : 'soft';
+  const normalizedSurface: SurfaceStyleId = parsed.surfaceStyle === 'sharp' ? 'sharp' : 'soft';
   const normalizedVizMode: DefaultVizModeId =
-    parsed.defaultVizMode === 'PRIORITY' ||
-    parsed.defaultVizMode === 'OWNER' ||
-    parsed.defaultVizMode === 'TREND_AGING'
+    parsed.defaultVizMode === 'PRIORITY' || parsed.defaultVizMode === 'OWNER' || parsed.defaultVizMode === 'TREND_AGING'
       ? parsed.defaultVizMode
       : 'LIFECYCLE';
   const normalizedSlaWarn: SlaWarnDaysId =
@@ -326,12 +222,10 @@ function normalizeSettingsPayload(
       ? parsed.slaWarnDays
       : DEFAULT_SETTINGS.slaWarnDays;
   const normalizedSlaCritical: SlaCriticalDaysId =
-    parsed.slaCriticalDays === 5 ||
-    parsed.slaCriticalDays === 7 ||
-    parsed.slaCriticalDays === 14 ||
-    parsed.slaCriticalDays === 30
+    parsed.slaCriticalDays === 5 || parsed.slaCriticalDays === 7 || parsed.slaCriticalDays === 14 || parsed.slaCriticalDays === 30
       ? parsed.slaCriticalDays
       : DEFAULT_SETTINGS.slaCriticalDays;
+
   return {
     ...DEFAULT_SETTINGS,
     ...parsed,
@@ -340,71 +234,25 @@ function normalizeSettingsPayload(
     pointerGlowPreset: normalizePointerGlowPreset(parsed.pointerGlowPreset),
     pointerGlowIntensity: clampGlowIntensity(parsed.pointerGlowIntensity),
     hoverSpringLift: normalizeHoverSpringLift(parsed.hoverSpringLift),
-    clickPressBounce:
-      typeof parsed.clickPressBounce === 'boolean'
-        ? parsed.clickPressBounce
-        : DEFAULT_SETTINGS.clickPressBounce,
+    clickPressBounce: typeof parsed.clickPressBounce === 'boolean' ? parsed.clickPressBounce : DEFAULT_SETTINGS.clickPressBounce,
     pageTransition: normalizePageTransition(parsed.pageTransition),
     transitionSpeed: normalizeTransitionSpeed(parsed.transitionSpeed),
-    anomalyAudioAlerts:
-      typeof parsed.anomalyAudioAlerts === 'boolean'
-        ? parsed.anomalyAudioAlerts
-        : DEFAULT_SETTINGS.anomalyAudioAlerts,
+    anomalyAudioAlerts: typeof parsed.anomalyAudioAlerts === 'boolean' ? parsed.anomalyAudioAlerts : DEFAULT_SETTINGS.anomalyAudioAlerts,
     anomalyAudioVolume: normalizedVolume,
     defaultVizMode: normalizedVizMode,
-    defaultHideCancelled:
-      typeof parsed.defaultHideCancelled === 'boolean'
-        ? parsed.defaultHideCancelled
-        : DEFAULT_SETTINGS.defaultHideCancelled,
-    showChartDataLabels:
-      typeof parsed.showChartDataLabels === 'boolean'
-        ? parsed.showChartDataLabels
-        : DEFAULT_SETTINGS.showChartDataLabels,
-    confirmLiveDecisions:
-      typeof parsed.confirmLiveDecisions === 'boolean'
-        ? parsed.confirmLiveDecisions
-        : DEFAULT_SETTINGS.confirmLiveDecisions,
-    confirmMockDecisions:
-      typeof parsed.confirmMockDecisions === 'boolean'
-        ? parsed.confirmMockDecisions
-        : DEFAULT_SETTINGS.confirmMockDecisions,
+    defaultHideCancelled: typeof parsed.defaultHideCancelled === 'boolean' ? parsed.defaultHideCancelled : DEFAULT_SETTINGS.defaultHideCancelled,
+    showChartDataLabels: typeof parsed.showChartDataLabels === 'boolean' ? parsed.showChartDataLabels : DEFAULT_SETTINGS.showChartDataLabels,
+    confirmLiveDecisions: typeof parsed.confirmLiveDecisions === 'boolean' ? parsed.confirmLiveDecisions : DEFAULT_SETTINGS.confirmLiveDecisions,
+    confirmMockDecisions: typeof parsed.confirmMockDecisions === 'boolean' ? parsed.confirmMockDecisions : DEFAULT_SETTINGS.confirmMockDecisions,
     slaWarnDays: normalizedSlaWarn,
     slaCriticalDays: normalizedSlaCritical,
-    minimalIconMode:
-      typeof parsed.minimalIconMode === 'boolean'
-        ? parsed.minimalIconMode
-        : DEFAULT_SETTINGS.minimalIconMode,
-    windowGlass:
-      typeof parsed.windowGlass === 'boolean'
-        ? parsed.windowGlass
-        : DEFAULT_SETTINGS.windowGlass,
-    agentEdgeDockEnabled:
-      typeof parsed.agentEdgeDockEnabled === 'boolean'
-        ? parsed.agentEdgeDockEnabled
-        : DEFAULT_SETTINGS.agentEdgeDockEnabled,
-    dynamicIslandEnabled:
-      typeof parsed.dynamicIslandEnabled === 'boolean'
-        ? parsed.dynamicIslandEnabled
-        : DEFAULT_SETTINGS.dynamicIslandEnabled,
+    minimalIconMode: typeof parsed.minimalIconMode === 'boolean' ? parsed.minimalIconMode : DEFAULT_SETTINGS.minimalIconMode,
+    windowGlass: typeof parsed.windowGlass === 'boolean' ? parsed.windowGlass : DEFAULT_SETTINGS.windowGlass,
+    agentEdgeDockEnabled: typeof parsed.agentEdgeDockEnabled === 'boolean' ? parsed.agentEdgeDockEnabled : DEFAULT_SETTINGS.agentEdgeDockEnabled,
+    dynamicIslandEnabled: typeof parsed.dynamicIslandEnabled === 'boolean' ? parsed.dynamicIslandEnabled : DEFAULT_SETTINGS.dynamicIslandEnabled,
     customSkinColors: normalizeCustomSkinColors(parsed.customSkinColors),
-    profile: {
-      ...DEFAULT_SETTINGS.profile,
-      ...(parsed.profile || {}),
-    },
-    endpoints:
-      Array.isArray(parsed.endpoints) && parsed.endpoints.length > 0
-        ? parsed.endpoints.map((ep) =>
-            ep.url && ep.url.includes(':8791')
-              ? {
-                  ...ep,
-                  name: 'RON-SHO Workspace API',
-                  portLabel: ':8001',
-                  url: 'http://127.0.0.1:8001',
-                  healthPath: '/api/v1/workspace/health',
-                }
-              : ep
-          )
-        : DEFAULT_ENDPOINTS,
+    profile: { ...DEFAULT_SETTINGS.profile, ...(parsed.profile || {}) },
+    endpoints: sanitizeEndpoints(parsed.endpoints),
   };
 }
 
@@ -412,8 +260,7 @@ function loadSettings(): ControlCenterSettings {
   try {
     const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<ControlCenterSettings> & { fontFamily?: string };
-    return normalizeSettingsPayload(parsed);
+    return normalizeSettingsPayload(JSON.parse(raw) as Partial<ControlCenterSettings> & { fontFamily?: string });
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -447,7 +294,7 @@ const SettingsContext = createContext<SettingsContextValue | null>(null);
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [settings, setSettings] = useState<ControlCenterSettings>(() => loadSettings());
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsSection, setSettingsSection] = useState<SettingsSectionId>('appearance');
+  const [settingsSection, setSettingsSection] = useState<SettingsSectionId>('general');
   const [shortcutsOverlayOpen, setShortcutsOverlayOpen] = useState(false);
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
@@ -463,20 +310,11 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const resolvedTheme: 'dark' | 'light' =
-    settings.themePreference === 'system'
-      ? systemPrefersDark
-        ? 'dark'
-        : 'light'
-      : settings.themePreference;
+    settings.themePreference === 'system' ? (systemPrefersDark ? 'dark' : 'light') : settings.themePreference;
 
-  // Apply live CSS variables and root attributes immediately
   useEffect(() => {
     const root = document.documentElement;
-    if (resolvedTheme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    root.classList.toggle('dark', resolvedTheme === 'dark');
     root.setAttribute('data-skin', resolvedTheme === 'light' ? 'paper-daylight' : 'studio-soft-dark');
     root.setAttribute('data-palette', settings.palette);
     root.setAttribute('data-surface-style', settings.surfaceStyle);
@@ -507,19 +345,15 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     (Object.entries(hoverVars) as Array<[string, string]>).forEach(([key, val]) => {
       root.style.setProperty(key, val);
     });
-
     try {
       window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
     } catch {
-      // ignore storage quota errors
+      /* ignore */
     }
   }, [resolvedTheme, settings]);
 
-  // Lightweight delegated pointer tracking for all interactive cards, bento tiles, and blocks
   useEffect(() => {
-    if (!settings.hoverEffects || settings.reducedMotion || settings.pointerGlowPreset === 'off') {
-      return;
-    }
+    if (!settings.hoverEffects || settings.reducedMotion || settings.pointerGlowPreset === 'off') return;
     const handlePointerMove = (e: PointerEvent) => {
       const target = e.target as HTMLElement | null;
       if (!target || typeof target.closest !== 'function') return;
@@ -530,106 +364,58 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       surface.style.setProperty('--my', `${e.clientY - rect.top}px`);
     };
     document.addEventListener('pointermove', handlePointerMove, { passive: true });
-    return () => {
-      document.removeEventListener('pointermove', handlePointerMove);
-    };
+    return () => document.removeEventListener('pointermove', handlePointerMove);
   }, [settings.hoverEffects, settings.reducedMotion, settings.pointerGlowPreset]);
 
   const openSettings = useCallback((section?: SettingsSectionId) => {
     if (section) setSettingsSection(section);
     setSettingsOpen(true);
   }, []);
-
   const closeSettings = useCallback(() => {
     setShortcutsOverlayOpen(false);
     setSettingsOpen(false);
   }, []);
-
-  const openShortcutsOverlay = useCallback(() => {
-    setShortcutsOverlayOpen(true);
-  }, []);
-
-  const closeShortcutsOverlay = useCallback(() => {
-    setShortcutsOverlayOpen(false);
-  }, []);
-
-  const updateSettings = useCallback((patch: Partial<ControlCenterSettings>) => {
-    setSettings((prev) => ({ ...prev, ...patch }));
-  }, []);
-
+  const openShortcutsOverlay = useCallback(() => setShortcutsOverlayOpen(true), []);
+  const closeShortcutsOverlay = useCallback(() => setShortcutsOverlayOpen(false), []);
+  const updateSettings = useCallback((patch: Partial<ControlCenterSettings>) => setSettings((prev) => ({ ...prev, ...patch })), []);
   const updateProfile = useCallback((patch: Partial<UserProfileSettings>) => {
-    setSettings((prev) => ({
-      ...prev,
-      profile: { ...prev.profile, ...patch },
-    }));
+    setSettings((prev) => ({ ...prev, profile: { ...prev.profile, ...patch } }));
   }, []);
-
   const updateEndpointUrl = useCallback((id: string, url: string) => {
-    setSettings((prev) => ({
-      ...prev,
-      endpoints: prev.endpoints.map((ep) => (ep.id === id ? { ...ep, url } : ep)),
-    }));
+    setSettings((prev) => ({ ...prev, endpoints: prev.endpoints.map((ep) => (ep.id === id ? { ...ep, url } : ep)) }));
   }, []);
-
   const updateCustomSkinColor = useCallback((slot: OpenBotSkinSlotKey, hex: string) => {
-    setSettings((prev) => {
-      const nextMap = normalizeCustomSkinColors({
-        ...(prev.customSkinColors || {}),
-        [slot]: hex,
-      });
-      return {
-        ...prev,
-        customSkinColors: nextMap,
-      };
-    });
-  }, []);
-
-  const resetCustomSkinColors = useCallback(() => {
     setSettings((prev) => ({
       ...prev,
-      customSkinColors: null,
+      customSkinColors: normalizeCustomSkinColors({ ...(prev.customSkinColors || {}), [slot]: hex }),
     }));
   }, []);
-
+  const resetCustomSkinColors = useCallback(() => setSettings((prev) => ({ ...prev, customSkinColors: null })), []);
   const toggleDarkLight = useCallback(() => {
-    setSettings((prev) => ({
-      ...prev,
-      themePreference: resolvedTheme === 'dark' ? 'light' : 'dark',
-    }));
+    setSettings((prev) => ({ ...prev, themePreference: resolvedTheme === 'dark' ? 'light' : 'dark' }));
   }, [resolvedTheme]);
-
   const resetAllSettings = useCallback(() => {
     setSettings(DEFAULT_SETTINGS);
     try {
       window.localStorage.removeItem(SETTINGS_STORAGE_KEY);
     } catch {
-      // ignore
+      /* ignore */
     }
   }, []);
-
   const clearLocalCache = useCallback(() => {
     try {
-      const keepKeys = new Set([SETTINGS_STORAGE_KEY, 'ronsho_cc_locale']);
+      const keep = new Set([SETTINGS_STORAGE_KEY, 'ronsho_cc_locale']);
       Object.keys(window.localStorage).forEach((k) => {
-        if ((k.startsWith('ronsho_') || k.startsWith('ron_sho_')) && !keepKeys.has(k)) {
+        if ((k.startsWith('ronsho_') || k.startsWith('ron_sho_')) && !keep.has(k)) {
           window.localStorage.removeItem(k);
         }
       });
     } catch {
-      // ignore
+      /* ignore */
     }
   }, []);
-
   const exportConfigJson = useCallback(() => {
-    const payload = JSON.stringify(
-      {
-        schema: 'ronsho.control_center.config/v2',
-        exportedAt: new Date().toISOString(),
-        settings,
-      },
-      null,
-      2
-    );
+    const payload = JSON.stringify({ schema: 'ronsho.control_center.config/v2', exportedAt: new Date().toISOString(), settings }, null, 2);
     const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -640,73 +426,32 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     document.body.removeChild(a);
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }, [settings]);
-
   const importConfigJson = useCallback((rawJson: string): { ok: boolean; error?: string } => {
     try {
-      const parsed = JSON.parse(rawJson) as {
-        settings?: Partial<ControlCenterSettings> & { fontFamily?: string };
-      } & Partial<ControlCenterSettings> & { fontFamily?: string };
-      const candidate =
-        parsed && typeof parsed === 'object' && parsed.settings && typeof parsed.settings === 'object'
-          ? parsed.settings
-          : parsed;
-      if (!candidate || typeof candidate !== 'object') {
-        return { ok: false, error: 'Định dạng JSON cấu hình không hợp lệ.' };
-      }
-      const next = normalizeSettingsPayload(candidate);
-      setSettings(next);
+      const parsed = JSON.parse(rawJson) as { settings?: Partial<ControlCenterSettings> } & Partial<ControlCenterSettings>;
+      const candidate = parsed && typeof parsed === 'object' && parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : parsed;
+      if (!candidate || typeof candidate !== 'object') return { ok: false, error: 'Invalid JSON settings' };
+      setSettings(normalizeSettingsPayload(candidate));
       return { ok: true };
     } catch (err) {
-      return {
-        ok: false,
-        error: err instanceof Error ? err.message : 'Không thể đọc tệp JSON cấu hình.',
-      };
+      return { ok: false, error: err instanceof Error ? err.message : 'Parse error' };
     }
   }, []);
 
   const value = useMemo<SettingsContextValue>(
     () => ({
-      settings,
-      resolvedTheme,
-      settingsOpen,
-      settingsSection,
-      shortcutsOverlayOpen,
-      openSettings,
-      closeSettings,
-      openShortcutsOverlay,
-      closeShortcutsOverlay,
-      setSettingsSection,
-      updateSettings,
-      updateProfile,
-      updateEndpointUrl,
-      updateCustomSkinColor,
-      resetCustomSkinColors,
-      toggleDarkLight,
-      resetAllSettings,
-      exportConfigJson,
-      importConfigJson,
-      clearLocalCache,
+      settings, resolvedTheme, settingsOpen, settingsSection, shortcutsOverlayOpen,
+      openSettings, closeSettings, openShortcutsOverlay, closeShortcutsOverlay,
+      setSettingsSection, updateSettings, updateProfile, updateEndpointUrl,
+      updateCustomSkinColor, resetCustomSkinColors, toggleDarkLight, resetAllSettings,
+      exportConfigJson, importConfigJson, clearLocalCache,
     }),
     [
-      settings,
-      resolvedTheme,
-      settingsOpen,
-      settingsSection,
-      shortcutsOverlayOpen,
-      openSettings,
-      closeSettings,
-      openShortcutsOverlay,
-      closeShortcutsOverlay,
-      updateSettings,
-      updateProfile,
-      updateEndpointUrl,
-      updateCustomSkinColor,
-      resetCustomSkinColors,
-      toggleDarkLight,
-      resetAllSettings,
-      exportConfigJson,
-      importConfigJson,
-      clearLocalCache,
+      settings, resolvedTheme, settingsOpen, settingsSection, shortcutsOverlayOpen,
+      openSettings, closeSettings, openShortcutsOverlay, closeShortcutsOverlay,
+      updateSettings, updateProfile, updateEndpointUrl, updateCustomSkinColor,
+      resetCustomSkinColors, toggleDarkLight, resetAllSettings,
+      exportConfigJson, importConfigJson, clearLocalCache,
     ]
   );
 
@@ -715,8 +460,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
 export function useSettings(): SettingsContextValue {
   const ctx = useContext(SettingsContext);
-  if (!ctx) {
-    throw new Error('useSettings must be used inside SettingsProvider');
-  }
+  if (!ctx) throw new Error('useSettings must be used inside SettingsProvider');
   return ctx;
 }

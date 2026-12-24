@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowUpRight, Database, Eye, GitBranch, Layers, Radio, ShieldCheck } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 import { useControlCenter } from '../state/ControlCenterContext';
 import { LivingArchWorkbenchV2 } from './LivingArchWorkbenchV2';
 import { CodeTopologyMap } from './CodeTopologyMap';
@@ -13,6 +14,7 @@ import { GEN2_MODULES } from '../components/architecture/archSpecData';
 type Sys07ViewMode = 'LIVING_AND_CONTRACTS' | 'BIN_GEN3_3DOMAIN' | 'CODE_TOPOLOGY' | 'BIN_HYGIENE';
 
 export const M08LivingArchitecture: React.FC = () => {
+  const { bi } = useI18n();
   const { snapshot, selectEntity, navigate } = useControlCenter();
   const [viewMode, setViewMode] = useState<Sys07ViewMode>('LIVING_AND_CONTRACTS');
   const [graphRefreshTick, setGraphRefreshTick] = useState(0);
@@ -64,15 +66,11 @@ export const M08LivingArchitecture: React.FC = () => {
       <header className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/95 md:sticky md:top-12 md:z-20 backdrop-blur-md">
         <div className="max-w-[1440px] mx-auto px-4 md:px-7 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 font-mono-tech text-[10.5px] uppercase tracking-[0.1em] text-[var(--accent-kicker)]">
-              <span className="px-1.5 py-0.5 rounded border border-[var(--accent-primary)]/40 font-bold">SYS-07</span>
-              <span>SYSTEM CONTROL · KIẾN TRÚC SỐNG C4 & BỘ 8 HỢP ĐỒNG 3 TẦNG (v4.0)</span>
-            </div>
-            <h1 className="mt-0.5 font-display text-[20px] sm:text-[22px] font-semibold tracking-tight text-[var(--text-primary)]">
-              Kiến trúc Sống & Hợp đồng Hệ thống
+            <h1 className="font-display text-[19px] sm:text-[21px] font-semibold tracking-tight text-[var(--text-primary)]">
+              {bi('Kiến trúc Sống & Hợp đồng', 'Living Architecture & Contracts')}
             </h1>
             <p className="text-[12px] text-[var(--text-secondary)]">
-              Bản đồ C4 · File Graph · Archify · Repo Graph, 8 Hợp đồng (C-01..C-08) & 10 Khối B01–B10 ({matchCount}/{blocks.length}).
+              {bi('Sơ đồ 7+1, 8 Hợp đồng & 10 Khối B01–B10', '7+1 Topology, 8 Contracts & 10 Core Blocks')} ({matchCount}/{blocks.length})
             </p>
           </div>
 
@@ -83,7 +81,7 @@ export const M08LivingArchitecture: React.FC = () => {
               className="h-8 px-3 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[11.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:brightness-105"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Máy Quét Rule (Xanh-Đỏ-Vàng)</span>
+              <span>{bi('Quét Rule', 'Rule Scanner')}</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
             <button
@@ -92,7 +90,7 @@ export const M08LivingArchitecture: React.FC = () => {
               className="h-8 px-3 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--accent-primary)] text-[11.5px] font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Layers className="w-3.5 h-3.5 text-[var(--accent-kicker)]" />
-              <span>Hồ sơ 4 Tầng &amp; MCP</span>
+              <span>{bi('4 Tầng & MCP', '4-Layer & MCP')}</span>
               <ArrowUpRight className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
             </button>
             <button
@@ -101,7 +99,7 @@ export const M08LivingArchitecture: React.FC = () => {
               className="h-8 px-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[11.5px] font-medium text-[var(--accent-kicker)] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Database className="w-3.5 h-3.5" />
-              <span>Tài sản</span>
+              <span>{bi('Tài sản', 'Assets')}</span>
             </button>
             <button
               type="button"
@@ -109,7 +107,7 @@ export const M08LivingArchitecture: React.FC = () => {
               className="h-8 px-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[11.5px] font-medium text-[var(--text-secondary)] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Radio className="w-3.5 h-3.5" />
-              <span>Cầu Dao</span>
+              <span>{bi('Cầu Dao', 'Breakers')}</span>
             </button>
           </div>
         </div>

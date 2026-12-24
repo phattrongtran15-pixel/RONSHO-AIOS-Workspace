@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { RefreshCw, ShieldCheck } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 import { useAiosAdapter } from '../state/AiosAdapterContext';
 import { useControlCenter } from '../state/ControlCenterContext';
 import { useA2AProtocol } from '../state/A2AProtocolContext';
@@ -53,6 +54,7 @@ interface RadarDatum extends SignalBarDatum {
 }
 
 export const M16SelfHealthContract: React.FC = () => {
+  const { bi } = useI18n();
   const { diagnosticReport, config, runFullSelfCheck, isProbing } = useAiosAdapter();
   const { snapshot, selectEntity, refreshSnapshot, isRefreshing } = useControlCenter();
   const { dataset: a2a, retryDlq } = useA2AProtocol();
@@ -169,18 +171,18 @@ export const M16SelfHealthContract: React.FC = () => {
           </span>
           <span className="text-[var(--text-muted)]">·</span>
           <span className="text-[13px] font-semibold text-[var(--text-primary)] truncate">
-            Giám sát Sức khỏe &amp; Cầu Dao 1-1
+            {bi('Sức khỏe & Cầu Dao 1-1', 'System Health & Circuit Breakers')}
           </span>
         </div>
         <div
           role="tablist"
-          aria-label="Phân khu Giám sát Hệ thống"
+          aria-label={bi('Phân khu Giám sát', 'Health Views')}
           className="flex items-center gap-1 overflow-x-auto whitespace-nowrap max-w-full"
         >
           {(
             [
-              ['CIRCUIT_MATRIX', 'Cầu Dao 1-1 (55)'],
-              ['HEALTH_5PILLAR', 'Sức khỏe 5-Trụ & Radar'],
+              ['CIRCUIT_MATRIX', bi('Cầu Dao 1-1 (55)', 'Circuit Breakers (55)')],
+              ['HEALTH_5PILLAR', bi('Sức khỏe 5-Trụ', '5-Pillar Health')],
             ] as [TopHealthView, string][]
           ).map(([id, label]) => {
             const active = topView === id;
@@ -233,8 +235,8 @@ export const M16SelfHealthContract: React.FC = () => {
         testId="module-m16-5pillar-band"
         code="SYS-05"
         topModel="Control System"
-        title="Giám sát Hệ thống"
-        subtitle="5 trụ sức khỏe, cổng dịch vụ, khóa tệp FCFS và hàng đợi A2A DLQ."
+        title={bi('Giám sát Hệ thống', 'System Monitoring')}
+        subtitle={bi('5 trụ sức khỏe, cổng dịch vụ & khóa tệp.', '5-pillar health, ports & file locks.')}
       headerActions={
         <>
           <button
@@ -244,7 +246,7 @@ export const M16SelfHealthContract: React.FC = () => {
             className="h-8 px-3 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-transparent hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)] text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} strokeWidth={1.75} />
-            <span>Quét cổng</span>
+            <span>{bi('Quét cổng', 'Probe Ports')}</span>
           </button>
           <button
             type="button"
@@ -253,7 +255,7 @@ export const M16SelfHealthContract: React.FC = () => {
             className="h-8 px-3.5 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] hover:brightness-105 text-[12px] font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap disabled:opacity-50"
           >
             <ShieldCheck className={`w-3.5 h-3.5 ${isProbing ? 'animate-pulse' : ''}`} strokeWidth={1.85} />
-            <span>Kiểm định 5-Trụ</span>
+            <span>{bi('Kiểm định 5-Trụ', 'Run 5-Pillar Check')}</span>
           </button>
         </>
       }

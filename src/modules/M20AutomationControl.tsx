@@ -12,6 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { AlertTriangle, Clock, RefreshCw } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 import { SystemThreeBandPage, type KpiCardItem } from '../components/system/SystemThreeBandPage';
 import { formatNullableRatio, stateBadgeClass, stateLabelVi, type AutomationSnapshotPayload, type SheetTab } from '../components/automation/automationTypes';
 import { WorkerCenterPanel } from '../components/automation/WorkerCenterPanel';
@@ -30,6 +31,7 @@ import {
   buildAutomationLayerChartData,
 } from '../utils/rechartsTheme';
 export const M20AutomationControl: React.FC = () => {
+  const { bi } = useI18n();
   const [data, setData] = useState<AutomationSnapshotPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -112,17 +114,17 @@ export const M20AutomationControl: React.FC = () => {
   const wcSt = workerCenter?.status ?? s?.workers_status ?? 'NO_DATA';
   const kpis: KpiCardItem[] = [
     {
-      label: 'Tự động hóa thật (CP-2.6)',
+      label: bi('Tự động hóa thật', 'Live Automation'),
       value: gen3Auto ? `${gen3Auto.pct.toFixed(1)}%` : '—',
-      hint: gen3Auto ? `${gen3Auto.auto} AUTO · ${gen3Auto.manual} MANUAL (${gen3Auto.total} luồng)` : 'Đang tải :8001...',
+      hint: gen3Auto ? `${gen3Auto.auto} AUTO · ${gen3Auto.manual} MANUAL` : bi('Đang tải...', 'Loading...'),
       tone: !gen3Auto ? 'neutral' : gen3Auto.light === 'RED' ? 'critical' : gen3Auto.light === 'YELLOW' ? 'warning' : 'nominal',
       onClick: () => setActiveTab('GEN3_LIVE'),
       active: activeTab === 'GEN3_LIVE',
     },
-    { label: 'Trung tâm Worker (WK)', value: formatNullableRatio(s?.workers_active, s?.workers_total, wcSt), hint: s?.heartbeats_total != null ? `${s.heartbeats_total} nhịp tim · ${s.durable_flows_total ?? 0} luồng B10` : stateLabelVi(wcSt), tone: wcSt === 'OK' ? 'nominal' : wcSt === 'QUERY_ERROR' ? 'critical' : wcSt === 'DEGRADED' ? 'warning' : 'neutral', onClick: () => setActiveTab('WORKERS'), active: activeTab === 'WORKERS' },
-    { label: 'Hook 5 Trạm 0-Token (HK)', value: s ? `${s.hooks_verified}/${s.hooks_total}` : '—', hint: 'Chặn & nạp ngữ cảnh tự động', tone: s && s.hooks_verified === s.hooks_total ? 'nominal' : 'critical', onClick: () => setActiveTab('HOOKS'), active: activeTab === 'HOOKS' },
-    { label: 'Lịch Windows (CR)', value: formatNullableRatio(s?.windows_tasks_ready, s?.windows_tasks_total, s?.windows_tasks_status), hint: s?.windows_tasks_status === 'QUERY_ERROR' ? 'Lỗi truy vấn ScheduledTask' : s ? `${s.windows_tasks_disabled ?? 0} Disabled · ${s.windows_tasks_error ?? 0} lỗi` : 'Đang tải...', tone: s?.windows_tasks_status === 'QUERY_ERROR' ? 'critical' : s && ((s.windows_tasks_disabled ?? 0) > 0 || (s.windows_tasks_error ?? 0) > 0) ? 'warning' : 'nominal', onClick: () => setActiveTab('WINDOWS'), active: activeTab === 'WINDOWS' },
-    { label: 'Dịch vụ & Tuyến SSOT', value: s ? `${s.daemons_online}/${s.daemons_total} LIVE` : '—', hint: s ? `${s.active_routes}/${s.total_routes} tuyến · ${s.verification_total ?? 0} biên lai GP-07` : 'Đang tải...', tone: s && s.daemons_online === s.daemons_total ? 'nominal' : 'warning', onClick: () => setActiveTab('ROUTES'), active: activeTab === 'ROUTES' },
+    { label: bi('Worker Center', 'Worker Center'), value: formatNullableRatio(s?.workers_active, s?.workers_total, wcSt), hint: s?.heartbeats_total != null ? `${s.heartbeats_total} ${bi('nhịp', 'beats')}` : stateLabelVi(wcSt), tone: wcSt === 'OK' ? 'nominal' : wcSt === 'QUERY_ERROR' ? 'critical' : wcSt === 'DEGRADED' ? 'warning' : 'neutral', onClick: () => setActiveTab('WORKERS'), active: activeTab === 'WORKERS' },
+    { label: bi('Hook 5 Trạm', '5-Station Hooks'), value: s ? `${s.hooks_verified}/${s.hooks_total}` : '—', hint: bi('Chặn 0-Token', '0-Token Guard'), tone: s && s.hooks_verified === s.hooks_total ? 'nominal' : 'critical', onClick: () => setActiveTab('HOOKS'), active: activeTab === 'HOOKS' },
+    { label: bi('Lịch Windows', 'Windows Cron'), value: formatNullableRatio(s?.windows_tasks_ready, s?.windows_tasks_total, s?.windows_tasks_status), hint: s?.windows_tasks_status === 'QUERY_ERROR' ? 'Query Error' : s ? `${s.windows_tasks_disabled ?? 0} Off · ${s.windows_tasks_error ?? 0} Err` : '—', tone: s?.windows_tasks_status === 'QUERY_ERROR' ? 'critical' : s && ((s.windows_tasks_disabled ?? 0) > 0 || (s.windows_tasks_error ?? 0) > 0) ? 'warning' : 'nominal', onClick: () => setActiveTab('WINDOWS'), active: activeTab === 'WINDOWS' },
+    { label: bi('Dịch vụ & Tuyến', 'Services & Routes'), value: s ? `${s.daemons_online}/${s.daemons_total} LIVE` : '—', hint: s ? `${s.active_routes}/${s.total_routes} routes` : '—', tone: s && s.daemons_online === s.daemons_total ? 'nominal' : 'warning', onClick: () => setActiveTab('ROUTES'), active: activeTab === 'ROUTES' },
   ];
   const layerChartData = useMemo(
     () => buildAutomationLayerChartData(data?.layers ?? []),
@@ -138,9 +140,9 @@ export const M20AutomationControl: React.FC = () => {
       testId='module-m20-automation-control'
       code='SYS-08'
       topModel='System Control'
-      title='Automation & Worker'
-      subtitle='Giám sát 6 lớp: Worker, Hook 5 trạm, Lịch Windows, Dịch vụ và Tuyến.'
-      headerActions={<div className='flex items-center gap-2'>{s?.overall_health && <span className={`px-2 py-0.5 rounded border font-mono-tech text-[10.5px] font-bold ${stateBadgeClass(s.overall_health)}`}>{s.overall_health}</span>}{data?.generated_at_utc && <span className='hidden sm:inline font-mono-tech text-[11px] text-[var(--rs-text-muted)]'>UTC {data.generated_at_utc.replace('T', ' ').replace('+00:00', '')}</span>}<button type='button' onClick={() => void loadSnapshot(true)} disabled={refreshing || loading} className='h-8 px-3 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-mono-tech text-[11px] font-bold uppercase tracking-[0.06em] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60'><RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /><span>Làm mới</span></button></div>}
+      title={bi('Tiến trình Nền & Tự động', 'Automation & Workers')}
+      subtitle={bi('Worker · Hook · Cron · Dịch vụ', 'Workers · Hooks · Cron · Services')}
+      headerActions={<div className='flex items-center gap-2'>{s?.overall_health && <span className={`px-2 py-0.5 rounded border font-mono-tech text-[10.5px] font-bold ${stateBadgeClass(s.overall_health)}`}>{s.overall_health}</span>}<button type='button' onClick={() => void loadSnapshot(true)} disabled={refreshing || loading} className='h-8 px-3 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-mono-tech text-[11px] font-bold uppercase tracking-[0.06em] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60'><RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /><span>{bi('Làm mới', 'Refresh')}</span></button></div>}
       kpis={kpis}
       radarChart={
         <div className='space-y-3'>

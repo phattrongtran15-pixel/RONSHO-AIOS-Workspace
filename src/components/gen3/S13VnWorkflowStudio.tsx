@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, BookmarkCheck, Play, ShieldCheck, Workflow } from 'lucide-react';
+import { useI18n } from '../../i18n/I18nContext';
 import {
   DEFAULT_VN_WORKFLOW_PROMPT,
   compileVietnameseTo3StepDag,
@@ -13,6 +14,7 @@ import {
 const WFR_LEDGER_KEY = 'ronsho_s13_wfr_ledger_v1';
 
 export const S13VnWorkflowStudio: React.FC = () => {
+  const { bi } = useI18n();
   const [vnPrompt, setVnPrompt] = useState(DEFAULT_VN_WORKFLOW_PROMPT);
   const [dag, setDag] = useState<Compiled3StepDag>(() =>
     compileVietnameseTo3StepDag(DEFAULT_VN_WORKFLOW_PROMPT)
@@ -66,7 +68,7 @@ export const S13VnWorkflowStudio: React.FC = () => {
         <div className="flex items-center gap-2">
           <Workflow className="w-4 h-4 text-[var(--accent-primary)]" />
           <h2 className="text-[15px] font-bold text-[var(--text-primary)]">
-            Xưởng Dựng Luồng Tiếng Việt -&gt; DAG 3 Trạm &amp; GP-04
+            {bi('Xưởng Dựng Luồng -> DAG 3 Trạm', 'Workflow -> 3-Step DAG Studio')}
           </h2>
         </div>
         <span className="font-mono-tech text-[11px] px-2 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)]">
@@ -76,7 +78,7 @@ export const S13VnWorkflowStudio: React.FC = () => {
 
       <div className="space-y-2">
         <label className="block text-[12px] font-semibold text-[var(--text-secondary)]">
-          Nhập câu Tiếng Việt mô tả quy trình tự động:
+          {bi('Mô tả quy trình tự động:', 'Describe automated workflow:')}
         </label>
         <div className="flex flex-wrap gap-2">
           <input
@@ -91,7 +93,7 @@ export const S13VnWorkflowStudio: React.FC = () => {
             onClick={handleCompile}
             className="h-9 px-3.5 rounded-[var(--ui-radius-xs)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[12.5px] font-semibold cursor-pointer"
           >
-            Biên dịch Sơ đồ DAG 3 bước
+            {bi('Biên dịch DAG', 'Compile DAG')}
           </button>
         </div>
       </div>
@@ -118,10 +120,10 @@ export const S13VnWorkflowStudio: React.FC = () => {
             </div>
             <div className="pt-2 border-t border-[var(--border-hairline)] font-mono-tech text-[10.5px] space-y-1">
               <div>
-                <span className="text-[var(--text-muted)]">Đầu vào:</span> {st.inputSpec}
+                <span className="text-[var(--text-muted)]">{bi('Đầu vào', 'Input')}:</span> {st.inputSpec}
               </div>
               <div>
-                <span className="text-[var(--text-muted)]">Đầu ra:</span>{' '}
+                <span className="text-[var(--text-muted)]">{bi('Đầu ra', 'Output')}:</span>{' '}
                 <span className="text-[var(--status-ok)]">{st.outputSpec}</span>
               </div>
             </div>
@@ -132,7 +134,7 @@ export const S13VnWorkflowStudio: React.FC = () => {
       <div className="p-3 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-[12px] font-semibold text-[var(--text-primary)]">
-            Chạy thử nghiệm cô lập (Dry-Run trên GP-04 Temp DB)
+            {bi('Chạy thử cô lập (GP-04)', 'Isolated Dry-Run (GP-04)')}
           </div>
           <button
             type="button"
@@ -142,7 +144,7 @@ export const S13VnWorkflowStudio: React.FC = () => {
             className="h-8 px-3 rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <Play className="w-3.5 h-3.5 text-[var(--status-info)]" />
-            <span>{runningDry ? 'Đang chạy GP-04...' : 'Chạy thử cô lập (GP-04)'}</span>
+            <span>{runningDry ? bi('Đang chạy...', 'Running...') : bi('Chạy thử GP-04', 'Run GP-04 Dry-Run')}</span>
           </button>
         </div>
         <textarea
@@ -175,7 +177,7 @@ export const S13VnWorkflowStudio: React.FC = () => {
             data-testid="s13-template-name-input"
             value={templateName}
             onChange={(e) => setTemplateName(e.target.value)}
-            placeholder="Tên mẫu quy trình..."
+            placeholder={bi('Tên mẫu quy trình...', 'Template name...')}
             className="flex-1 min-w-[200px] h-8 px-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[12.5px]"
           />
           <button
@@ -186,13 +188,13 @@ export const S13VnWorkflowStudio: React.FC = () => {
             className="h-8 px-3 rounded-[var(--ui-radius-xs)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <BookmarkCheck className="w-3.5 h-3.5" />
-            <span>{runningWfr ? 'Đang ghi WFR...' : 'Lưu mẫu & Chạy Thật (WFR-*)'}</span>
+            <span>{runningWfr ? bi('Đang ghi WFR...', 'Saving WFR...') : bi('Lưu & Chạy WFR-*', 'Save & Run WFR-*')}</span>
           </button>
         </div>
 
         <div data-testid="s13-wfr-ledger" className="space-y-1.5">
           <div className="text-[11.5px] font-mono-tech font-bold text-[var(--text-muted)]">
-            SỔ BIÊN LAI WFR-* ({ledger.length})
+            {bi('SỔ BIÊN LAI WFR-*', 'WFR-* RECEIPTS')} ({ledger.length})
           </div>
           {ledger.map((item) => (
             <div

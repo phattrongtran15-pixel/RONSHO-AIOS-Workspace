@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Lock, Play, RefreshCw, Search, ShieldCheck, Wrench } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 import {
   PLAYGROUND_DEFAULT_ARGS,
   executeArsenalToolTest,
@@ -12,6 +13,7 @@ import { PreflightStatusPanel } from '../components/gen3/PreflightStatusPanel';
 type ArsenalTab = 'PREFLIGHT' | 'TOOLS' | 'SKILLS' | 'VAULT_FEATURES';
 
 export const M21SystemArsenal: React.FC = () => {
+  const { bi } = useI18n();
   const [snap, setSnap] = useState<ArsenalStateSnapshot>({
     sourceState: 'CHECKING',
     payload: null,
@@ -97,9 +99,9 @@ export const M21SystemArsenal: React.FC = () => {
               <span className="font-mono-tech text-[10.5px] font-bold px-2 py-0.5 border border-[var(--status-danger)] text-[var(--status-danger)]">KILL-SWITCH 423 LOCKED</span>
             )}
           </div>
-          <h1 className="font-display text-[20px] sm:text-[22px] font-bold text-[var(--text-primary)]">System Arsenal &amp; Read-Only Tool Playground</h1>
+          <h1 className="font-display text-[20px] sm:text-[22px] font-bold text-[var(--text-primary)]">{bi('Kho Vũ Khí, MCP & Giác Quan', 'System Arsenal & Tools')}</h1>
           <p className="text-[12.5px] text-[var(--text-secondary)]">
-            Kho công cụ AI, kỹ năng SSOT và Vault SQLite (chế độ chỉ-đọc an toàn).
+            {bi('Kho công cụ AI, kỹ năng SSOT & Vault SQLite.', 'AI tools, SSOT skills & SQLite Vault.')}
           </p>
         </div>
         <button
@@ -110,7 +112,7 @@ export const M21SystemArsenal: React.FC = () => {
           className="h-9 px-3.5 bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-mono-tech text-[11.5px] font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Làm mới nguồn</span>
+          <span>{bi('Làm mới', 'Refresh')}</span>
         </button>
       </header>
 
@@ -128,10 +130,10 @@ export const M21SystemArsenal: React.FC = () => {
 
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         {[
-          { label: 'AI Tools đang nối', val: sum ? String(sum.total_tools) : '—', sub: sum ? `${sum.tier1_tools} Tier-1 Read-Only` : snap.sourceState },
-          { label: 'Skills SSOT đã cài', val: sum ? String(sum.total_skills) : '—', sub: '.agents/skills & capabilities' },
-          { label: 'Vault SQLite Online', val: sum ? `${sum.dbs_online}/${snap.payload?.databases.length ?? 2}` : '—', sub: 'AIOS.db & gpt_search.db' },
-          { label: 'Tính năng Workspace', val: sum ? `${sum.live_features} LIVE` : '—', sub: sum ? `${sum.mock_features} MOCK` : '—' },
+          { label: bi('Công cụ AI', 'AI Tools'), val: sum ? String(sum.total_tools) : '—', sub: sum ? `${sum.tier1_tools} Tier-1` : snap.sourceState },
+          { label: bi('Kỹ năng SSOT', 'SSOT Skills'), val: sum ? String(sum.total_skills) : '—', sub: '.agents/skills' },
+          { label: 'Vault SQLite', val: sum ? `${sum.dbs_online}/${snap.payload?.databases.length ?? 2}` : '—', sub: 'AIOS.db & gpt_search.db' },
+          { label: bi('Tính năng Live', 'Live Features'), val: sum ? `${sum.live_features} LIVE` : '—', sub: sum ? `${sum.mock_features} MOCK` : '—' },
         ].map((k) => (
           <div key={k.label} className="p-3.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
             <div className="font-mono-tech text-[10.5px] uppercase text-[var(--text-muted)]">{k.label}</div>
@@ -144,10 +146,10 @@ export const M21SystemArsenal: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-2.5">
         <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap" role="tablist">
           {([
-            ['PREFLIGHT', 'Pre-Flight & Cách ly (6.2–6.3)'],
-            ['TOOLS', `AI Tools (${tools.length})`],
+            ['PREFLIGHT', bi('Pre-Flight & Cách ly', 'Pre-Flight & Quarantine')],
+            ['TOOLS', `${bi('Công cụ', 'Tools')} (${tools.length})`],
             ['SKILLS', `Skills (${skills.length})`],
-            ['VAULT_FEATURES', 'Vault & Tính năng'],
+            ['VAULT_FEATURES', bi('Vault & Tính năng', 'Vault & Features')],
           ] as [ArsenalTab, string][]).map(([id, lbl]) => (
             <button
               key={id}
@@ -169,7 +171,7 @@ export const M21SystemArsenal: React.FC = () => {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Lọc công cụ, TIER-1, skill..."
+            placeholder={bi('Lọc công cụ, skill...', 'Filter tools, skills...')}
             className="w-full h-8 pl-8 pr-2.5 bg-[var(--bg-canvas)] border border-[var(--border-hairline)] text-[12px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)]"
           />
         </div>
@@ -179,7 +181,7 @@ export const M21SystemArsenal: React.FC = () => {
         <PreflightStatusPanel />
       ) : !snap.payload ? (
         <div className="p-8 bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-center text-[13px] text-[var(--text-muted)]">
-          {snap.sourceState === 'CHECKING' ? 'Đang kiểm tra nguồn System Arsenal (:8791)...' : 'Không có dữ liệu System Arsenal (QUERY_ERROR) — nút chạy thử đã khóa an toàn.'}
+          {snap.sourceState === 'CHECKING' ? bi('Đang kiểm tra nguồn (:8001)...', 'Probing System Arsenal (:8001)...') : bi('Không có dữ liệu System Arsenal.', 'System Arsenal unavailable (QUERY_ERROR).')}
         </div>
       ) : tab === 'TOOLS' ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">

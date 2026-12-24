@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useState } from 'react';
 import { Columns2, FileText, Users } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 import { useControlCenter } from '../state/ControlCenterContext';
 import { useUnifiedSplit } from '../state/UnifiedSplitContext';
 import { S12MultiAgentRoomPanel } from '../components/gen3/S12MultiAgentRoomPanel';
@@ -13,45 +14,35 @@ const LazyNotionSandbox = lazy(() =>
 type S12Tab = 'MULTI_AGENT_ROOM' | 'BLOCKNOTE';
 
 export const WsBlockNotePage: React.FC = () => {
+  const { bi } = useI18n();
   const { navigate } = useControlCenter();
   const { openWithContext } = useUnifiedSplit();
   const [tab, setTab] = useState<S12Tab>('MULTI_AGENT_ROOM');
 
   return (
-    <div
-      data-testid="module-ws-blocknote"
-      className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 space-y-3"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-3">
-        <div>
-          <div className="text-[11px] font-mono-tech text-[var(--text-muted)]">
-            P1 · S1.2 · Phòng họp Đa AI (#0 Anh Ron) &amp; Soạn thảo BlockNote
-          </div>
-          <h1 className="text-[20px] font-semibold tracking-tight text-[var(--text-primary)] mt-0.5 flex items-center gap-2">
-            <Users className="w-5 h-5 text-[var(--accent-primary)]" />
-            <span>S1.2 · Phòng họp Vòng tròn &amp; BlockNote</span>
-          </h1>
-        </div>
+    <div data-testid="module-ws-blocknote" className="max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 py-3.5 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-2.5">
+        <h1 className="text-[19px] font-semibold tracking-tight text-[var(--text-primary)] flex items-center gap-2">
+          <Users className="w-4 h-4 text-[var(--accent-primary)]" />
+          <span>{bi('Phòng họp Đa AI & Tài liệu', 'Multi-AI Room & Docs')}</span>
+        </h1>
         <button
           type="button"
           onClick={() =>
             openWithContext({
               tab: 'chat',
-              title: 'Trợ lý S1.2',
-              prompt: 'Tóm tắt phiên họp vòng tròn #0 Anh Ron và checklist tài liệu BlockNote.',
+              title: bi('Trợ lý S1.2', 'S1.2 Assistant'),
+              prompt: bi('Tóm tắt phiên họp #0 Anh Ron và tài liệu BlockNote.', 'Summarize #0 Ron room turns and BlockNote draft.'),
             })
           }
           className="h-8 px-3 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--accent-primary)] text-[12px] font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
         >
           <Columns2 className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-          <span>Mở AI Chat song song</span>
+          <span>{bi('Mở AI Chat song song', 'Open Split AI Chat')}</span>
         </button>
       </div>
 
-      <div
-        role="tablist"
-        className="flex flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1"
-      >
+      <div role="tablist" className="flex flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5">
         <button
           type="button"
           role="tab"
@@ -65,7 +56,7 @@ export const WsBlockNotePage: React.FC = () => {
           }`}
         >
           <Users className="w-3.5 h-3.5" />
-          <span>Phòng họp Đa AI #0 Anh Ron</span>
+          <span>{bi('Phòng họp Đa AI', 'Multi-AI Room')}</span>
         </button>
         <button
           type="button"
@@ -80,7 +71,7 @@ export const WsBlockNotePage: React.FC = () => {
           }`}
         >
           <FileText className="w-3.5 h-3.5" />
-          <span>Soạn thảo BlockNote</span>
+          <span>{bi('Soạn thảo BlockNote', 'BlockNote Editor')}</span>
         </button>
       </div>
 
@@ -91,7 +82,7 @@ export const WsBlockNotePage: React.FC = () => {
           <Suspense
             fallback={
               <div className="h-full flex items-center justify-center text-[13px] text-[var(--text-muted)]">
-                Đang nạp trình soạn thảo BlockNote...
+                {bi('Đang nạp trình soạn thảo BlockNote...', 'Loading BlockNote editor...')}
               </div>
             }
           >

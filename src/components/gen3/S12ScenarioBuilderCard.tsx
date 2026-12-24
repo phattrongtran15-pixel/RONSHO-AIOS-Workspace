@@ -1,16 +1,28 @@
 import React from 'react';
-import { Briefcase, Plus, Save, Trash2 } from 'lucide-react';
+import { Plus, RotateCcw, Save, Search, Sliders, Trash2, X } from 'lucide-react';
+import { useI18n } from '../../i18n/I18nContext';
 import {
   BUSINESS_SCENARIO_PRESETS,
   PROVIDER_DEFAULT_MODELS,
+  getLocalizedScenarioText,
+  getLocalizedSeatRole,
   type BusinessScenarioSpec,
   type LlmProviderId,
   type RoomSeatConfig,
+  type S12FilterSortMode,
 } from './s12ScenarioModel';
 
 interface S12ScenarioBuilderCardProps {
   scenario: BusinessScenarioSpec;
   scenarioEditorOpen: boolean;
+  addAiOpen: boolean;
+  filterSortMode: S12FilterSortMode;
+  seatQuery: string;
+  onFilterSortChange: (mode: S12FilterSortMode) => void;
+  onSeatQueryChange: (q: string) => void;
+  onToggleAddAi: () => void;
+  onToggleScenarioEditor: () => void;
+  onResetPreset: () => void;
   onChangeScenario: React.Dispatch<React.SetStateAction<BusinessScenarioSpec>>;
   onApplyPreset: (presetId: string) => void;
   onUpdateSeat: (seatIdx: number, patch: Partial<RoomSeatConfig>) => void;
@@ -21,129 +33,238 @@ interface S12ScenarioBuilderCardProps {
 export const S12ScenarioBuilderCard: React.FC<S12ScenarioBuilderCardProps> = ({
   scenario,
   scenarioEditorOpen,
+  addAiOpen,
+  filterSortMode,
+  seatQuery,
+  onFilterSortChange,
+  onSeatQueryChange,
+  onToggleAddAi,
+  onToggleScenarioEditor,
+  onResetPreset,
   onChangeScenario,
   onApplyPreset,
   onUpdateSeat,
   onRemoveSeat,
   onSaveScenario,
-}) => (
-  <>
-    <div className="px-3 py-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
-      <div className="flex items-center gap-2 min-w-0">
-        <Briefcase className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
-        <span className="font-semibold text-[var(--text-primary)] truncate">{scenario.scenarioName}</span>
-        <span className="px-1.5 py-0.5 rounded bg-[var(--bg-elevated)] font-mono-tech text-[10px] text-[var(--text-secondary)]">
-          {scenario.industry}
-        </span>
-      </div>
-      <select
-        data-testid="s12-preset-select"
-        aria-label="Chọn kịch bản nghiệp vụ mẫu"
-        value={BUSINESS_SCENARIO_PRESETS.some((p) => p.id === scenario.id) ? scenario.id : ''}
-        onChange={(e) => {
-          if (e.target.value) onApplyPreset(e.target.value);
-        }}
-        className="h-7 px-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px]"
-      >
-        <option value="" disabled>Mẫu nghiệp vụ nhanh...</option>
-        {BUSINESS_SCENARIO_PRESETS.map((p) => (
-          <option key={p.id} value={p.id}>{p.scenarioName}</option>
-        ))}
-      </select>
-    </div>
+}) => {
+  const { locale, bi } = useI18n();
+  const loc = getLocalizedScenarioText(scenario, locale);
 
-    {scenarioEditorOpen && (
+  return (
+    <>
+      {/* Single Compact Unified Fill-Sort + Preset + Action Toolbar (0 duplicate title) */}
       <div
-        data-testid="s12-scenario-builder"
-        className="p-3 rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] space-y-2.5 text-[11.5px]"
+        data-testid="s12-unified-filter-sort-bar"
+        className="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11.5px]"
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-          <input
-            data-testid="s12-scenario-name-input"
-            value={scenario.scenarioName}
-            onChange={(e) => onChangeScenario((p) => ({ ...p, scenarioName: e.target.value, id: 'custom-scenario' }))}
-            placeholder="Tên kịch bản nghiệp vụ..."
-            className="h-8 px-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
-          />
-          <input
-            data-testid="s12-scenario-industry-input"
-            value={scenario.industry}
-            onChange={(e) => onChangeScenario((p) => ({ ...p, industry: e.target.value, id: 'custom-scenario' }))}
-            placeholder="Ngành nghề (vd: Bán lẻ, Tài chính, AIOS...)"
-            className="h-8 px-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
-          />
-        </div>
-        <input
-          data-testid="s12-scenario-goal-input"
-          value={scenario.workflowGoal}
-          onChange={(e) => onChangeScenario((p) => ({ ...p, workflowGoal: e.target.value, id: 'custom-scenario' }))}
-          placeholder="Mục tiêu luồng nghiệp vụ..."
-          className="w-full h-8 px-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
-        />
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
+          <select
+            data-testid="s12-preset-select"
+            aria-label={bi('Chọn kịch bản', 'Select scenario')}
+            title={`${loc.name} · ${loc.industry}`}
+            value={BUSINESS_SCENARIO_PRESETS.some((p) => p.id === scenario.id) ? scenario.id : ''}
+            onChange={(e) => {
+              if (e.target.value) onApplyPreset(e.target.value);
+            }}
+            className="h-7 px-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11.5px] font-semibold text-[var(--text-primary)] max-w-[230px]"
+          >
+            <option value="" disabled>{bi('Kịch bản tùy biến', 'Custom Scenario')}</option>
+            {BUSINESS_SCENARIO_PRESETS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {getLocalizedScenarioText(p, locale).name}
+              </option>
+            ))}
+          </select>
 
-        <div className="space-y-1.5">
-          {scenario.seats.map((seat, idx) => (
-            <div
-              key={seat.seatName}
-              className="grid grid-cols-1 md:grid-cols-12 gap-1.5 items-center p-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
-            >
-              <span className="md:col-span-2 font-mono-tech font-bold text-[11px]">#{idx + 1} {seat.seatName}</span>
-              <input
-                value={seat.roleTitle}
-                onChange={(e) => onUpdateSeat(idx, { roleTitle: e.target.value })}
-                placeholder="Vai trò trong luồng..."
-                className="md:col-span-4 h-7 px-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px]"
-              />
-              <select
-                value={seat.provider}
-                onChange={(e) => {
-                  const prov = e.target.value as LlmProviderId;
-                  onUpdateSeat(idx, { provider: prov, model: PROVIDER_DEFAULT_MODELS[prov] });
-                }}
-                className="md:col-span-2 h-7 px-1.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px]"
-              >
-                <option value="gemini">Gemini</option>
-                <option value="groq">Groq</option>
-                <option value="cloudflare">Cloudflare</option>
-                <option value="openrouter">OpenRouter</option>
-              </select>
-              <input
-                value={seat.handoffRule}
-                onChange={(e) => onUpdateSeat(idx, { handoffRule: e.target.value })}
-                placeholder="Luật bàn giao..."
-                className="md:col-span-3 h-7 px-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px]"
-              />
-              <button
-                type="button"
-                onClick={() => onRemoveSeat(seat.seatName)}
-                disabled={scenario.seats.length <= 1}
-                title="Xóa ghế AI"
-                className="md:col-span-1 h-7 px-2 rounded border border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--status-danger)] disabled:opacity-40 inline-flex items-center justify-center cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ))}
+          <select
+            data-testid="s12-filter-sort-select"
+            aria-label={bi('Lọc và sắp xếp AI', 'Filter and sort AI seats')}
+            value={filterSortMode}
+            onChange={(e) => onFilterSortChange(e.target.value as S12FilterSortMode)}
+            className="h-7 px-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px] text-[var(--text-secondary)]"
+          >
+            <option value="ALL_ORDER">{bi('Tất cả · Theo lượt', 'All · Turn Order')}</option>
+            <option value="SORT_NAME">{bi('Sắp xếp: Tên A→Z', 'Sort: Name A→Z')}</option>
+            <option value="SORT_PROVIDER">{bi('Sắp xếp: Hãng LLM', 'Sort: Provider')}</option>
+            <option value="FILTER_GEMINI">{bi('Lọc: Gemini', 'Filter: Gemini')}</option>
+            <option value="FILTER_GROQ">{bi('Lọc: Groq', 'Filter: Groq')}</option>
+            <option value="FILTER_OPENROUTER">{bi('Lọc: OpenRouter', 'Filter: OpenRouter')}</option>
+            <option value="FILTER_CLOUDFLARE">{bi('Lọc: Cloudflare', 'Filter: Cloudflare')}</option>
+          </select>
+
+          <div className="relative">
+            <Search className="w-3 h-3 text-[var(--text-muted)] absolute left-2 top-1/2 -translate-y-1/2" />
+            <input
+              data-testid="s12-seat-search-input"
+              value={seatQuery}
+              onChange={(e) => onSeatQueryChange(e.target.value)}
+              placeholder={bi('Tìm AI...', 'Search AI...')}
+              className="h-7 pl-6 pr-2 w-28 sm:w-36 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px]"
+            />
+          </div>
         </div>
 
-        <div className="flex justify-end">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            data-testid="s12-save-scenario-btn"
-            onClick={onSaveScenario}
-            className="h-8 px-3 rounded-[var(--ui-radius-xs)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-semibold text-[11.5px] inline-flex items-center gap-1.5 cursor-pointer"
+            data-testid="s12-toggle-add-ai-btn"
+            aria-expanded={addAiOpen}
+            onClick={onToggleAddAi}
+            className={`h-7 px-2 rounded-[var(--ui-radius-xs)] border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+              addAiOpen
+                ? 'border-[var(--accent-primary)] bg-[var(--bg-elevated)] text-[var(--accent-primary)]'
+                : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+            }`}
           >
-            <Save className="w-3.5 h-3.5" />
-            <span>Lưu kịch bản (:8001)</span>
+            <Plus className="w-3 h-3" />
+            <span>{bi('Thêm AI', 'Add AI')}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="s12-toggle-scenario-btn"
+            aria-expanded={scenarioEditorOpen}
+            onClick={onToggleScenarioEditor}
+            className={`h-7 px-2 rounded-[var(--ui-radius-xs)] border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+              scenarioEditorOpen
+                ? 'border-[var(--accent-primary)] bg-[var(--bg-elevated)] text-[var(--accent-primary)]'
+                : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+            }`}
+          >
+            <Sliders className="w-3 h-3" />
+            <span>{bi('Kịch bản', 'Scenario')}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="s12-reset-preset-btn"
+            onClick={onResetPreset}
+            title={bi('Đặt lại ghế về mặc định sạch', 'Reset seats to clean preset')}
+            aria-label={bi('Đặt lại ghế mặc định', 'Reset seats to preset')}
+            className="h-7 w-7 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--accent-primary)] text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center justify-center cursor-pointer"
+          >
+            <RotateCcw className="w-3 h-3" />
           </button>
         </div>
       </div>
-    )}
-  </>
-);
+
+      {scenarioEditorOpen && (
+        <div
+          data-testid="s12-scenario-builder"
+          className="p-3 rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] space-y-2 text-[11.5px]"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <input
+              data-testid="s12-scenario-name-input"
+              value={loc.name}
+              onChange={(e) =>
+                onChangeScenario((p) => ({
+                  ...p,
+                  id: 'custom-scenario',
+                  ...(locale === 'en' ? { scenarioNameEn: e.target.value } : { scenarioName: e.target.value }),
+                }))
+              }
+              placeholder={bi('Tên kịch bản...', 'Scenario name...')}
+              className="h-8 px-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
+            />
+            <input
+              data-testid="s12-scenario-industry-input"
+              value={loc.industry}
+              onChange={(e) =>
+                onChangeScenario((p) => ({
+                  ...p,
+                  id: 'custom-scenario',
+                  ...(locale === 'en' ? { industryEn: e.target.value } : { industry: e.target.value }),
+                }))
+              }
+              placeholder={bi('Ngành nghề...', 'Industry...')}
+              className="h-8 px-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
+            />
+          </div>
+          <input
+            data-testid="s12-scenario-goal-input"
+            value={loc.goal}
+            onChange={(e) =>
+              onChangeScenario((p) => ({
+                ...p,
+                id: 'custom-scenario',
+                ...(locale === 'en' ? { workflowGoalEn: e.target.value } : { workflowGoal: e.target.value }),
+              }))
+            }
+            placeholder={bi('Mục tiêu luồng nghiệp vụ...', 'Workflow goal...')}
+            className="w-full h-8 px-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
+          />
+
+          <div className="space-y-1.5">
+            {scenario.seats.map((seat, idx) => (
+              <div
+                key={seat.seatName}
+                className="grid grid-cols-1 md:grid-cols-12 gap-1.5 items-center p-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
+              >
+                <span className="md:col-span-2 font-mono-tech font-bold text-[11px]">#{idx + 1} {seat.seatName}</span>
+                <input
+                  value={getLocalizedSeatRole(seat, locale)}
+                  onChange={(e) =>
+                    onUpdateSeat(idx, locale === 'en' ? { roleTitleEn: e.target.value } : { roleTitle: e.target.value })
+                  }
+                  placeholder={bi('Vai trò...', 'Role...')}
+                  className="md:col-span-4 h-7 px-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px]"
+                />
+                <select
+                  value={seat.provider}
+                  onChange={(e) => {
+                    const prov = e.target.value as LlmProviderId;
+                    onUpdateSeat(idx, { provider: prov, model: PROVIDER_DEFAULT_MODELS[prov] });
+                  }}
+                  className="md:col-span-2 h-7 px-1.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px]"
+                >
+                  <option value="gemini">Gemini</option>
+                  <option value="groq">Groq</option>
+                  <option value="cloudflare">Cloudflare</option>
+                  <option value="openrouter">OpenRouter</option>
+                </select>
+                <input
+                  value={locale === 'en' ? seat.handoffRuleEn || seat.handoffRule : seat.handoffRule}
+                  onChange={(e) =>
+                    onUpdateSeat(idx, locale === 'en' ? { handoffRuleEn: e.target.value } : { handoffRule: e.target.value })
+                  }
+                  placeholder={bi('Luật bàn giao...', 'Handoff rule...')}
+                  className="md:col-span-3 h-7 px-2 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px]"
+                />
+                <button
+                  type="button"
+                  onClick={() => onRemoveSeat(seat.seatName)}
+                  disabled={scenario.seats.length <= 1}
+                  title={bi('Xóa ghế AI', 'Remove AI seat')}
+                  className="md:col-span-1 h-7 px-2 rounded border border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--status-danger)] disabled:opacity-40 inline-flex items-center justify-center cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              data-testid="s12-save-scenario-btn"
+              onClick={onSaveScenario}
+              className="h-8 px-3 rounded-[var(--ui-radius-xs)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-semibold text-[11.5px] inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>{bi('Lưu (:8001)', 'Save (:8001)')}</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
 
 interface S12RosterBarProps {
   seats: RoomSeatConfig[];
+  totalSeatsCount: number;
+  addAiOpen: boolean;
   newAgentName: string;
   newAgentRole: string;
   newAgentProvider: LlmProviderId;
@@ -151,10 +272,13 @@ interface S12RosterBarProps {
   onRoleChange: (v: string) => void;
   onProviderChange: (v: LlmProviderId) => void;
   onAddAgent: () => void;
+  onRemoveSeat: (seatName: string) => void;
 }
 
 export const S12RosterBar: React.FC<S12RosterBarProps> = ({
   seats,
+  totalSeatsCount,
+  addAiOpen,
   newAgentName,
   newAgentRole,
   newAgentProvider,
@@ -162,53 +286,80 @@ export const S12RosterBar: React.FC<S12RosterBarProps> = ({
   onRoleChange,
   onProviderChange,
   onAddAgent,
-}) => (
-  <div className="flex flex-wrap items-center gap-1.5">
-    <span className="px-2.5 py-1 rounded-[var(--ui-radius-xs)] border border-[var(--accent-primary)] bg-[var(--bg-elevated)] font-mono-tech text-[11px] font-bold">
-      #0 RON (Chủ tọa)
-    </span>
-    {seats.map((seat, idx) => (
-      <span
-        key={seat.seatName}
-        title={`${seat.roleTitle} (${seat.provider}/${seat.model})`}
-        className="px-2.5 py-1 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tech text-[11px]"
-      >
-        #{idx + 1} {seat.seatName} · {seat.roleTitle}
-      </span>
-    ))}
-    <input
-      data-testid="s12-add-agent-input"
-      value={newAgentName}
-      onChange={(e) => onNameChange(e.target.value)}
-      placeholder="Tên AI (vd KILO-1)"
-      className="h-7 px-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11.5px] w-32"
-    />
-    <input
-      data-testid="s12-add-role-input"
-      value={newAgentRole}
-      onChange={(e) => onRoleChange(e.target.value)}
-      placeholder="Vai trò (vd Pháp chế)..."
-      className="h-7 px-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11.5px] w-36"
-    />
-    <select
-      aria-label="Hãng LLM cho AI mới"
-      value={newAgentProvider}
-      onChange={(e) => onProviderChange(e.target.value as LlmProviderId)}
-      className="h-7 px-1.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11px]"
-    >
-      <option value="openrouter">OpenRouter</option>
-      <option value="gemini">Gemini</option>
-      <option value="groq">Groq</option>
-      <option value="cloudflare">Cloudflare</option>
-    </select>
-    <button
-      type="button"
-      data-testid="s12-add-agent-btn"
-      onClick={onAddAgent}
-      className="h-7 px-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[11.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-    >
-      <Plus className="w-3 h-3" />
-      <span>Thêm AI</span>
-    </button>
-  </div>
-);
+  onRemoveSeat,
+}) => {
+  const { locale, bi } = useI18n();
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap">
+        <span className="shrink-0 px-2.5 py-1 rounded-[var(--ui-radius-xs)] border border-[var(--accent-primary)] bg-[var(--bg-elevated)] font-mono-tech text-[11px] font-bold">
+          {bi('#0 RON (Chủ tọa)', '#0 RON (Chair)')}
+        </span>
+        {seats.map((seat, idx) => (
+          <span
+            key={seat.seatName}
+            title={`${getLocalizedSeatRole(seat, locale)} (${seat.provider}/${seat.model})`}
+            className="shrink-0 inline-flex items-center gap-1.5 px-2 py-1 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tech text-[11px]"
+          >
+            <span>#{idx + 1} {seat.seatName} · {getLocalizedSeatRole(seat, locale)}</span>
+            {totalSeatsCount > 1 && (
+              <button
+                type="button"
+                data-testid={`s12-remove-seat-${seat.seatName}`}
+                onClick={() => onRemoveSeat(seat.seatName)}
+                aria-label={bi(`Xóa ${seat.seatName}`, `Remove ${seat.seatName}`)}
+                className="text-[var(--text-muted)] hover:text-[var(--status-danger)] cursor-pointer"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </span>
+        ))}
+        {seats.length === 0 && (
+          <span className="text-[11px] text-[var(--text-muted)] italic px-1">
+            {bi('Không có ghế khớp bộ lọc.', 'No seats match current filter.')}
+          </span>
+        )}
+      </div>
+
+      {addAiOpen && (
+        <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+          <input
+            data-testid="s12-add-agent-input"
+            value={newAgentName}
+            onChange={(e) => onNameChange(e.target.value)}
+            placeholder={bi('Tên AI (vd KILO-1)', 'AI name (e.g. KILO-1)')}
+            className="h-7 px-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11.5px] w-32"
+          />
+          <input
+            data-testid="s12-add-role-input"
+            value={newAgentRole}
+            onChange={(e) => onRoleChange(e.target.value)}
+            placeholder={bi('Vai trò (vd Pháp chế)', 'Role (e.g. Compliance)')}
+            className="h-7 px-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11.5px] w-36"
+          />
+          <select
+            aria-label={bi('Hãng LLM', 'LLM Provider')}
+            value={newAgentProvider}
+            onChange={(e) => onProviderChange(e.target.value as LlmProviderId)}
+            className="h-7 px-1.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px]"
+          >
+            <option value="openrouter">OpenRouter</option>
+            <option value="gemini">Gemini</option>
+            <option value="groq">Groq</option>
+            <option value="cloudflare">Cloudflare</option>
+          </select>
+          <button
+            type="button"
+            data-testid="s12-add-agent-btn"
+            onClick={onAddAgent}
+            className="h-7 px-2.5 rounded-[var(--ui-radius-xs)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[11.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+          >
+            <Plus className="w-3 h-3" />
+            <span>{bi('Xác nhận thêm', 'Confirm Add')}</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};

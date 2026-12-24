@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { FileSpreadsheet, Paperclip, Send, ShieldCheck } from 'lucide-react';
+import { useI18n } from '../../i18n/I18nContext';
 import type { ParsedAttachment } from './s1ChatAttachments';
 
 interface S11ComposerFooterProps {
@@ -29,6 +30,7 @@ export const S11ComposerFooter: React.FC<S11ComposerFooterProps> = ({
   onExportHtml,
   onCreateWrk,
 }) => {
+  const { bi } = useI18n();
   const [urlInput, setUrlInput] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -65,13 +67,13 @@ export const S11ComposerFooter: React.FC<S11ComposerFooterProps> = ({
           className="h-7 px-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] inline-flex items-center gap-1 cursor-pointer"
         >
           <Paperclip className="w-3.5 h-3.5" />
-          <span>Đính kèm Đa Đầu vào</span>
+          <span>{bi('Đính kèm', 'Attach')}</span>
         </button>
         <input
           type="url"
           value={urlInput}
           onChange={(e) => setUrlInput(e.target.value)}
-          placeholder="Dán URL..."
+          placeholder={bi('Dán URL...', 'Paste URL...')}
           className="h-7 px-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11.5px] w-40"
         />
         <button
@@ -79,7 +81,7 @@ export const S11ComposerFooter: React.FC<S11ComposerFooterProps> = ({
           onClick={handleAddUrl}
           className="h-7 px-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] cursor-pointer"
         >
-          Thêm URL
+          {bi('Thêm URL', 'Add URL')}
         </button>
         {attachments.map((att) => (
           <span
@@ -98,7 +100,7 @@ export const S11ComposerFooter: React.FC<S11ComposerFooterProps> = ({
           value={draft}
           onChange={(e) => onDraftChange(e.target.value)}
           rows={2}
-          placeholder="Nhập lệnh cho AI (giữ mạch hội thoại, kiểm tra tool_registry, hoặc dán Traceback)..."
+          placeholder={bi('Nhập lệnh cho AI...', 'Message AI...')}
           className="flex-1 p-2 rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[13px]"
         />
         <button
@@ -109,7 +111,7 @@ export const S11ComposerFooter: React.FC<S11ComposerFooterProps> = ({
           className="px-4 rounded-[var(--ui-radius-xs)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] font-semibold text-[12.5px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <Send className="w-3.5 h-3.5" />
-          <span>{sending ? 'Đang gửi' : 'Gửi'}</span>
+          <span>{sending ? bi('Đang gửi', 'Sending') : bi('Gửi', 'Send')}</span>
         </button>
       </div>
 
@@ -122,14 +124,14 @@ export const S11ComposerFooter: React.FC<S11ComposerFooterProps> = ({
             className="h-7 px-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] inline-flex items-center gap-1 cursor-pointer"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>Xuất CSV UTF-8</span>
+            <span>{bi('Xuất CSV', 'Export CSV')}</span>
           </button>
           <button
             type="button"
             onClick={onExportHtml}
             className="h-7 px-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] cursor-pointer"
           >
-            Xuất HTML
+            {bi('Xuất HTML', 'Export HTML')}
           </button>
           <button
             type="button"
@@ -138,7 +140,7 @@ export const S11ComposerFooter: React.FC<S11ComposerFooterProps> = ({
             className="h-7 px-2.5 rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] font-semibold inline-flex items-center gap-1 cursor-pointer"
           >
             <ShieldCheck className="w-3.5 h-3.5 text-[var(--status-ok)]" />
-            <span>Tạo phiếu WRK-*</span>
+            <span>{bi('Tạo WRK-*', 'New WRK-*')}</span>
           </button>
         </div>
         {exportReceipt && (

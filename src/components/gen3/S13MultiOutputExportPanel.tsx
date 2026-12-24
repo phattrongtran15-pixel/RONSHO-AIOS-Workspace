@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { FileCode2, FileSpreadsheet, ShieldCheck } from 'lucide-react';
+import { useI18n } from '../../i18n/I18nContext';
 import { downloadTextFile, fetchBridge8001, sha256Hex } from '../../services/bridge8001Client';
 import { LATEST_EXTRACT_KEY } from './s1ChatHelpers';
 
 export const S13MultiOutputExportPanel: React.FC = () => {
+  const { bi } = useI18n();
   const [contentText, setContentText] = useState<string>(() => {
     try {
       const raw = localStorage.getItem(LATEST_EXTRACT_KEY);
@@ -71,7 +73,7 @@ export const S13MultiOutputExportPanel: React.FC = () => {
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-[15px] font-bold text-[var(--text-primary)]">
-          Xuất Đa Đầu ra Thành phẩm (CSV UTF-8 / HTML / Phiếu WRK-*)
+          {bi('Xuất Thành phẩm (CSV / HTML / WRK-*)', 'Export Deliverables (CSV / HTML / WRK-*)')}
         </h2>
         <span className="font-mono-tech text-[11px] text-[var(--text-muted)]">B07 + SHA-256</span>
       </div>
@@ -92,7 +94,7 @@ export const S13MultiOutputExportPanel: React.FC = () => {
           className="h-8 px-3 rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
         >
           <FileSpreadsheet className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-          <span>Xuất CSV UTF-8</span>
+          <span>{bi('Xuất CSV UTF-8', 'Export CSV UTF-8')}</span>
         </button>
         <button
           type="button"
@@ -101,7 +103,7 @@ export const S13MultiOutputExportPanel: React.FC = () => {
           className="h-8 px-3 rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
         >
           <FileCode2 className="w-3.5 h-3.5 text-[var(--status-info)]" />
-          <span>Xuất HTML</span>
+          <span>{bi('Xuất HTML', 'Export HTML')}</span>
         </button>
         <button
           type="button"
@@ -111,7 +113,7 @@ export const S13MultiOutputExportPanel: React.FC = () => {
           className="h-8 px-3 rounded-[var(--ui-radius-xs)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <ShieldCheck className="w-3.5 h-3.5" />
-          <span>{busy ? 'Đang tạo WRK...' : 'Tạo phiếu WRK-* vào work_register'}</span>
+          <span>{busy ? bi('Đang tạo...', 'Creating...') : bi('Tạo phiếu WRK-*', 'Create WRK-*')}</span>
         </button>
       </div>
 

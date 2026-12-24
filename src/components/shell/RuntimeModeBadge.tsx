@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Cloud, RefreshCw } from 'lucide-react';
+import { useI18n } from '../../i18n/I18nContext';
 import { isLocalHostname, probeRuntimeMode, useRuntimeMode } from '../../lib/runtimeAdapter';
 
 interface RuntimeModeBadgeProps {
@@ -7,6 +8,7 @@ interface RuntimeModeBadgeProps {
 }
 
 export const RuntimeModeBadge: React.FC<RuntimeModeBadgeProps> = ({ inline = false }) => {
+  const { bi } = useI18n();
   const runtime = useRuntimeMode();
   const [open, setOpen] = useState(false);
   const [probing, setProbing] = useState(false);
@@ -92,7 +94,7 @@ export const RuntimeModeBadge: React.FC<RuntimeModeBadgeProps> = ({ inline = fal
       {open && (
         <div
           role="dialog"
-          aria-label="Thông tin kết nối Workspace Runtime"
+          aria-label={bi('Thông tin kết nối Workspace Runtime', 'Workspace Runtime Connection Info')}
           className={`w-72 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3.5 text-[11.5px] shadow-2xl z-50 ${
             inline ? 'absolute right-0 top-full mt-2' : 'absolute right-0 bottom-full mb-2'
           }`}
@@ -119,7 +121,7 @@ export const RuntimeModeBadge: React.FC<RuntimeModeBadgeProps> = ({ inline = fal
               className="h-7 px-2.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-canvas)] hover:border-[var(--accent-primary)] text-[10.5px] font-mono-tech font-medium text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 shrink-0"
             >
               <RefreshCw className={`w-3 h-3 ${probing ? 'animate-spin' : ''}`} />
-              <span>Thử kết nối :8001</span>
+              <span>{bi('Thử kết nối :8001', 'Probe :8001')}</span>
             </button>
           </div>
         </div>

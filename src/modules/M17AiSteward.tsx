@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowLeft, FileText, Grid, MessageSquare } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { AiCommTab } from '../components/ai-workspace/AiCommTab';
 import { AiMoreToolsTab } from '../components/ai-workspace/AiMoreToolsTab';
@@ -10,6 +11,7 @@ import { S11ChatCommandPanel } from '../components/gen3/S11ChatCommandPanel';
 type S11ViewMode = 'GEN3_LIVE' | 'WORKSPACE_CLASSIC';
 
 export const M17AiSteward: React.FC = () => {
+  const { bi } = useI18n();
   const { pinnedIds, navState, togglePin, navigateTab, updateAiNavState } =
     useAiWorkspaceNavigation();
   const [chatView, setChatView] = useState<S11ViewMode>('GEN3_LIVE');
@@ -37,7 +39,7 @@ export const M17AiSteward: React.FC = () => {
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5" />
-            <span>Chat 1-1 (:8001)</span>
+            <span>{bi('Chat 1-1 (:8001)', '1-1 Chat (:8001)')}</span>
           </button>
           <button
             type="button"
@@ -50,21 +52,21 @@ export const M17AiSteward: React.FC = () => {
                 : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)] border border-[var(--border-hairline)]'
             }`}
           >
-            Workspace Chat Classic
+            {bi('Chat Cổ điển', 'Classic Chat')}
           </button>
           <button
             type="button"
             onClick={() => navigateTab('note', null)}
             className="shrink-0 h-7 px-2.5 rounded-[var(--radius-sm)] text-[11.5px] text-[var(--text-secondary)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] cursor-pointer"
           >
-            Note &amp; Soul
+            {bi('Sổ & Nhân cách', 'Note & Soul')}
           </button>
           <button
             type="button"
             onClick={() => navigateTab('more', navState.activeTool)}
             className="shrink-0 h-7 px-2.5 rounded-[var(--radius-sm)] text-[11.5px] text-[var(--text-secondary)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] cursor-pointer"
           >
-            More Tools
+            {bi('Công cụ', 'More Tools')}
           </button>
         </div>
 
@@ -103,18 +105,18 @@ export const M17AiSteward: React.FC = () => {
             className="h-7 px-2.5 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:border-[var(--accent-primary)] text-[12px] text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Quay lại Chat</span>
+            <span>{bi('Quay lại Chat', 'Back to Chat')}</span>
           </button>
           <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--text-primary)] truncate">
             {navState.tab === 'note' ? (
               <>
                 <FileText className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                <span>Note &amp; Soul 5-Tầng</span>
+                <span>{bi('Sổ & Nhân cách 5 tầng', '5-Layer Note & Soul')}</span>
               </>
             ) : (
               <>
                 <Grid className="w-3.5 h-3.5 text-[var(--status-info)]" />
-                <span>Kho công cụ mở rộng (More)</span>
+                <span>{bi('Kho công cụ mở rộng', 'Extended AI Tools')}</span>
               </>
             )}
           </span>
@@ -130,7 +132,7 @@ export const M17AiSteward: React.FC = () => {
                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
-            Note &amp; Soul
+            {bi('Sổ & Nhân cách', 'Note & Soul')}
           </button>
           <button
             type="button"
@@ -141,7 +143,7 @@ export const M17AiSteward: React.FC = () => {
                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
-            More Tools
+            {bi('Công cụ', 'More Tools')}
           </button>
         </div>
       </header>

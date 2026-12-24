@@ -8,6 +8,7 @@ import {
   SlidersHorizontal,
   Users,
 } from 'lucide-react';
+import { useI18n } from '../../i18n/I18nContext';
 import { AgentAvatar } from './AgentAvatar';
 import { STUDIO_AGENT_CHANNELS, type StudioAgentChannel } from './chatRichBlocks';
 import type { WsSessionItem } from './aiWorkspaceTypes';
@@ -67,6 +68,7 @@ export const ChatAgentsSidebar: React.FC<ChatAgentsSidebarProps> = ({
   resizable = false,
   onCollapse,
 }) => {
+  const { bi } = useI18n();
   const [query, setQuery] = useState('');
   const [filterTab, setFilterTab] = useState<'all' | 'unread'>('all');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
@@ -126,8 +128,8 @@ export const ChatAgentsSidebar: React.FC<ChatAgentsSidebarProps> = ({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm tác nhân, phiên chat..."
-            aria-label="Tìm tác nhân hoặc phiên chat"
+            placeholder={bi('Tìm bot, phiên chat...', 'Search bots, chats...')}
+            aria-label={bi('Tìm tác nhân hoặc phiên chat', 'Search agents or chats')}
             className="w-full h-8 pl-8 pr-2.5 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--border-strong)]"
           />
         </div>
@@ -135,8 +137,8 @@ export const ChatAgentsSidebar: React.FC<ChatAgentsSidebarProps> = ({
           type="button"
           data-testid="sidebar-new-chat-btn"
           onClick={onNewChat}
-          title="Tạo cuộc trò chuyện mới"
-          aria-label="Tạo cuộc trò chuyện mới"
+          title={bi('Tạo cuộc trò chuyện mới', 'New conversation')}
+          aria-label={bi('Tạo cuộc trò chuyện mới', 'New conversation')}
           className="w-8 h-8 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[var(--text-primary)] inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" strokeWidth={1.75} />
@@ -153,7 +155,7 @@ export const ChatAgentsSidebar: React.FC<ChatAgentsSidebarProps> = ({
               filterTab === 'all' ? 'border-[var(--text-primary)] text-[var(--text-primary)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
-            Tất cả
+            {bi('Tất cả', 'All')}
           </button>
           <button
             type="button"
@@ -163,7 +165,7 @@ export const ChatAgentsSidebar: React.FC<ChatAgentsSidebarProps> = ({
               filterTab === 'unread' ? 'border-[var(--text-primary)] text-[var(--text-primary)]' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <span>Chưa đọc</span>
+            <span>{bi('Chưa đọc', 'Unread')}</span>
             {totalUnread > 0 && (
               <span className="px-1.5 py-0.2 rounded-[var(--radius-pill)] bg-[var(--bg-elevated)] text-[10.5px] font-mono-tech text-[var(--text-secondary)]">
                 {totalUnread}
@@ -181,7 +183,7 @@ export const ChatAgentsSidebar: React.FC<ChatAgentsSidebarProps> = ({
           <div className="px-2 py-1 flex items-center justify-between text-[11.5px] font-medium text-[var(--text-muted)]">
             <span className="inline-flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5 text-[var(--accent-primary)]" strokeWidth={1.75} />
-              <span>Nhóm Chat ({channels.length})</span>
+              <span>{bi('Nhóm Chat', 'Group Chats')} ({channels.length})</span>
             </span>
             {onCreateChannel && (
               <button
@@ -190,7 +192,7 @@ export const ChatAgentsSidebar: React.FC<ChatAgentsSidebarProps> = ({
                 onClick={() => setNewChannelOpen((v) => !v)}
                 className="px-1.5 py-0.5 rounded-[var(--radius-xs)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[10.5px] text-[var(--text-primary)] cursor-pointer"
               >
-                + Nhóm
+                {bi('+ Nhóm', '+ Group')}
               </button>
             )}
           </div>
@@ -272,7 +274,7 @@ export const ChatAgentsSidebar: React.FC<ChatAgentsSidebarProps> = ({
               <button type="button" onClick={() => toggleGroup(group)} className="w-full px-2 py-1 flex items-center justify-between text-[11.5px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer">
                 <span className="inline-flex items-center gap-1.5">
                   <Folder className="w-3.5 h-3.5 text-[var(--status-info)]" strokeWidth={1.75} />
-                  <span>{group === 'Launch' ? 'Chiến dịch & Đội hình' : 'Nghiên cứu'}</span>
+                  <span>{group === 'Launch' ? bi('Đội hình', 'Squad') : bi('Nghiên cứu', 'Research')}</span>
                 </span>
                 {isCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
               </button>

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { KeyRound, Lock, ShieldCheck, Sliders, Trash2, Wifi } from 'lucide-react';
+import { useI18n } from '../../i18n/I18nContext';
 import { fetchBridge8001, maskApiKeyLast4, sha256Hex } from '../../services/bridge8001Client';
 import { EIGHT_KEY_POOL } from './s1ChatHelpers';
 
@@ -11,6 +12,7 @@ interface MaskedKeyRecord {
 }
 
 export const Settings5GroupPanel: React.FC = () => {
+  const { bi } = useI18n();
   const [maskedKeys, setMaskedKeys] = useState<MaskedKeyRecord[]>(() =>
     EIGHT_KEY_POOL.map((k) => ({
       slotId: k.slotId,
@@ -87,10 +89,10 @@ export const Settings5GroupPanel: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-hairline)]">
         <h2 className="text-[16px] font-bold text-[var(--text-primary)] flex items-center gap-2">
           <Sliders className="w-4 h-4 text-[var(--accent-primary)]" />
-          <span>Cài đặt Hệ thống 5 Nhóm &amp; Che kín API Key (S6.3)</span>
+          <span>{bi('Cài đặt 5 Nhóm & Che kín Key', '5-Group Settings & Masked Keys')}</span>
         </h2>
         <span className="font-mono-tech text-[11px] text-[var(--text-muted)]">
-          100% Che kín khóa thô · B09 7-day Quarantine
+          {bi('Che kín 100% khóa thô · Cách ly B09', '100% Masked Keys · B09 Quarantine')}
         </span>
       </div>
 
@@ -101,7 +103,7 @@ export const Settings5GroupPanel: React.FC = () => {
         >
           <div className="flex items-center gap-2 text-[13px] font-bold">
             <ShieldCheck className="w-4 h-4 text-[var(--status-ok)]" />
-            <span>Nhóm 1: Hồ sơ Chủ quyền &amp; Luật GP-07</span>
+            <span>{bi('Nhóm 1: Chủ quyền & GP-07', 'Group 1: Sovereign & GP-07')}</span>
           </div>
           <div className="font-mono-tech text-[11.5px] text-[var(--text-secondary)]">
             Sovereign: RON_HUMAN_SOVEREIGN_ONLY · delegated_auto_accept: false
@@ -117,7 +119,7 @@ export const Settings5GroupPanel: React.FC = () => {
         >
           <div className="flex items-center gap-2 text-[13px] font-bold">
             <Sliders className="w-4 h-4 text-[var(--accent-primary)]" />
-            <span>Nhóm 3: Định tuyến Model, KV Cache &amp; Quota</span>
+            <span>{bi('Nhóm 3: Định tuyến & Quota', 'Group 3: Routing & Quota')}</span>
           </div>
           <label className="flex items-center gap-2 text-[12px] cursor-pointer">
             <input
@@ -125,7 +127,7 @@ export const Settings5GroupPanel: React.FC = () => {
               checked={autoFailover}
               onChange={(e) => setAutoFailover(e.target.checked)}
             />
-            <span>Tự trượt sang khóa sống &lt;1.5s kèm Continuity Buffer</span>
+            <span>{bi('Tự trượt khóa sống <1.5s', 'Auto-failover <1.5s with Continuity Buffer')}</span>
           </label>
           <div className="font-mono-tech text-[11px] text-[var(--text-muted)]">
             Phanh Quota: Five-Hour &lt; 25% san tải · Weekly &lt; 15% đóng băng
@@ -139,7 +141,7 @@ export const Settings5GroupPanel: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[13px] font-bold">
               <KeyRound className="w-4 h-4 text-[var(--accent-primary)]" />
-              <span>Nhóm 2: 8 Khóa API &amp; 4 Hãng LLM (Chỉ hiện 4 ký tự cuối)</span>
+              <span>{bi('Nhóm 2: 8 Khóa API / 4 Hãng', 'Group 2: 8 Keys / 4 Vendors')}</span>
             </div>
             <span className="font-mono-tech text-[10.5px] text-[var(--status-ok)] inline-flex items-center gap-1">
               <Lock className="w-3 h-3" />
@@ -190,7 +192,7 @@ export const Settings5GroupPanel: React.FC = () => {
               data-testid="s63-save-key-btn"
               className="h-8 px-3 rounded-[var(--ui-radius-xs)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] text-[12px] font-semibold cursor-pointer"
             >
-              Lưu &amp; Che kín
+              {bi('Lưu & Che kín', 'Save & Mask')}
             </button>
           </form>
         </article>
@@ -201,7 +203,7 @@ export const Settings5GroupPanel: React.FC = () => {
         >
           <div className="flex items-center gap-2 text-[13px] font-bold">
             <Wifi className="w-4 h-4 text-[var(--status-info)]" />
-            <span>Nhóm 4: Kết nối Bridge :8001, MCP &amp; CLI Fleet</span>
+            <span>{bi('Nhóm 4: Bridge :8001 & MCP', 'Group 4: Bridge :8001 & MCP')}</span>
           </div>
           <div className="font-mono-tech text-[11.5px] text-[var(--text-secondary)]">
             Endpoint: http://127.0.0.1:8001 · {bridgeFingerprint}
@@ -214,7 +216,7 @@ export const Settings5GroupPanel: React.FC = () => {
         >
           <div className="flex items-center gap-2 text-[13px] font-bold">
             <Trash2 className="w-4 h-4 text-[var(--status-warn)]" />
-            <span>Nhóm 5: Địa chính Zero-Orphan &amp; Cách ly 7 ngày (B09)</span>
+            <span>{bi('Nhóm 5: Cách ly 7 ngày (B09)', 'Group 5: 7-Day Quarantine (B09)')}</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -229,7 +231,7 @@ export const Settings5GroupPanel: React.FC = () => {
               onClick={() => void handleQuarantineDraft()}
               className="h-8 px-3 rounded-[var(--ui-radius-xs)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[11.5px] font-semibold cursor-pointer"
             >
-              Dọn nháp vào Cách ly 7 ngày
+              {bi('Đưa vào Cách ly', 'Move to Quarantine')}
             </button>
           </div>
           {quarantineReceipt && (

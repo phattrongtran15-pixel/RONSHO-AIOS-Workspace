@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowUpRight, FolderOpen, ShieldCheck } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 import { useControlCenter } from '../state/ControlCenterContext';
 import { useA2AProtocol } from '../state/A2AProtocolContext';
 import { CircuitProbePanel } from './CircuitProbePanel';
@@ -37,99 +38,31 @@ export type MoreSubReportId =
 interface SubReportMeta {
   code: string;
   title: string;
+  titleEn: string;
   subtitle: string;
+  subtitleEn: string;
   originLabel: string;
+  originLabelEn: string;
   originModule: ModuleId;
 }
 
 const SUB_REPORT_META: Record<MoreSubReportId, SubReportMeta> = {
-  M07_VERIFICATION: {
-    code: 'QA-LEDGER',
-    title: 'Kiểm định Chất lượng Độc lập',
-    subtitle: 'Sổ biên lai xác minh độc lập và các hạng mục chờ nghiệm thu chéo.',
-    originLabel: 'Quản lý Công việc & Phê duyệt',
-    originModule: 'M03_WORK',
-  },
-  M05_SAFETY_LOCKS: {
-    code: 'LOCKS',
-    title: 'Phiên AI & Khóa Tệp Độc quyền',
-    subtitle: 'Phiên tác nhân AI đang kết nối, khóa tệp FCFS và giải phóng khóa.',
-    originLabel: 'Giám sát Sức khỏe Hệ thống',
-    originModule: 'M16_SELF_HEALTH',
-  },
-  M06_RUNTIME_OPS: {
-    code: 'UPTIME-OPS',
-    title: 'Hạ tầng Mạng, Uptime & Hiệu suất',
-    subtitle: 'Độ trễ API đa chặng, Uptime dịch vụ 24h và chốt ngắt khẩn cấp.',
-    originLabel: 'Giám sát Sức khỏe Hệ thống',
-    originModule: 'M16_SELF_HEALTH',
-  },
-  M12_A2A_INSPECTOR: {
-    code: 'AGENTS-DLQ',
-    title: 'Liên kết Tác nhân & Sự cố',
-    subtitle: 'Đội tác nhân AI (A2A), hàng đợi lỗi DLQ và sự cố hạ tầng đang mở.',
-    originLabel: 'Giám sát Sức khỏe Hệ thống',
-    originModule: 'M16_SELF_HEALTH',
-  },
-  SUB_CIRCUIT_PROBE: {
-    code: 'PROBES',
-    title: 'Kiểm thử Chủ động (Synthetic Probes)',
-    subtitle: 'Kiểm thử chủ động 3 lớp: Tự động hóa, 10 Khối lõi và Cấu hình.',
-    originLabel: 'Giám sát Sức khỏe Hệ thống',
-    originModule: 'M16_SELF_HEALTH',
-  },
-  SUB_CODE_TOPOLOGY: {
-    code: 'CODE-DEPS',
-    title: 'Bản đồ Phụ thuộc Mã nguồn',
-    subtitle: 'Cây phụ thuộc mã nguồn (AST), tuyến API, bảng DB và Blast Radius.',
-    originLabel: 'Kiến trúc Hệ thống',
-    originModule: 'M08_ARCHITECTURE',
-  },
-  SUB_MCP_BRIDGE: {
-    code: 'MCP-GW',
-    title: 'Cổng Kết nối MCP & Tích hợp',
-    subtitle: 'Hồ sơ Cổng MCP đa phiên (Gateway) và tích hợp 6 nhóm công cụ.',
-    originLabel: 'Kiến trúc Hệ thống',
-    originModule: 'M08_ARCHITECTURE',
-  },
-  SUB_BIN_GUARDIAN: {
-    code: 'HYGIENE',
-    title: 'Cách ly & Dọn dẹp Hệ thống',
-    subtitle: 'Khu vực cách ly tệp (Quarantine), tài liệu chưa đăng ký và dọn dẹp.',
-    originLabel: 'Kiến trúc Hệ thống',
-    originModule: 'M08_ARCHITECTURE',
-  },
-  SUB_AI_NOTE_SOUL: {
-    code: 'AI-MEMORY',
-    title: 'Bộ nhớ & Nhân cách AI',
-    subtitle: 'Sổ tay tri thức ngữ cảnh 5 tầng và bộ nguyên tắc vận hành cho trợ lý AI.',
-    originLabel: 'Trợ lý AI & Hội thoại',
-    originModule: 'M17_AI_STEWARD',
-  },
-  SUB_AI_MORE_TOOLS: {
-    code: 'AI-TOOLS',
-    title: 'Tiện ích AI Mở rộng',
-    subtitle: 'API Key · Pipeline · Không gian · Kế hoạch · 24/7 · Fleet · Plugins.',
-    originLabel: 'Trợ lý AI & Hội thoại',
-    originModule: 'M17_AI_STEWARD',
-  },
-  SUB_LIVING_ARCH_V2: {
-    code: 'ARCH-REF',
-    title: 'Hồ sơ Kiến trúc 4 Tầng & Cổng MCP',
-    subtitle: 'Sơ đồ AIOS 4 Tầng + 2 Ray, Cổng MCP (:8001) và đồ thị 14 nút.',
-    originLabel: 'Kiến trúc Sống & Hợp đồng',
-    originModule: 'M08_ARCHITECTURE',
-  },
-  SUB_GOVERNANCE_RULES: {
-    code: 'GOV-SCAN',
-    title: 'Máy Quét Rule Governance & Runtime',
-    subtitle: 'Quét đèn Xanh-Vàng-Đỏ thời gian thực 8 Hợp đồng, Gen 3 Seal & Cầu Dao 1-1.',
-    originLabel: 'Kiến trúc Sống & Hợp đồng',
-    originModule: 'M08_ARCHITECTURE',
-  },
+  M07_VERIFICATION: { code: 'QA-LEDGER', title: 'Trạm Kiểm Định Độc Lập GP-07', titleEn: 'GP-07 Independent QA Station', subtitle: 'Biên lai kiểm định chéo và trạng thái sẵn sàng chốt.', subtitleEn: 'Cross-family QA receipts and acceptance readiness.', originLabel: 'Cổng Duyệt', originLabelEn: 'Work Gate', originModule: 'M03_WORK' },
+  M05_SAFETY_LOCKS: { code: 'LOCKS', title: 'Phiên AI & Khóa Tệp Độc Quyền', titleEn: 'AI Sessions & File Locks', subtitle: 'Phiên đang kết nối và khóa tệp FCFS.', subtitleEn: 'Active AI sessions and FCFS file locks.', originLabel: 'Sức khỏe', originLabelEn: 'System Health', originModule: 'M16_SELF_HEALTH' },
+  M06_RUNTIME_OPS: { code: 'UPTIME-OPS', title: 'Hạ Tầng Mạng & Uptime', titleEn: 'Network & Runtime Ops', subtitle: 'Độ trễ API đa chặng và cổng dịch vụ.', subtitleEn: 'Multi-hop API latency and live services.', originLabel: 'Sức khỏe', originLabelEn: 'System Health', originModule: 'M16_SELF_HEALTH' },
+  M12_A2A_INSPECTOR: { code: 'AGENTS-DLQ', title: 'Liên Kết Tác Nhân & DLQ', titleEn: 'Agent Links & DLQ', subtitle: 'Đội hình A2A, hàng đợi lỗi DLQ và sự cố.', subtitleEn: 'A2A agent fleet, DLQ queue and incidents.', originLabel: 'Sức khỏe', originLabelEn: 'System Health', originModule: 'M16_SELF_HEALTH' },
+  SUB_CIRCUIT_PROBE: { code: 'PROBES', title: 'Kiểm Thử Chủ Động (Probes)', titleEn: 'Synthetic Health Probes', subtitle: 'Kiểm thử tự động hóa, 10 Khối và Cấu hình.', subtitleEn: '3-layer synthetic probes across core blocks.', originLabel: 'Sức khỏe', originLabelEn: 'System Health', originModule: 'M16_SELF_HEALTH' },
+  SUB_CODE_TOPOLOGY: { code: 'CODE-DEPS', title: 'Bản Đồ Phụ Thuộc Mã Nguồn', titleEn: 'Code Dependency Map', subtitle: 'Đồ thị phụ thuộc AST, API và DB.', subtitleEn: 'AST, API and DB dependency graph.', originLabel: 'Kiến trúc', originLabelEn: 'Architecture', originModule: 'M08_ARCHITECTURE' },
+  SUB_MCP_BRIDGE: { code: 'MCP-GW', title: 'Cổng Kết Nối MCP Đa Phiên', titleEn: 'MCP Gateway & Integrations', subtitle: 'Hồ sơ Cổng MCP và 6 nhóm công cụ.', subtitleEn: 'Multi-session MCP gateway and tools.', originLabel: 'Kiến trúc', originLabelEn: 'Architecture', originModule: 'M08_ARCHITECTURE' },
+  SUB_BIN_GUARDIAN: { code: 'HYGIENE', title: 'Cách Ly & Dọn Dẹp B09', titleEn: 'B09 Quarantine & Hygiene', subtitle: 'Vùng cách ly 7 ngày và rà soát tệp.', subtitleEn: '7-day quarantine and territory hygiene.', originLabel: 'Kiến trúc', originLabelEn: 'Architecture', originModule: 'M08_ARCHITECTURE' },
+  SUB_AI_NOTE_SOUL: { code: 'AI-MEMORY', title: 'Bộ Nhớ & Nhân Cách AI 5 Tầng', titleEn: '5-Layer AI Memory & Soul', subtitle: 'Tri thức truyền thừa và nguyên tắc vận hành.', subtitleEn: 'Lineage memory and AI operating rules.', originLabel: 'Trợ lý AI', originLabelEn: 'AI Chat', originModule: 'M17_AI_STEWARD' },
+  SUB_AI_MORE_TOOLS: { code: 'AI-TOOLS', title: 'Tiện Ích AI Mở Rộng', titleEn: 'Extended AI Utilities', subtitle: 'Keys · Pipeline · Spaces · Fleet · Plugins.', subtitleEn: 'Keys · Pipeline · Spaces · Fleet · Plugins.', originLabel: 'Trợ lý AI', originLabelEn: 'AI Chat', originModule: 'M17_AI_STEWARD' },
+  SUB_LIVING_ARCH_V2: { code: 'ARCH-REF', title: 'Hồ Sơ Kiến Trúc 4 Tầng & MCP', titleEn: '4-Layer Architecture & MCP', subtitle: 'Sơ đồ AIOS 4 Tầng + 2 Ray & cổng :8001.', subtitleEn: '4-layer + 2-rail blueprint and :8001 MCP.', originLabel: 'Kiến trúc', originLabelEn: 'Architecture', originModule: 'M08_ARCHITECTURE' },
+  SUB_GOVERNANCE_RULES: { code: 'GOV-SCAN', title: 'Máy Quét Tuân Thủ Rule', titleEn: 'Governance Rule Scanner', subtitle: 'Quét Xanh-Vàng-Đỏ 8 Hợp đồng & Gen 3.', subtitleEn: 'Live Green-Yellow-Red compliance scan.', originLabel: 'Kiến trúc', originLabelEn: 'Architecture', originModule: 'M08_ARCHITECTURE' },
 };
 
 const StandaloneGp07View: React.FC = () => {
+  const { bi } = useI18n();
   const { snapshot, selectEntity } = useControlCenter();
   const [dedup, setDedup] = useState(true);
 
@@ -271,6 +204,7 @@ const StandaloneAiMoreToolsView: React.FC = () => {
 };
 
 export const MoreSubReportHost: React.FC<{ reportId: MoreSubReportId }> = ({ reportId }) => {
+  const { bi } = useI18n();
   const { snapshot, selectEntity, navigate } = useControlCenter();
   const { dataset: a2a } = useA2AProtocol();
   const meta = SUB_REPORT_META[reportId];
@@ -329,22 +263,20 @@ export const MoreSubReportHost: React.FC<{ reportId: MoreSubReportId }> = ({ rep
           : 'max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4'
       }
     >
-      <header className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <header className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 font-mono-tech text-[10.5px] uppercase tracking-[0.08em] text-[var(--accent-kicker)]">
             <span className="inline-flex items-center gap-1 font-bold">
               <FolderOpen className="w-3.5 h-3.5" />
-              MORE
+              {meta.code}
             </span>
             <span className="text-[var(--text-muted)]">·</span>
-            <span>{meta.code}</span>
-            <span className="text-[var(--text-muted)]">·</span>
-            <span className="text-[var(--text-muted)]">Tách từ: {meta.originLabel}</span>
+            <span className="text-[var(--text-muted)]">{bi(meta.originLabel, meta.originLabelEn)}</span>
           </div>
-          <h1 className="mt-0.5 font-display text-[20px] sm:text-[22px] font-semibold tracking-tight text-[var(--text-primary)]">
-            {meta.title}
+          <h1 className="mt-0.5 font-display text-[19px] sm:text-[21px] font-semibold tracking-tight text-[var(--text-primary)]">
+            {bi(meta.title, meta.titleEn)}
           </h1>
-          <p className="text-[12.5px] text-[var(--text-secondary)]">{meta.subtitle}</p>
+          <p className="text-[12px] text-[var(--text-secondary)]">{bi(meta.subtitle, meta.subtitleEn)}</p>
         </div>
 
         <button
@@ -352,7 +284,7 @@ export const MoreSubReportHost: React.FC<{ reportId: MoreSubReportId }> = ({ rep
           onClick={() => navigate(meta.originModule)}
           className="h-8 px-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] text-[12px] font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
         >
-          <span>Mở trang gốc ({meta.originLabel})</span>
+          <span>{bi(meta.originLabel, meta.originLabelEn)}</span>
           <ArrowUpRight className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
         </button>
       </header>

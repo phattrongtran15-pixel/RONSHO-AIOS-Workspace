@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { useControlCenter } from '../../state/ControlCenterContext';
+import { useI18n } from '../../i18n/I18nContext';
 import { useSettings } from '../../state/SettingsContext';
 import { useAiosAdapter } from '../../state/AiosAdapterContext';
 import { useSteward } from '../../state/StewardContext';
@@ -23,6 +24,7 @@ interface RonDynamicIslandProps {
 }
 
 export const RonDynamicIsland: React.FC<RonDynamicIslandProps> = ({ inline = false }) => {
+  const { bi } = useI18n();
   const { settings, openSettings } = useSettings();
   const { snapshot, navigate, isRefreshing, deepFocusMode, presentationMode } = useControlCenter();
   const { connectionBadge, isWriteBlocked, testConnection } = useAiosAdapter();
@@ -88,7 +90,7 @@ export const RonDynamicIsland: React.FC<RonDynamicIslandProps> = ({ inline = fal
         data-testid="dynamic-island-pill"
         onClick={() => setExpanded((prev) => !prev)}
         aria-expanded={expanded}
-        aria-label="Mở Đảo Động trạng thái hệ thống"
+        aria-label={bi('Mở Đảo Động trạng thái hệ thống', 'Toggle System Status Island')}
         className="pointer-events-auto h-8 px-3 rounded-full border border-[var(--border-strong)] openbot-glass-panel shadow-sm inline-flex items-center gap-2 cursor-pointer openbot-sliding-tab hover:border-[var(--accent-primary)]"
       >
         <span className="relative w-5 h-5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-hairline)] inline-flex items-center justify-center shrink-0">
@@ -128,7 +130,7 @@ export const RonDynamicIsland: React.FC<RonDynamicIslandProps> = ({ inline = fal
       {expanded && (
         <section
           role="dialog"
-          aria-label="Chi tiết Đảo Động RON-SHO"
+          aria-label={bi('Chi tiết Đảo Động RON-SHO', 'RON-SHO Dynamic Island')}
           className={`pointer-events-auto mt-2 w-88 rounded-2xl border border-[var(--border-strong)] openbot-glass-panel shadow-2xl overflow-hidden openbot-sliding-tab ${
             inline ? 'absolute top-full left-1/2 -translate-x-1/2 z-50' : ''
           }`}
@@ -137,13 +139,13 @@ export const RonDynamicIsland: React.FC<RonDynamicIslandProps> = ({ inline = fal
             <div className="flex items-center gap-2 min-w-0">
               <Activity className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
               <span className="text-[12.5px] font-bold text-[var(--text-primary)] truncate">
-                Nhịp Sống Hệ Thống · GP-07
+                {bi('Nhịp Sống Hệ Thống · GP-07', 'System Pulse · GP-07')}
               </span>
             </div>
             <button
               type="button"
               onClick={() => setExpanded(false)}
-              aria-label="Thu gọn Đảo Động"
+              aria-label={bi('Thu gọn', 'Collapse')}
               className="w-6 h-6 rounded-md border border-[var(--border-hairline)] hover:border-[var(--border-strong)] inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
@@ -152,7 +154,7 @@ export const RonDynamicIsland: React.FC<RonDynamicIslandProps> = ({ inline = fal
 
           <div className="p-3 grid grid-cols-3 gap-2 border-b border-[var(--border-hairline)]">
             <div className="p-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
-              <div className="text-[10px] text-[var(--text-muted)]">Cầu :8001</div>
+              <div className="text-[10px] text-[var(--text-muted)]">{bi('Cầu :8001', 'Bridge :8001')}</div>
               <div
                 className="font-mono-tech text-[12px] font-bold mt-0.5 truncate"
                 style={{ color: statusColor }}
@@ -161,24 +163,24 @@ export const RonDynamicIsland: React.FC<RonDynamicIslandProps> = ({ inline = fal
               </div>
             </div>
             <div className="p-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
-              <div className="text-[10px] text-[var(--text-muted)]">Chờ Ron</div>
+              <div className="text-[10px] text-[var(--text-muted)]">{bi('Chờ Ron', 'Needs Ron')}</div>
               <div className="font-mono-tech text-[12px] font-bold text-[var(--text-primary)] mt-0.5">
-                {needsRonCount} việc
+                {needsRonCount} {bi('việc', 'items')}
               </div>
             </div>
             <div className="p-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
-              <div className="text-[10px] text-[var(--text-muted)]">Phiên AI</div>
+              <div className="text-[10px] text-[var(--text-muted)]">{bi('Phiên AI', 'AI Sessions')}</div>
               <div className="font-mono-tech text-[12px] font-bold text-[var(--text-primary)] mt-0.5">
-                {activeSessions} đang mở
+                {activeSessions} {bi('mở', 'open')}
               </div>
             </div>
           </div>
 
           <div className="px-3 py-2.5 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-[10.5px] text-[var(--text-muted)]">Agent đang ghim</div>
+              <div className="text-[10.5px] text-[var(--text-muted)]">{bi('Agent đang ghim', 'Pinned Agent')}</div>
               <div className="text-[12px] font-semibold text-[var(--text-primary)] truncate">
-                {activeAgent?.name || 'Trợ lý Hệ thống'}
+                {activeAgent?.name || bi('Trợ lý Hệ thống', 'System Steward')}
               </div>
             </div>
             <button
@@ -186,16 +188,16 @@ export const RonDynamicIsland: React.FC<RonDynamicIslandProps> = ({ inline = fal
               onClick={() => void testConnection()}
               className="h-7 px-2.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer shrink-0"
             >
-              Đo lại :8001
+              {bi('Đo lại :8001', 'Re-probe :8001')}
             </button>
           </div>
 
           <div className="p-2.5 grid grid-cols-2 gap-1.5">
             {[
-              { id: 'M16_SELF_HEALTH' as const, label: 'SYS-05 Sức khỏe', icon: ShieldCheck },
-              { id: 'M14_AGENT_LIVE_TRACE' as const, label: 'SYS-06 A2A/Swarm', icon: Cpu },
-              { id: 'M17_AI_STEWARD' as const, label: 'M17 Hội thoại AI', icon: Bot },
-              { id: 'M08_ARCHITECTURE' as const, label: 'SYS-07 Kiến trúc', icon: Layers },
+              { id: 'M16_SELF_HEALTH' as const, label: bi('Sức khỏe', 'Health'), icon: ShieldCheck },
+              { id: 'M14_AGENT_LIVE_TRACE' as const, label: bi('A2A Trace', 'A2A Trace'), icon: Cpu },
+              { id: 'M17_AI_STEWARD' as const, label: bi('Hội thoại AI', 'AI Chat'), icon: Bot },
+              { id: 'M08_ARCHITECTURE' as const, label: bi('Kiến trúc', 'Architecture'), icon: Layers },
             ].map((item) => {
               const Icon = item.icon;
               return (
@@ -220,7 +222,7 @@ export const RonDynamicIsland: React.FC<RonDynamicIslandProps> = ({ inline = fal
 
           <div className="px-3 py-2 border-t border-[var(--border-hairline)] flex items-center justify-between text-[11px]">
             <span className="text-[var(--text-muted)] truncate">
-              Áo: {settings.palette}
+              {bi('Chủ đề', 'Theme')}: {settings.palette}
             </span>
             <button
               type="button"
@@ -231,7 +233,7 @@ export const RonDynamicIsland: React.FC<RonDynamicIslandProps> = ({ inline = fal
               className="inline-flex items-center gap-1 text-[var(--accent-kicker)] hover:underline cursor-pointer shrink-0"
             >
               <Sliders className="w-3 h-3" />
-              <span>Đổi Giỏ Áo</span>
+              <span>{bi('Giao diện', 'Appearance')}</span>
             </button>
           </div>
         </section>
