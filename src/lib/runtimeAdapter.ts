@@ -12,7 +12,7 @@ export interface RuntimeProbeResult {
 
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
 const DEFAULT_HARNESS_URL = 'http://127.0.0.1:8001';
-const PING_TIMEOUT_MS = 1500;
+const PING_TIMEOUT_MS = 5000;
 const LOCAL_HARNESS_OPTIN_KEY = 'ronsho_local_harness_autoprobing';
 
 type ProbeListener = (res: RuntimeProbeResult) => void;
