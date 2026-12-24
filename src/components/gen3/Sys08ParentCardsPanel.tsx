@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Play, Pause, Search } from 'lucide-react';
 import { Sys08FormV2Panel } from './Sys08FormV2Panel';
+import { Sys08DiscoveryBoardPanel } from './Sys08DiscoveryBoardPanel';
 
 interface ZoneSpec {
   socket?: string;
@@ -63,7 +64,7 @@ interface Sys08TelemetryPayload {
 }
 
 type DotTone = 'GREEN' | 'YELLOW' | 'RED' | 'GRAY';
-type ViewTab = 'MATRIX' | 'FORM_V2';
+type ViewTab = 'MATRIX' | 'DISCOVERY' | 'FORM_V2';
 type DensityMode = 'FULL_3ROWS' | 'DOTS_ONLY';
 
 interface PointCell {
@@ -365,6 +366,17 @@ export const Sys08ParentCardsPanel: React.FC = () => {
             </button>
             <button
               type="button"
+              onClick={() => setTab('DISCOVERY')}
+              className={`h-6 px-2.5 rounded-[var(--radius-sm)] font-medium cursor-pointer ${
+                tab === 'DISCOVERY'
+                  ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)] font-semibold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              2. Bảng Quét 40 AI (4 Làn)
+            </button>
+            <button
+              type="button"
               onClick={() => setTab('FORM_V2')}
               className={`h-6 px-2.5 rounded-[var(--radius-sm)] font-medium cursor-pointer ${
                 tab === 'FORM_V2'
@@ -372,7 +384,7 @@ export const Sys08ParentCardsPanel: React.FC = () => {
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
-              2. Form JSON V2 &amp; Nạp Thẻ
+              3. Form JSON V2 &amp; Nạp Thẻ
             </button>
           </div>
 
@@ -408,7 +420,9 @@ export const Sys08ParentCardsPanel: React.FC = () => {
         </div>
       )}
 
-      {tab === 'FORM_V2' ? (
+      {tab === 'DISCOVERY' ? (
+        <Sys08DiscoveryBoardPanel />
+      ) : tab === 'FORM_V2' ? (
         <Sys08FormV2Panel
           onSubmitted={() => {
             void loadLive();
