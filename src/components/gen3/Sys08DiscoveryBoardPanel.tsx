@@ -108,6 +108,46 @@ function DiscoveryKpiStrip({
   );
 }
 
+function AttestedLaneRow({ item }: { item: AttestedItem }) {
+  const c = item.counts || {};
+  return (
+    <tr key={item.home_id} className="hover:bg-[var(--bg-elevated)]/50">
+      <td className="py-2 px-3 align-top">
+        <div className="font-semibold text-[var(--text-primary)]">{item.display_name || item.home_id}</div>
+        <div className="font-mono-tech text-[10.5px] text-[var(--text-muted)]">
+          {item.home_id} · {item.model_family || 'UNKNOWN'}
+        </div>
+      </td>
+      <td className="py-2 px-3 align-top font-mono-tech text-[11px] tabular-nums">
+        <div className="font-semibold text-[var(--text-primary)]">
+          {item.hard_enforced_zones ?? 0}/{item.total_zones ?? 9} Hard
+        </div>
+        <div className="text-[10.5px] text-[var(--text-muted)]">
+          P:{c.pass ?? 0} · W:{c.warn ?? 0} · D:{c.deferred ?? 0} · F:{c.fail ?? 0}
+        </div>
+      </td>
+      <td className="py-2 px-3 align-top">
+        <div className="flex flex-wrap items-center gap-1">
+          <span className={`inline-flex items-center px-2 py-0.5 rounded-full border font-mono-tech text-[10px] font-bold ${statusBadgeClass(item.overall_status)}`}>
+            {item.overall_status || 'WARN'}
+          </span>
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tech text-[10px] text-[var(--text-secondary)]">
+            {item.allow_card ? 'OPA ALLOW' : 'OPA HOLD'}
+          </span>
+        </div>
+      </td>
+      <td className="py-2 px-3 align-top">
+        <div className="font-mono-tech text-[11px] text-[var(--accent-kicker)] break-all">
+          {item.quota_card_hint || 'UNASSIGNED'}
+        </div>
+        <div className="font-mono-tech text-[10.5px] text-[var(--text-muted)] break-all">
+          {item.recommended_wiring_target || item.config_location || '—'}
+        </div>
+      </td>
+    </tr>
+  );
+}
+
 function AttestedLaneTable({ items }: { items: AttestedItem[] }) {
   if (items.length === 0) {
     return (
@@ -128,45 +168,7 @@ function AttestedLaneTable({ items }: { items: AttestedItem[] }) {
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--border-hairline)]">
-          {items.map((item) => {
-            const c = item.counts || {};
-            return (
-              <tr key={item.home_id} className="hover:bg-[var(--bg-elevated)]/50">
-                <td className="py-2 px-3 align-top">
-                  <div className="font-semibold text-[var(--text-primary)]">{item.display_name || item.home_id}</div>
-                  <div className="font-mono-tech text-[10.5px] text-[var(--text-muted)]">
-                    {item.home_id} · {item.model_family || 'UNKNOWN'}
-                  </div>
-                </td>
-                <td className="py-2 px-3 align-top font-mono-tech text-[11px] tabular-nums">
-                  <div className="font-semibold text-[var(--text-primary)]">
-                    {item.hard_enforced_zones ?? 0}/{item.total_zones ?? 9} Hard
-                  </div>
-                  <div className="text-[10.5px] text-[var(--text-muted)]">
-                    P:{c.pass ?? 0} · W:{c.warn ?? 0} · D:{c.deferred ?? 0} · F:{c.fail ?? 0}
-                  </div>
-                </td>
-                <td className="py-2 px-3 align-top">
-                  <div className="flex flex-wrap items-center gap-1">
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full border font-mono-tech text-[10px] font-bold ${statusBadgeClass(item.overall_status)}`}>
-                      {item.overall_status || 'WARN'}
-                    </span>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-mono-tech text-[10px] text-[var(--text-secondary)]">
-                      {item.allow_card ? 'OPA ALLOW' : 'OPA HOLD'}
-                    </span>
-                  </div>
-                </td>
-                <td className="py-2 px-3 align-top">
-                  <div className="font-mono-tech text-[11px] text-[var(--accent-kicker)] break-all">
-                    {item.quota_card_hint || 'UNASSIGNED'}
-                  </div>
-                  <div className="font-mono-tech text-[10.5px] text-[var(--text-muted)] break-all">
-                    {item.recommended_wiring_target || item.config_location || '—'}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
+          {items.map((item) => <AttestedLaneRow key={item.home_id} item={item} />)}
         </tbody>
       </table>
     </div>
@@ -207,13 +209,44 @@ function HygieneLaneTable({ items }: { items: HygieneItem[] }) {
   );
 }
 
+function DiscoveryBoardToolbar({ opaAllowCount, query, loading, onQuery, onRefresh }: { opaAllowCount: number; query: string; loading: boolean; onQuery: (v: string) => void; onRefresh: () => void; }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border-hairline)]">
+      <div className="flex items-center gap-2 text-[12px] font-semibold text-[var(--text-primary)]">
+        <span>Bảng Phân Làn 9 Điểm SYS-08</span>
+        <span className="font-mono-tech text-[10.5px] text-[var(--status-ok)]">OPA Allow: {opaAllowCount}</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => onQuery(e.target.value)}
+            placeholder="Lọc Nhà AI / Quota..."
+            className="h-7 pl-7 pr-2 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11.5px] text-[var(--text-primary)] w-44"
+          />
+        </div>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={onRefresh}
+          className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+        >
+          <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
+          <span>Quét lại</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export const Sys08DiscoveryBoardPanel: React.FC = () => {
   const [data, setData] = useState<DiscoveryBoardPayload | null>(null);
   const [loading, setLoading] = useState(false);
   const [errMsg, setErrMsg] = useState<string | null>(null);
   const [lane, setLane] = useState<LaneKey>('wave1_priority');
   const [query, setQuery] = useState('');
-
   const loadBoard = useCallback(async () => {
     setLoading(true);
     setErrMsg(null);
@@ -227,15 +260,12 @@ export const Sys08DiscoveryBoardPanel: React.FC = () => {
       setLoading(false);
     }
   }, []);
-
   useEffect(() => {
     void loadBoard();
   }, [loadBoard]);
-
   const counts = data?.counts || {};
   const lanes = data?.lanes || {};
   const q = query.trim().toLowerCase();
-
   const filteredAttested = useMemo(() => {
     if (lane === 'route_c_hygiene') return [];
     const list = lanes[lane] || [];
@@ -244,14 +274,12 @@ export const Sys08DiscoveryBoardPanel: React.FC = () => {
       `${x.home_id} ${x.display_name || ''} ${x.model_family || ''} ${x.quota_card_hint || ''}`.toLowerCase().includes(q),
     );
   }, [lane, lanes, q]);
-
   const filteredHygiene = useMemo(() => {
     if (lane !== 'route_c_hygiene') return [];
     const list = lanes.route_c_hygiene || [];
     if (!q) return list;
     return list.filter((x) => `${x.home_id} ${(x.found_dirs || []).join(' ')}`.toLowerCase().includes(q));
   }, [lane, lanes, q]);
-
   return (
     <div className="space-y-3" data-testid="sys08-discovery-board-panel">
       <DiscoveryKpiStrip counts={counts} lane={lane} onSelect={setLane} />
@@ -261,33 +289,7 @@ export const Sys08DiscoveryBoardPanel: React.FC = () => {
         </div>
       )}
       <div className="rounded-[var(--radius-card)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border-hairline)]">
-          <div className="flex items-center gap-2 text-[12px] font-semibold text-[var(--text-primary)]">
-            <span>Bảng Phân Làn 9 Điểm SYS-08</span>
-            <span className="font-mono-tech text-[10.5px] text-[var(--status-ok)]">OPA Allow: {counts.opa_allow_count ?? 0}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Lọc Nhà AI / Quota..."
-                className="h-7 pl-7 pr-2 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[11.5px] text-[var(--text-primary)] w-44"
-              />
-            </div>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => void loadBoard()}
-              className="h-7 px-2.5 rounded-[var(--radius-sm)] border border-[var(--border-hairline)] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
-              <span>Quét lại</span>
-            </button>
-          </div>
-        </div>
+        <DiscoveryBoardToolbar opaAllowCount={counts.opa_allow_count ?? 0} query={query} loading={loading} onQuery={setQuery} onRefresh={() => void loadBoard()} />
         {lane === 'route_c_hygiene' ? <HygieneLaneTable items={filteredHygiene} /> : <AttestedLaneTable items={filteredAttested} />}
       </div>
     </div>
