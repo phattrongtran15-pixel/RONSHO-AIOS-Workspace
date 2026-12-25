@@ -78,7 +78,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  app.listen(PORT, () => {
     console.log(
       `[RON-SHO Server] http://localhost:${PORT} (Bridge -> ${BRIDGE_URL} | CC -> ${CONTROL_CENTER_URL} | WS -> ${WORKSPACE_URL})`
     );

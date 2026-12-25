@@ -36,8 +36,8 @@ export const S22SovereignGatePanel: React.FC = () => {
     setLoading(true);
     try {
       const [wRes, vRes] = await Promise.all([
-        fetchBridge8001<{ data?: WorkRow[] }>('/api/v2/aios-adapter/works?limit=50', { signal, timeoutMs: 12000 }),
-        fetchBridge8001<{ data?: VerificationRow[] }>('/api/v2/aios-adapter/verifications?limit=100', { signal, timeoutMs: 12000 }),
+        fetchBridge8001<{ data?: WorkRow[] }>('/api/v2/aios-adapter/works?limit=24&exclude_cancelled=true', { signal, timeoutMs: 20000 }),
+        fetchBridge8001<{ data?: VerificationRow[] }>('/api/v2/aios-adapter/verifications?limit=60', { signal, timeoutMs: 20000 }),
       ]);
       if (!mountedRef.current || signal?.aborted) return;
       const rawWorks = Array.isArray(wRes.data?.data) ? wRes.data.data : [];
